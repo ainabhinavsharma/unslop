@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import http from "node:http";
-import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir, stat, rm } from "node:fs/promises";
 import { resolve, relative, dirname, sep, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
