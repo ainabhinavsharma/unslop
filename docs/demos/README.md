@@ -21,7 +21,7 @@ The GitHub Actions workflow creates:
 
 - `content-dashboard-walkthrough.mp4` — the rendered browser recording, linked from the repository README.
 
-Once the recording job has completed, view the MP4 in this folder.
+**Watch the video:** [Content Intelligence Dashboard walkthrough](content-dashboard-walkthrough.mp4). The recording job completed successfully and committed the MP4 to this folder.
 
 ## Re-record the demo
 
