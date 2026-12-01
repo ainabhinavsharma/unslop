@@ -59,10 +59,10 @@ Read the business brief, competitor landscape, positioning options, opportunity 
 Only after that review, record approval:
 
 ```bash
-node <skill folder>/scripts/website-project.mjs approve --project unslop-project --positioning --sitemap
+node <skill folder>/scripts/website-project.mjs approve --project unslop-project --positioning --positioning-choice "Outcome-led" --sitemap
 ```
 
-Approvals record the selected positioning angle and are tied to hashes of the approved files and the underlying research/intelligence. If the research or strategy changes, the approval is invalidated and must be recorded again. Positioning approval is blocked if the minimum business context is missing.
+Approvals record the selected positioning angle and exact sitemap pages. The approved pages are saved to strategy/approved-sitemap.json, and page briefs are generated from this approved list rather than the initial recommendations. Approvals are tied to hashes of the approved files and underlying research/intelligence. If the research or strategy changes, the approval is invalidated and must be recorded again. Positioning approval is blocked if the minimum business context is missing.
 
 ### Stage 5 — Prepare page briefs and build prompt
 
@@ -122,6 +122,7 @@ unslop-project/
     positioning-options.md
     opportunity-map.md
     recommended-sitemap.md
+    approved-sitemap.json
   implementation/
     implementation-prompt.md
     page-briefs/
@@ -131,7 +132,7 @@ unslop-project/
 
 - `init [url] --name NAME --out DIR` — initialize a project and optionally crawl the first-party website.
 - `analyze --project DIR [--crawl-competitors]` — compile the intelligence package.
-- `approve --project DIR --positioning --sitemap` — explicitly approve strategy files.
+- `approve --project DIR --positioning --positioning-choice "Outcome-led" --sitemap` — select and approve a positioning direction and the edited sitemap.
 - `prepare --project DIR` — create the implementation prompt and page briefs after valid approvals.
 - `refresh --project DIR [--url URL]` — refresh the site inventory and invalidate downstream approvals.
 - `status --project DIR` — show stage status.
