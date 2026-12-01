@@ -47,7 +47,7 @@ test("one-stop workflow initializes, analyzes, requires approval and prepares pa
     const prepare=run(["prepare","--project",root]);
     assert.equal(prepare.status,0,prepare.stderr);
     assert.ok(readFileSync(join(root,"implementation","implementation-prompt.md"),"utf8").includes("Evidence safeguards"));
-    assert.ok(readFileSync(join(root,"implementation","page-briefs","homepage.md"),"utf8").includes("Page brief"));
+    assert.ok(readFileSync(join(root,"implementation","page-briefs","homepage.md"),"utf8").includes("content production brief"));
     assert.ok(existsSync(join(root,"implementation","page-briefs","features.md")),"user-added sitemap page should become a page brief");
     assert.ok(JSON.parse(readFileSync(join(root,"strategy","approved-sitemap.json"),"utf8")).some((page)=>page.slug==="/features"));
     assert.ok(readFileSync(join(root,"implementation","implementation-prompt.md"),"utf8").includes("Outcome-led"));
