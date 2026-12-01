@@ -23,9 +23,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install ffmpeg for story-script validation
+      - name: Provide ffmpeg command stub for story argument-validation tests
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes ffmpeg
+          mkdir -p "$RUNNER_TEMP/unslop-test-bin"
+          printf '#!/usr/bin/env sh\nexit 0\n' > "$RUNNER_TEMP/unslop-test-bin/ffmpeg"
+          chmod +x "$RUNNER_TEMP/unslop-test-bin/ffmpeg"
+          echo "$RUNNER_TEMP/unslop-test-bin" >> "$GITHUB_PATH"
       - name: Run tests
         run: node --test test/*.test.mjs
