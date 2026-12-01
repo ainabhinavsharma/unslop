@@ -251,6 +251,18 @@ It adds a few minutes, so make it only when the user wants it.
 - [ ] Template check. If you swapped the product name for another product's, would the screen still fit? If yes, push the direction harder in the copy, the visual and the signature detail
 
 
+## Website intelligence
+
+When a user supplies a website URL and asks for a site-wide audit or improvement, use the bounded crawler before making broad recommendations when Node.js is available and the user is authorized to inspect the site:
+
+```bash
+node <skill folder>/scripts/site-crawl.mjs https://example.com --out unslop-site-audit --max-pages 30 --delay 1000
+```
+
+Read [references/website-intelligence.md](references/website-intelligence.md) first. Review `site-inventory.json`, `site-audit.md`, `site-map.md` and `content-plan.md`. The discovered URL map is not a recommended future sitemap; propose the future information architecture separately based on the business brief and visitor journey.
+
+The crawler is bounded, same-origin and robots-aware. It does not execute JavaScript, log in, submit forms or bypass restrictions. Never use `--allow-private` unless the user owns or is explicitly authorized to inspect the internal target. If Node.js is unavailable, the crawler cannot run, or the site is not permitted, disclose the limitation and use only the site material the user has authorized.
+
 ## Marketing website quality gate
 
 When creating or changing marketing pages, add these checks to the existing visual checklist:
