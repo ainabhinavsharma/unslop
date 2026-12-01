@@ -167,9 +167,10 @@ Optionally add bounded public competitor crawls with `--crawl-competitors --max-
 .claude-plugin/          Claude Code plugin and marketplace metadata
 skills/unslop/
   SKILL.md               Main skill and mode selection
-  workflows/             Focused task workflows, including content production
+  dashboard/             Local Content Intelligence Dashboard UI
+  workflows/             Focused task workflows, including content production and dashboard
   references/             Design, content, SEO and conversion guidance
-  scripts/                Snapshot and story utilities
+  scripts/                Website project, crawler, dashboard and story utilities
 examples/                 UI and marketing-content examples
 test/                     Automated checks
 ```

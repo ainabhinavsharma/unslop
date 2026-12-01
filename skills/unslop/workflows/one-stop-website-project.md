@@ -143,3 +143,19 @@ Crawls remain bounded, same-origin, robots-aware and limited to public pages by 
 ## Content production
 
 After approval, use [the content production workflow](content-production.md) to turn the shared strategy into complete page-specific copy. The prepare command generates the shared content workspace and page assignments; the coding agent completes the drafts and review. Do not present briefs as finished copy.
+### Stage 8 — Content review dashboard and controlled publishing
+
+After page briefs and the shared content-production workspace exist, open the local review interface:
+
+```bash
+node <skill folder>/scripts/content-dashboard.mjs --project unslop-project
+```
+
+The dashboard reads the project inventory, briefs, content drafts, claim ledger, business research and competitor intelligence. Use it to write drafts, compare headline/section variations, approve or request changes for individual sections, and review the SEO checklist and claim flags. Section decisions are tied to the current text hash; changed copy must be reviewed again. Dashboard state and variations are persisted in `content-dashboard.json`.
+
+To enable publishing into the local website repository, configure a `.unslop-content-map.json` with explicit page-slug-to-content-file mappings and start with `--site-dir ../website`. The mapped destination must be an existing text content file, such as Markdown or MDX, with one unique ordered marker pair. Publishing replaces only the text between those markers, keeps a one-time backup beside the destination, requires all current sections to be approved, rejects unfinished starter placeholders and blocks heuristic claims without a matching verified evidence record. See [content-dashboard.md](content-dashboard.md) for the exact mapping format and safeguards.
+
+Publishing does not commit, push, build or deploy the website. Inspect the resulting diff and run the target website's tests/build before committing or deploying. The dashboard binds to localhost, has no authentication and must not be exposed to a network.
+
+
+

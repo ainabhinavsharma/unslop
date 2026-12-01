@@ -1,0 +1,478 @@
+#!/usr/bin/env node
+import http from "node:http";
+import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
+import { resolve, relative, dirname, sep, isAbsolute } from "node:path";
+import { createHash, randomUUID } from "node:crypto";
+import { pathToFileURL } from "node:url";
+
+const META_FILE = "content-dashboard.json";
+const MAP_FILE = ".unslop-content-map.json";
+const VERSION = 1;
+
+function hash(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+function slugify(value) {
+  return String(value ?? "").toLowerCase().replace(/^https?:\/\/[^/]+/,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70) || "page";
+}
+function pageFile(slug) {
+  return (slug === "/" ? "homepage" : slugify(slug)) + ".md";
+}
+function safePath(root, child) {
+  if (!child || isAbsolute(child)) throw new Error("A relative file path is required.");
+  const base = resolve(root);
+  const target = resolve(base, child);
+  if (target !== base && !target.startsWith(base + sep)) throw new Error("The requested path is outside the allowed workspace.");
+  return target;
+}
+async function readJson(path, fallback = null) {
+  try { return JSON.parse(await readFile(path, "utf8")); }
+  catch (error) { if (error.code === "ENOENT") return fallback; throw new Error("Cannot read " + path + ": " + error.message); }
+}
+async function readText(path, fallback = "") {
+  try { return await readFile(path, "utf8"); }
+  catch (error) { if (error.code === "ENOENT") return fallback; throw error; }
+}
+async function writeJson(path, value) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(value, null, 2) + "\n", "utf8");
+}
+function words(text) {
+  return String(text ?? "").replace(/\[[^\]]*\]\([^)]*\)/g, "$1").replace(/[#*_>`|]/g, " ")
+    .trim().split(/\s+/).filter(Boolean).length;
+}
+function sectionId(title, index) {
+  return slugify(title).slice(0, 48) + "-" + (index + 1);
+}
+export function parseSections(markdown) {
+  const lines = String(markdown ?? "").replace(/\r\n/g, "\n").split("\n");
+  const headings = [];
+  for (let i = 0; i < lines.length; i++) {
+    const match = /^(#{1,6})\s+(.+?)\s*$/.exec(lines[i]);
+    if (match) headings.push({ line: i, level: match[1].length, title: match[2] });
+  }
+  const sections = [];
+  if (headings.length && lines.slice(0, headings[0].line).join("\n").trim()) {
+    const body = lines.slice(0, headings[0].line).join("\n").trim();
+    sections.push({ id: "intro-1", title: "Introduction", level: 0, body, hash: hash(body), startLine: 0, endLine: headings[0].line });
+  }
+  if (!headings.length && String(markdown ?? "").trim()) {
+    const body = String(markdown).trim();
+    sections.push({ id: "content-1", title: "Page copy", level: 0, body, hash: hash(body), startLine: 0, endLine: lines.length });
+  }
+  headings.forEach((heading, index) => {
+    const endLine = headings[index + 1]?.line ?? lines.length;
+    const body = lines.slice(heading.line + 1, endLine).join("\n").trim();
+    const headingText = heading.title.replace(/\s+#+$/, "").trim();
+    sections.push({
+      id: sectionId(headingText, index), title: headingText, level: heading.level,
+      body, hash: hash(headingText + "\n" + body), startLine: heading.line, endLine
+    });
+  });
+  return sections;
+}
+function replaceSection(markdown, id, replacement) {
+  const lines = String(markdown ?? "").replace(/\r\n/g, "\n").split("\n");
+  const headings = [];
+  for (let i = 0; i < lines.length; i++) {
+    const match = /^(#{1,6})\s+(.+?)\s*$/.exec(lines[i]);
+    if (match) headings.push({ line: i, title: match[2] });
+  }
+  const index = headings.findIndex((item, i) => sectionId(item.title.replace(/\s+#+$/, "").trim(), i) === id);
+  if (index < 0) throw new Error("That section no longer exists. Save or refresh the draft and try again.");
+  const start = headings[index].line + 1;
+  const end = headings[index + 1]?.line ?? lines.length;
+  const next = String(replacement ?? "").replace(/\r\n/g, "\n").trim();
+  lines.splice(start, end - start, ...(next ? next.split("\n") : []));
+  return lines.join("\n");
+}
+function replaceHeadline(markdown, replacement) {
+  const lines = String(markdown ?? "").replace(/\r\n/g, "\n").split("\n");
+  const index = lines.findIndex((line) => /^#\s+/.test(line));
+  if (index < 0) throw new Error("Add a page H1 before promoting a headline variation.");
+  lines[index] = "# " + String(replacement ?? "").trim().replace(/^#+\s*/, "");
+  return lines.join("\n");
+}
+function parseTable(line) {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim().replace(/\\\|/g, "|"));
+}
+export function parseClaimLedger(markdown, evidence = []) {
+  const lines = String(markdown ?? "").split(/\r?\n/);
+  const headerIndex = lines.findIndex((line) => /\|\s*Claim\s*\|/i.test(line) && /Status/i.test(line));
+  if (headerIndex < 0) return [];
+  const headers = parseTable(lines[headerIndex]).map((value) => value.toLowerCase());
+  const rows = [];
+  for (let i = headerIndex + 2; i < lines.length && lines[i].trim().startsWith("|"); i++) {
+    const cells = parseTable(lines[i]);
+    const row = Object.fromEntries(headers.map((key, index) => [key, cells[index] ?? ""]));
+    const evidenceCell = row["evidence id / source"] ?? "";
+    const ids = evidenceCell.match(/[a-z][a-z0-9_-]*\d[a-z0-9_-]*/gi) ?? [];
+    const status = row.status ?? "";
+    const verifiedStatus = /^(verified|approved|supported|current)$/i.test(status.trim());
+    const hasEvidence = ids.length > 0 && ids.some((id) => evidence.some((item) => item.id?.toLowerCase() === id.toLowerCase() && /^(verified|approved|current)$/i.test(String(item.status ?? "").trim())));
+    rows.push({
+      claim: row.claim ?? "", type: row.type ?? "", evidence: evidenceCell,
+      evidenceIds: ids, allowedWording: row["allowed wording"] ?? "",
+      caveat: row.caveat ?? "", status, verified: verifiedStatus && hasEvidence,
+      issue: !verifiedStatus ? "Claim is not marked verified or approved" : (!ids.length ? "A claim must reference an evidence ID" : (!hasEvidence ? "Evidence ID is missing or not marked verified in business-research.json" : ""))
+    });
+  }
+  return rows;
+}
+function potentialClaims(markdown, ledger) {
+  const patterns = [
+    /\b\d+(?:[,.]\d+)?\s?(?:%|x|users|customers|hours|days|seconds|minutes|teams|companies)\b/i,
+    /\b(?:#1|number one|leading|first|guarantee[ds]?|certified|SOC\s?2|ISO\s?27001|HIPAA|GDPR compliant|trusted by)\b/i
+  ];
+  const rows = [];
+  for (const line of String(markdown ?? "").split(/\r?\n/)) {
+    const clean = line.replace(/^\s*(?:[-*+]\s+|\d+\.\s+)/, "").trim();
+    if (!clean || clean.startsWith("#") || clean.startsWith("<!--") || !patterns.some((pattern) => pattern.test(clean))) continue;
+    const supported = ledger.some((claim) => claim.verified && claim.claim && (
+      clean.toLowerCase().includes(claim.claim.toLowerCase()) || claim.claim.toLowerCase().includes(clean.toLowerCase())
+    ));
+    rows.push({ text: clean.slice(0, 240), supported, issue: supported ? "" : "Potential material claim needs a verified evidence-ledger entry" });
+  }
+  return rows;
+}
+function makeStarter(page) {
+  const title = page.title || "Page title";
+  const purpose = page.purpose || "Describe the distinct purpose of this page.";
+  return [
+    "# " + title, "",
+    "<!-- Draft from Unslop page inventory. Replace this starter with complete, evidence-backed copy. -->", "",
+    "## Hero", "",
+    "[Write a specific headline and supporting proposition for the intended audience.]", "",
+    "## " + (page.audience || "Audience and problem"), "",
+    "[Explain the visitor's context and the problem this page addresses.]", "",
+    "## How it works", "",
+    "[Explain the actual product or service mechanism. Do not invent capabilities.]", "",
+    "## Evidence and proof", "",
+    "[Add only proof that is recorded and approved in the claim ledger.]", "",
+    "## Next step", "",
+    "[Add a real CTA and its destination.]", "",
+    "<!-- Page purpose: " + purpose.replace(/-->/g, "") + " -->", ""
+  ].join("\n");
+}
+function seoChecks(page, draft) {
+  const headings = [...String(draft ?? "").matchAll(/^(#{1,6})\s+(.+)$/gm)];
+  const h1 = headings.filter((item) => item[1].length === 1);
+  const hasMeta = /^\s*(?:\*\*)?meta description(?:\*\*)?\s*:/im.test(draft ?? "") || Boolean(page.crawl?.data?.description);
+  const bodyWords = words(draft);
+  const checks = [
+    { label: "Descriptive page title", passed: Boolean(h1[0]?.[2]?.trim() || page.crawl?.data?.title), detail: "Use one clear, page-specific title." },
+    { label: "Meta description", passed: hasMeta, detail: "Add a factual description of the page, ideally 50–160 characters." },
+    { label: "Single H1", passed: h1.length === 1, detail: "Use one top-level heading that reflects this page's purpose." },
+    { label: "Section hierarchy", passed: headings.some((item) => item[1].length === 2), detail: "Use descriptive H2 sections to make the page easy to scan." },
+    { label: "Useful content depth", passed: bodyWords >= 120, detail: bodyWords + " words in the current draft; check that the page answers its actual visitor intent." },
+    { label: "Internal links", passed: /\]\((?:\/|https?:)/i.test(draft ?? "") || Boolean(page.crawl?.links?.length), detail: "Link to relevant pages using descriptive anchor text." },
+    { label: "Image alternatives", passed: (page.crawl?.data?.imagesMissingAlt ?? 0) === 0, detail: page.crawl ? (page.crawl.data?.imagesMissingAlt ?? 0) + " crawled images missing alt text." : "Run a site crawl to inspect image alt text." }
+  ];
+  return { score: Math.round(checks.filter((item) => item.passed).length / checks.length * 100), checks };
+}
+function pageStatus(page, sections, publication) {
+  if (publication && publication.hash === hash(page.draft)) return "published";
+  if (sections.length && sections.every((section) => section.reviewStatus === "approved")) return "approved";
+  if (sections.some((section) => section.reviewStatus === "rejected")) return "changes requested";
+  if (sections.some((section) => section.reviewStatus === "approved")) return "in review";
+  return page.hasDraft ? "draft" : "not drafted";
+}
+async function buildDashboardState(projectDir, siteDir = null) {
+  const root = resolve(projectDir);
+  const manifest = await readJson(resolve(root, "project.json"));
+  if (!manifest || manifest.schemaVersion !== VERSION) throw new Error("Not a supported Unslop project workspace. Initialize it with website-project.mjs first.");
+  const metadata = await readJson(resolve(root, META_FILE), { schemaVersion: 1, reviews: {}, variants: {}, publications: {} });
+  const inventory = await readJson(resolve(root, manifest.files?.siteInventory || "site/site-inventory.json"), { pages: [] });
+  const approved = await readJson(resolve(root, manifest.files?.approvedSitemap || "strategy/approved-sitemap.json"), []);
+  const pagesBySlug = new Map();
+  for (const page of Array.isArray(approved) ? approved : []) {
+    pagesBySlug.set(page.slug, { slug: page.slug, title: page.title, purpose: page.purpose, audience: page.audience, source: "approved sitemap", crawl: null });
+  }
+  for (const crawl of inventory.pages ?? []) {
+    let pathname = "/";
+    try { pathname = new URL(crawl.finalUrl || crawl.url).pathname || "/"; } catch {}
+    if (pathname.length > 1) pathname = pathname.replace(/\/$/, "");
+    const existing = pagesBySlug.get(pathname) ?? { slug: pathname, source: "site inventory" };
+    existing.title = existing.title || crawl.data?.h1?.[0] || crawl.data?.title || pathname;
+    existing.purpose = existing.purpose || "Existing website page discovered by the site crawler.";
+    existing.url = crawl.finalUrl || crawl.url;
+    existing.crawl = crawl;
+    pagesBySlug.set(pathname, existing);
+  }
+  const briefsDir = resolve(root, "implementation/page-briefs");
+  const draftsDir = resolve(root, "content-production/content-drafts");
+  const briefFiles = await readdir(briefsDir).catch(() => []);
+  const draftFiles = await readdir(draftsDir).catch(() => []);
+  for (const file of briefFiles.filter((item) => item.endsWith(".md"))) {
+    const content = await readText(resolve(briefsDir, file));
+    const pathMatch = content.match(/\*\*Path:\*\*\s*(\/[^\s]+)/);
+    if (pathMatch) {
+      const slug = pathMatch[1];
+      const found = pagesBySlug.get(slug) ?? { slug, source: "page brief" };
+      found.title = found.title || content.match(/^#\s+(.+?)\s+—\s+content production brief/im)?.[1] || slug;
+      found.purpose = found.purpose || content.match(/\*\*Purpose:\*\*\s*(.+)/)?.[1] || "";
+      found.audience = found.audience || content.match(/\*\*Audience:\*\*\s*(.+)/)?.[1] || "";
+      found.source = "approved page brief";
+      pagesBySlug.set(slug, found);
+    }
+  }
+  const pages = [];
+  for (const [index, source] of [...pagesBySlug.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const slug = source.slug;
+    const file = pageFile(slug);
+    let draft = await readText(safePath(root, "content-production/content-drafts/" + file), "");
+    const hasDraft = Boolean(draft.trim());
+    const starter = hasDraft ? draft : makeStarter(source);
+    const sectionsRaw = parseSections(starter);
+    const reviews = metadata.reviews?.[slug] ?? {};
+    const sections = sectionsRaw.map((section) => ({
+      ...section,
+      reviewStatus: reviews[section.id]?.hash === section.hash ? reviews[section.id].status : "pending",
+      reviewUpdatedAt: reviews[section.id]?.updatedAt ?? null,
+      reviewNote: reviews[section.id]?.note ?? ""
+    }));
+    const publication = metadata.publications?.[slug] ?? null;
+    const page = {
+      slug, file, title: source.title || slug, purpose: source.purpose || "",
+      audience: source.audience || "", url: source.url || (manifest.website ? new URL(slug.replace(/^\//, ""), manifest.website.endsWith("/") ? manifest.website : manifest.website + "/").toString() : slug),
+      source: source.source, crawl: source.crawl, draft, starter, hasDraft,
+      sections, variants: metadata.variants?.[slug] ?? [], publication,
+      wordCount: words(hasDraft ? draft : ""), status: ""
+    };
+    page.status = pageStatus(page, sections, publication);
+    page.seo = seoChecks(page, hasDraft ? draft : "");
+    page.potentialClaims = potentialClaims(hasDraft ? draft : "", []);
+    pages.push(page);
+  }
+  const research = await readJson(resolve(root, manifest.files?.research || "business-research.json"), {});
+  const evidence = research.evidence ?? [];
+  const claimLedger = await readText(resolve(root, "content-production/claim-ledger.md"));
+  const claims = parseClaimLedger(claimLedger, evidence);
+  for (const page of pages) page.potentialClaims = potentialClaims(page.hasDraft ? page.draft : "", claims);
+  const intel = await readJson(resolve(root, manifest.files?.intelligence || "strategy/business-intelligence.json"), {});
+  const competitors = intel.competitors?.length ? intel.competitors : (research.competitors ?? []);
+  const evidenceIssues = claims.filter((claim) => !claim.verified);
+  const stats = {
+    pages: pages.length,
+    drafts: pages.filter((page) => page.hasDraft).length,
+    approved: pages.filter((page) => page.status === "approved" || page.status === "published").length,
+    published: pages.filter((page) => page.status === "published").length,
+    needsReview: pages.filter((page) => page.status === "in review" || page.status === "changes requested").length,
+    potentialClaims: pages.reduce((total, page) => total + page.potentialClaims.filter((item) => !item.supported).length, 0),
+    evidenceIssues: evidenceIssues.length
+  };
+  return {
+    project: { name: manifest.name || root.split(sep).pop(), website: manifest.website || "", root, stage: manifest.state?.implementation || "not prepared" },
+    stats, pages, claims, evidence, evidenceIssues, competitors,
+    siteConfigured: Boolean(siteDir && (await readJson(resolve(siteDir, MAP_FILE), null))?.schemaVersion === 1), siteMapPath: siteDir ? resolve(siteDir, MAP_FILE) : null,
+    updatedAt: metadata.updatedAt || null
+  };
+}
+async function saveMetadata(root, metadata) {
+  metadata.schemaVersion = 1;
+  metadata.updatedAt = new Date().toISOString();
+  await writeJson(resolve(root, META_FILE), metadata);
+}
+async function pageFromState(root, siteDir, slug) {
+  const state = await buildDashboardState(root, siteDir);
+  const page = state.pages.find((item) => item.slug === slug);
+  if (!page) throw new Error("Unknown page path. Refresh the dashboard and choose a listed page.");
+  return { state, page };
+}
+async function publishPage(projectDir, siteDir, slug) {
+  if (!siteDir) throw new Error("Publishing requires --site-dir pointing to the website repository.");
+  const { state, page } = await pageFromState(projectDir, siteDir, slug);
+  if (!page.hasDraft) throw new Error("Save a page draft before publishing.");
+  if (!page.sections.length || page.sections.some((section) => section.reviewStatus !== "approved")) {
+    throw new Error("Every current content section must be explicitly approved before publishing.");
+  }
+  const placeholders = page.draft.split(/\r?\n/).filter((line) => /^\s*\[(?:write|add|explain|describe|insert|confirm|todo)[^\]]*\]|\b(?:TODO|TBD)\b|Draft from Unslop page inventory/i.test(line));
+  if (placeholders.length) throw new Error("Publishing is blocked by unfinished starter placeholders. Replace them with complete page copy first.");
+  const unsupported = page.potentialClaims.filter((item) => !item.supported);
+  if (unsupported.length) throw new Error("Publishing is blocked by " + unsupported.length + " potential unsupported claim(s). Add a verified claim and evidence reference to content-production/claim-ledger.md, or revise the draft.");
+  const mapPath = safePath(siteDir, MAP_FILE);
+  const map = await readJson(mapPath);
+  if (!map || map.schemaVersion !== 1 || !Array.isArray(map.pages)) throw new Error("Create " + MAP_FILE + " in the website repo. See the Content Intelligence Dashboard workflow for the safe marker mapping format.");
+  const mapping = map.pages.find((item) => item.slug === slug);
+  if (!mapping?.file) throw new Error("No publishing destination is mapped for " + slug + " in " + MAP_FILE + ".");
+  const destination = safePath(siteDir, mapping.file);
+  const info = await stat(destination).catch(() => null);
+  if (!info?.isFile()) throw new Error("The mapped destination must be an existing file in the website repository.");
+  const original = await readFile(destination, "utf8");
+  const startMarker = mapping.startMarker || "<!-- UNSLOP:START " + slug + " -->";
+  const endMarker = mapping.endMarker || "<!-- UNSLOP:END " + slug + " -->";
+  const start = original.indexOf(startMarker);
+  const end = original.indexOf(endMarker);
+  if (start < 0 || end < 0 || end <= start || original.indexOf(startMarker, start + startMarker.length) >= 0 || original.indexOf(endMarker, end + endMarker.length) >= 0) {
+    throw new Error("The mapped file must contain one ordered pair of unique Unslop content markers. No website file was changed.");
+  }
+  const contentStart = start + startMarker.length;
+  const updated = original.slice(0, contentStart) + "\n" + page.draft.trim() + "\n" + original.slice(end);
+  const backup = destination + ".unslop.bak";
+  if (!(await stat(backup).catch(() => null))) await writeFile(backup, original, "utf8");
+  await writeFile(destination, updated, "utf8");
+  const metadata = await readJson(resolve(projectDir, META_FILE), { schemaVersion: 1, reviews: {}, variants: {}, publications: {} });
+  metadata.publications ??= {};
+  metadata.publications[slug] = { file: relative(siteDir, destination).split(sep).join("/"), publishedAt: new Date().toISOString(), hash: hash(page.draft) };
+  await saveMetadata(resolve(projectDir), metadata);
+  return { file: relative(siteDir, destination).split(sep).join("/"), backup: relative(siteDir, backup).split(sep).join("/") };
+}
+function readBody(req) {
+  return new Promise((resolveBody, reject) => {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 1_000_000) {
+        reject(new Error("Request body exceeds 1 MB."));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      try { resolveBody(JSON.parse(body || "{}")); }
+      catch { reject(new Error("Request body must be valid JSON.")); }
+    });
+    req.on("error", reject);
+  });
+}
+function sendJson(res, status, payload) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+  res.end(JSON.stringify(payload));
+}
+function isLoopback(value) {
+  const host = String(value ?? "").toLowerCase().replace(/^\[|\]$/g, "").split(":")[0];
+  return host === "127.0.0.1" || host === "localhost" || host === "::1";
+}
+function validateRequestHost(req) {
+  const host = (req.headers.host || "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+  if (!isLoopback(host)) throw new Error("This dashboard accepts requests from localhost only.");
+  const origin = req.headers.origin;
+  if (origin) {
+    let originHost = "";
+    try { originHost = new URL(origin).hostname; } catch {}
+    if (!isLoopback(originHost)) throw new Error("Cross-origin requests are not allowed.");
+  }
+}
+export function createDashboardServer({ projectDir, siteDir = null }) {
+  const root = resolve(projectDir);
+  const targetSite = siteDir ? resolve(siteDir) : null;
+  return http.createServer(async (req, res) => {
+    try {
+      validateRequestHost(req);
+      const pathname = new URL(req.url, "http://127.0.0.1").pathname;
+      if (req.method === "GET" && pathname === "/") {
+        const html = await readFile(new URL("../dashboard/index.html", import.meta.url));
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+        res.end(html);
+        return;
+      }
+      if (req.method === "GET" && pathname === "/api/state") {
+        sendJson(res, 200, await buildDashboardState(root, targetSite));
+        return;
+      }
+      if (req.method !== "POST") {
+        sendJson(res, 404, { error: "Not found." });
+        return;
+      }
+      const body = await readBody(req);
+      if (pathname === "/api/save-draft") {
+        const { state, page } = await pageFromState(root, targetSite, body.slug);
+        if (typeof body.content !== "string" || body.content.length > 200_000) throw new Error("Draft content must be text under 200 KB.");
+        const destination = safePath(root, "content-production/content-drafts/" + page.file);
+        await mkdir(dirname(destination), { recursive: true });
+        await writeFile(destination, body.content, "utf8");
+        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        return;
+      }
+      if (pathname === "/api/review") {
+        const { page } = await pageFromState(root, targetSite, body.slug);
+        if (!page.hasDraft) throw new Error("Save a draft before reviewing its sections.");
+        const section = page.sections.find((item) => item.id === body.sectionId);
+        if (!section) throw new Error("Section changed. Refresh the dashboard and try again.");
+        if (!["approved", "rejected", "pending"].includes(body.status)) throw new Error("Review status must be approved, rejected or pending.");
+        const metadata = await readJson(resolve(root, META_FILE), { schemaVersion: 1, reviews: {}, variants: {}, publications: {} });
+        metadata.reviews ??= {};
+        metadata.reviews[body.slug] ??= {};
+        metadata.reviews[body.slug][body.sectionId] = { status: body.status, hash: section.hash, updatedAt: new Date().toISOString(), note: String(body.note ?? "").slice(0, 1000) };
+        await saveMetadata(root, metadata);
+        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        return;
+      }
+      if (pathname === "/api/variant") {
+        const { page } = await pageFromState(root, targetSite, body.slug);
+        if (!page.hasDraft) throw new Error("Save a draft before creating variations.");
+        if (!["headline", "section"].includes(body.kind)) throw new Error("Variation type must be headline or section.");
+        if (typeof body.text !== "string" || !body.text.trim() || body.text.length > 10_000) throw new Error("Variation text is required and must be under 10 KB.");
+        if (body.kind === "section" && !page.sections.some((item) => item.id === body.sectionId)) throw new Error("Choose a current section for this variation.");
+        const metadata = await readJson(resolve(root, META_FILE), { schemaVersion: 1, reviews: {}, variants: {}, publications: {} });
+        metadata.variants ??= {};
+        metadata.variants[body.slug] ??= [];
+        metadata.variants[body.slug].push({ id: randomUUID(), kind: body.kind, sectionId: body.kind === "section" ? body.sectionId : null, text: body.text.trim(), createdAt: new Date().toISOString() });
+        await saveMetadata(root, metadata);
+        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        return;
+      }
+      if (pathname === "/api/promote-variant") {
+        const { page } = await pageFromState(root, targetSite, body.slug);
+        const variant = page.variants.find((item) => item.id === body.id);
+        if (!variant) throw new Error("Variation not found.");
+        let draft = page.draft;
+        draft = variant.kind === "headline" ? replaceHeadline(draft, variant.text) : replaceSection(draft, variant.sectionId, variant.text);
+        const destination = safePath(root, "content-production/content-drafts/" + page.file);
+        await writeFile(destination, draft, "utf8");
+        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        return;
+      }
+      if (pathname === "/api/publish") {
+        const result = await publishPage(root, targetSite, body.slug);
+        sendJson(res, 200, { ok: true, result, state: await buildDashboardState(root, targetSite) });
+        return;
+      }
+      sendJson(res, 404, { error: "Not found." });
+    } catch (error) {
+      sendJson(res, 400, { error: error.message || "Request failed." });
+    }
+  });
+}
+function parseArgs(argv) {
+  const values = {};
+  for (let i = 0; i < argv.length; i++) {
+    const key = argv[i];
+    if (!["--project", "--port", "--site-dir"].includes(key)) throw new Error("Unknown option: " + key);
+    const value = argv[++i];
+    if (!value || value.startsWith("--")) throw new Error(key + " requires a value.");
+    values[key.slice(2)] = value;
+  }
+  return values;
+}
+function usage() {
+  return [
+    "Unslop Content Intelligence Dashboard", "",
+    "  node <skill folder>/scripts/content-dashboard.mjs --project unslop-project [--port 4173] [--site-dir ../website]",
+    "",
+    "The dashboard binds to 127.0.0.1 only. It reads the Unslop project workspace and",
+    "stores draft edits, section reviews and variations locally. Publishing requires",
+    "a marker map in the target website repository; see workflows/content-dashboard.md."
+  ].join("\n");
+}
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  if (!options.project) { console.log(usage()); return; }
+  const projectDir = resolve(options.project);
+  const port = options.port === undefined ? 4173 : Number(options.port);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535.");
+  const siteDir = options["site-dir"] ? resolve(options["site-dir"]) : null;
+  const server = createDashboardServer({ projectDir, siteDir });
+  await new Promise((resolveListen, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", resolveListen);
+  });
+  const address = server.address();
+  console.log("Unslop Content Intelligence Dashboard: http://127.0.0.1:" + address.port);
+  console.log("Project workspace: " + projectDir);
+  console.log("Publishing: " + (siteDir ? "enabled for mapped pages in " + siteDir : "not configured (read-only publishing)"));
+  console.log("Press Ctrl+C to stop.");
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((error) => { console.error("Content dashboard failed: " + error.message); process.exitCode = 1; });
+}

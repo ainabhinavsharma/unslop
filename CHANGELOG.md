@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — content intelligence dashboard
+
+- Add a local Content Intelligence Dashboard for page inventory, Markdown draft editing, headline/section variations, section approvals, evidence review, SEO checks and competitor messaging.
+- Persist review decisions against section content hashes so changed copy requires renewed approval.
+- Add an optional controlled publisher that requires explicit existing-file mappings, marker pairs, verified evidence references and a backup before modifying website content.
+- Add dashboard workflow documentation, safeguards and API/CLI tests.
+
 ## Unreleased — marketing website intelligence
 
 - Extend Unslop from screen-focused visual cleanup to audit, content creation and improvement workflows for marketing websites.
