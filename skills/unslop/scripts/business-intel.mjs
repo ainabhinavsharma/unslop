@@ -411,6 +411,11 @@ export function renderResearchTemplate() {
         id: "source-001", kind: "first-party", status: "user-provided", claim: "Describe one business or product fact.",
         sourceTitle: "Product brief or official page", sourceUrl: "https://example.com/product",
         publishedAt: "", accessedAt: "YYYY-MM-DD", notes: "Replace this sample with a real, accessible source."
+      },
+      {
+        id: "source-002", kind: "competitor-observation", status: "verified", claim: "Describe a directly observed public competitor statement.",
+        sourceTitle: "Competitor website page", sourceUrl: "https://competitor.example/",
+        publishedAt: "", accessedAt: "YYYY-MM-DD", notes: "Record the exact page and date observed."
       }
     ],
     competitors: [
