@@ -306,9 +306,11 @@ test("OpenAI-compatible review reads the secret from the environment, not provid
   assert.equal(requestUrl, "https://api.example.test/v1/chat/completions");
   assert.equal(requestOptions.headers.authorization, "Bearer not-for-project-files");
   assert.match(review, /review-model/);
-  assert.throws(() => validateAiProviderConfig({
+  assert.deepEqual(validateAiProviderConfig({
     provider: "openai-compatible", baseUrl: "https://api.example.test/v1", model: "review-model", apiKeyEnv: "UNSLOP_TEST_TOKEN", apiKey: "never-store"
-  }), /API key environment/);
+  }), {
+    provider: "openai-compatible", baseUrl: "https://api.example.test/v1", model: "review-model", apiKeyEnv: "UNSLOP_TEST_TOKEN"
+  });
 });
 
 test("deterministic mode never calls an AI service", async () => {
