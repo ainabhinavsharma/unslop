@@ -4,7 +4,9 @@
 
 Unslop is a coding-agent skill for auditing, improving and creating websites. This fork preserves the original Unslop visual-design workflow and adds a marketing-website content workflow: understand the business, clarify positioning, plan pages, write specific and supportable copy, and bring that content into a coherent website experience.
 
-This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). The original project, license and attribution are retained. This fork adds marketing website strategy and content creation while preserving the upstream visual-design principles and tools.
+This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). The original project, license and attribution are retained. This fork adds marketing website strategy, business and competitor intelligence, and a coordinated content-production workflow while preserving the upstream visual-design principles and tools.
+
+**Project development:** This Unslop upgrade is developed as a project under the [DBERT Internship Program](https://dbert.in/).
 
 ## What Unslop does
 
@@ -45,6 +47,20 @@ The initial focus is **marketing websites**: SaaS and B2B homepages, product and
 
 See [the marketing workflow](skills/unslop/workflows/marketing-website.md), [content audit workflow](skills/unslop/workflows/content-audit.md), [content guidelines](skills/unslop/references/marketing-content.md), [SEO guidance](skills/unslop/references/marketing-seo.md) and [conversion guidance](skills/unslop/references/marketing-conversion.md).
 
+## Content production engine
+
+After strategy and sitemap approval, the project generator now prepares a shared content-production workspace alongside page briefs:
+
+- `content-production/production-plan.md` — approved positioning, page scope and production sequence.
+- `brand-voice.md` — operational voice rules for consistent writing.
+- `terminology-glossary.md` — canonical product and brand language.
+- `claim-ledger.md` — source-backed claims, allowed wording and verification state.
+- `seo-topic-map.md` — page intent, topics and internal-link planning.
+- `content-drafts/` — destination for complete, page-specific marketing copy.
+- `content-review.md` — factual, editorial, SEO, conversion and accessibility review gates.
+
+The page briefs instruct the coding agent to write complete copy—not merely headings or wireframes. The generator creates the shared production system and assignments; the agent completes drafts from approved research and evidence. Review [the content production workflow](skills/unslop/workflows/content-production.md).
+
 ## One-stop website project workflow
 
 For a new website or substantial site-wide improvement, use one command entry point that connects crawling, business research, competitor intelligence, strategy approval, page briefs and implementation handoff.
@@ -66,7 +82,7 @@ node skills/unslop/scripts/website-project.mjs approve --project unslop-project 
 node skills/unslop/scripts/website-project.mjs prepare --project unslop-project
 ```
 
-The project workspace keeps the inventory, research, strategy, approvals and implementation briefs together. The approved sitemap is saved separately and is the exact source used to generate page briefs. The script does not replace research or write final site copy; it prepares a traceable handoff for the coding agent to complete after the user approves the strategy. It also supports `refresh` and `status`. Read the [one-stop workflow](skills/unslop/workflows/one-stop-website-project.md).
+The project workspace keeps the inventory, research, strategy, approvals, content-production system and implementation briefs together. The approved sitemap is saved separately and is the exact source used to generate page briefs. The script does not replace research or write final site copy; it prepares a traceable handoff for the coding agent to complete after the user approves the strategy. It also supports `refresh` and `status`. Read the [one-stop workflow](skills/unslop/workflows/one-stop-website-project.md).
 
 ## Existing visual-design workflow
 
@@ -151,7 +167,7 @@ Optionally add bounded public competitor crawls with `--crawl-competitors --max-
 .claude-plugin/          Claude Code plugin and marketplace metadata
 skills/unslop/
   SKILL.md               Main skill and mode selection
-  workflows/             Focused task workflows
+  workflows/             Focused task workflows, including content production
   references/             Design, content, SEO and conversion guidance
   scripts/                Snapshot and story utilities
 examples/                 UI and marketing-content examples
