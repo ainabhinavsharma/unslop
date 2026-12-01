@@ -265,6 +265,8 @@ node <skill folder>/scripts/business-intel.mjs --site unslop-site-audit/site-inv
 
 Read [references/business-competitor-intelligence.md](references/business-competitor-intelligence.md). Fill the template with the business offer, audiences, problems, outcomes, mechanism, differentiation, conversion goal, markets, proof and competitor observations. Cite every material research claim with source URL, title and access date. Do not fabricate facts or treat website copy as proof of product functionality.
 
+For project workspaces, prefer the existing Content Intelligence Dashboard's **Business & competitors** view for this intake. It writes to the same `business-research.json` file; do not create a parallel data store. Run `website-project.mjs validate --project <project>` before analysis. Structural errors must be fixed; warnings and missing inputs must be surfaced to the user. Business facts can link to evidence through `business.evidenceRefs`; a link alone does not change a source's status. Preserve older research files that do not yet contain `evidenceRefs`. Saving changed research in the dashboard invalidates prior positioning/sitemap approvals and marks the intelligence package stale.
+
 Optional `--crawl-competitors` takes bounded, sequential public-site snapshots for the listed competitors. Review crawl notes and limitations. The generated positioning statements are hypotheses, and the recommended sitemap is a proposal—not an automatic instruction to implement every page. Present the brief, competitor landscape, positioning options, opportunity map and sitemap for user review before broad changes.
 
 ## Website intelligence
