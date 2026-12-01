@@ -172,9 +172,46 @@ async function approveProject(options) {
   const researchSha256=await digestFile(resolve(root,manifest.files.research));
   const intelligenceSha256=await digestFile(resolve(root,manifest.files.intelligence));
   if(positioning) manifest.state.approvals.positioning={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.positioning)),researchSha256,intelligenceSha256,selected:{angle:selectedPositioning.angle,hypothesis:selectedPositioning.hypothesis}};
-  if(sitemap) manifest.state.approvals.sitemap={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.sitemap)),researchSha256,intelligenceSha256};
+  if(sitemap) {
+    const sitemapPath=resolve(root,manifest.files.sitemap);
+    const markdown=await readFile(sitemapPath,"utf8");
+    const approvedPages=parseApprovedSitemap(markdown,intel.recommendedSitemap??[]);
+    manifest.state.approvals.sitemap={approvedAt:new Date().toISOString(),sha256:await digestFile(sitemapPath),researchSha256,intelligenceSha256,pages:approvedPages};
+    manifest.files.approvedSitemap="strategy/approved-sitemap.json";
+    await writeJson(resolve(root,manifest.files.approvedSitemap),approvedPages);
+  }
   await saveManifest(root,manifest);
   console.log("Approval recorded. If an approved strategy file changes, its approval becomes invalid.");
+}
+
+function parseApprovedSitemap(markdown, suggestedPages) {
+  const lines=markdown.split(/\r?\n/);
+  const headerIndex=lines.findIndex((line)=>line.trim().toLowerCase().startsWith("| proposed path"));
+  if(headerIndex<0) throw new Error("Could not find the sitemap table. Keep the 'Proposed path' table in recommended-sitemap.md.");
+  const pages=[];
+  for(let index=headerIndex+2;index<lines.length;index++) {
+    const line=lines[index].trim();
+    if(!line.startsWith("|")) break;
+    const cells=line.split("|").slice(1,-1).map((cell)=>cell.trim().replace(/\\\|/g,"|"));
+    if(cells.length<4||!cells[0].startsWith("/")) continue;
+    const slug=cells[0];
+    const original=suggestedPages.find((page)=>page.slug===slug);
+    pages.push({
+      slug,
+      title:cells[1]||original?.title||slug,
+      purpose:cells[2]||original?.purpose||"Confirm this page's purpose with the business owner.",
+      condition:cells[3]||"approved",
+      audience:original?.audience||"Confirm the intended visitor before writing.",
+      evidenceNeeded:original?.evidenceNeeded||["Confirm page-specific facts, proof and approved claims before publication."]
+    });
+  }
+  if(!pages.length) throw new Error("The approved sitemap contains no page rows. Add at least one page to the table.");
+  const duplicates=new Set();
+  for(const page of pages) {
+    if(duplicates.has(page.slug)) throw new Error("Duplicate sitemap path: "+page.slug);
+    duplicates.add(page.slug);
+  }
+  return pages;
 }
 
 function implementationPrompt(manifest,intel) {
@@ -271,18 +308,20 @@ async function prepareProject(options) {
     }
   }
   const intel=await readJson(resolve(root,manifest.files.intelligence),"business intelligence");
+  const approvedPages=approvals.sitemap.pages;
+  if(!Array.isArray(approvedPages)||!approvedPages.length) throw new Error("Approved sitemap pages are missing. Re-approve the sitemap.");
   const implementation=resolve(root,"implementation");
   const briefs=resolve(implementation,"page-briefs");
   await mkdir(briefs,{recursive:true});
   await writeText(resolve(implementation,"implementation-prompt.md"),implementationPrompt(manifest,intel));
-  for(let i=0;i<intel.recommendedSitemap.length;i++) {
-    const page=intel.recommendedSitemap[i];
+  for(let i=0;i<approvedPages.length;i++) {
+    const page=approvedPages[i];
     await writeText(resolve(briefs,safeSlug(page.slug,i)+".md"),pageBrief(page));
   }
   manifest.state.implementation="briefs-prepared";
   manifest.preparedAt=new Date().toISOString();
   await saveManifest(root,manifest);
-  console.log("Prepared implementation prompt and "+intel.recommendedSitemap.length+" page brief(s) in "+implementation);
+  console.log("Prepared implementation prompt and "+approvedPages.length+" approved page brief(s) in "+implementation);
 }
 
 async function refreshProject(options) {
