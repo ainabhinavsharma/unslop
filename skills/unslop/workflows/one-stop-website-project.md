@@ -138,3 +138,8 @@ unslop-project/
 - `status --project DIR` — show stage status.
 
 Crawls remain bounded, same-origin, robots-aware and limited to public pages by default. The orchestrator does not log into websites, bypass access restrictions, submit forms or automatically publish content. Keep credentials and private data out of the research file unless the user has explicitly authorized their use and the project has a secure handling process.
+
+
+## Content production
+
+After approval, use [the content production workflow](content-production.md) to turn the shared strategy into complete page-specific copy. The prepare command generates the shared content workspace and page assignments; the coding agent completes the drafts and review. Do not present briefs as finished copy.
