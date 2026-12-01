@@ -1,0 +1,331 @@
+#!/usr/bin/env node
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+import { crawlSite, renderReport, renderSiteMap, renderContentPlan } from "./site-crawl.mjs";
+import {
+  buildBusinessIntelligence, renderBlankResearchTemplate, renderBusinessBrief,
+  renderCompetitorLandscape, renderPositioning, renderOpportunityMap, renderRecommendedSitemap
+} from "./business-intel.mjs";
+
+const VERSION = 1;
+const PROJECT_FILE = "project.json";
+const VALUE_FLAGS = new Set(["--url","--name","--out","--project","--max-pages","--delay","--timeout"]);
+
+function parseOptions(argv) {
+  const result = { positional: [], flags: new Set(), values: {} };
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (VALUE_FLAGS.has(token)) {
+      const value = argv[++i];
+      if (!value || value.startsWith("--")) throw new Error(token + " requires a value.");
+      const key = token.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+      result.values[key] = ["maxPages","delay","timeout"].includes(key) ? Number(value) : value;
+    } else if (token.startsWith("--")) {
+      if (!["--crawl-competitors","--allow-private","--positioning","--sitemap"].includes(token)) throw new Error("Unknown option: " + token);
+      result.flags.add(token);
+    } else result.positional.push(token);
+  }
+  return result;
+}
+function projectPath(options) {
+  return resolve(options.values.project ?? options.values.out ?? "unslop-project");
+}
+async function writeJson(file, value) {
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify(value, null, 2) + "\n");
+}
+async function writeText(file, value) {
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, value);
+}
+async function readJson(file, label) {
+  try { return JSON.parse(await readFile(file, "utf8")); }
+  catch (error) { throw new Error("Cannot read " + label + " at " + file + ": " + error.message); }
+}
+async function readManifest(root) {
+  const manifest = await readJson(resolve(root, PROJECT_FILE), "project manifest");
+  if (manifest.schemaVersion !== VERSION) throw new Error("Unsupported project manifest version: " + manifest.schemaVersion);
+  return manifest;
+}
+async function saveManifest(root, manifest) {
+  manifest.updatedAt = new Date().toISOString();
+  await writeJson(resolve(root, PROJECT_FILE), manifest);
+}
+async function digestFile(file) {
+  return createHash("sha256").update(await readFile(file)).digest("hex");
+}
+function safeSlug(value, index) {
+  const slug = String(value ?? "").toLowerCase().replace(/^https?:\/\/[^/]+/,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70);
+  return slug || "page-" + String(index + 1).padStart(2,"0");
+}
+async function runCrawl(url, root, options) {
+  const inventory = await crawlSite(url, {
+    maxPages: options.values.maxPages ?? 30,
+    delay: options.values.delay ?? 1000,
+    timeout: options.values.timeout ?? 15000,
+    allowPrivate: options.flags.has("--allow-private")
+  });
+  await writeJson(resolve(root,"site/site-inventory.json"),inventory);
+  await writeText(resolve(root,"site/site-audit.md"),renderReport(inventory));
+  await writeText(resolve(root,"site/site-map.md"),renderSiteMap(inventory.siteMap));
+  await writeText(resolve(root,"site/content-plan.md"),renderContentPlan(inventory.contentPlan));
+  return inventory;
+}
+
+async function initProject(options) {
+  const root = projectPath(options);
+  const url = options.values.url ?? options.positional[0] ?? "";
+  const name = options.values.name ?? "";
+  if (!url && !name) throw new Error("Provide a website URL or a project name.");
+  const manifest = {
+    schemaVersion: VERSION, name: name || url, website: url,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    state: { siteInventory: "not-started", research: "needs-input", intelligence: "not-started", approvals: { positioning: null, sitemap: null }, implementation: "not-prepared" },
+    files: { research: "business-research.json", siteInventory: url ? "site/site-inventory.json" : null,
+      intelligence: "strategy/business-intelligence.json", positioning: "strategy/positioning-options.md",
+      sitemap: "strategy/recommended-sitemap.md", implementationPrompt: "implementation/implementation-prompt.md" }
+  };
+  await mkdir(root,{recursive:true});
+  await writeJson(resolve(root,PROJECT_FILE),manifest);
+  await writeJson(resolve(root,"business-research.json"),renderBlankResearchTemplate({name,website:url}));
+  await writeText(resolve(root,"README.md"),[
+    "# " + manifest.name + " — Unslop website project","",
+    "## Workflow","",
+    "1. Fill in business-research.json with accurate business information and sourced competitor observations.",
+    "2. Run website-project.mjs analyze --project .",
+    "3. Review strategy/ and explicitly approve positioning and sitemap.",
+    "4. Run website-project.mjs prepare --project . to generate page briefs and an implementation prompt.",
+    "",
+    "Keep facts traceable to evidence. Replace all sample/example material before publishing."
+  ].join("\n")+"\n");
+  if (url) {
+    const inventory = await runCrawl(url,root,options);
+    manifest.state.siteInventory = inventory.warnings.length || inventory.failures.length ? "complete-with-warnings" : "complete";
+    await saveManifest(root,manifest);
+    console.log("Site inventory saved to " + resolve(root,"site"));
+  }
+  console.log("Initialized Unslop project at " + root);
+  console.log("Fill in " + resolve(root,"business-research.json") + " before analysis.");
+}
+
+async function analyzeProject(options) {
+  const root=projectPath(options);
+  const manifest=await readManifest(root);
+  const research=await readJson(resolve(root,manifest.files.research),"business research");
+  let siteInventory={startUrl:manifest.website,pages:[],failures:[],warnings:[],analysis:{findings:[]}};
+  if(manifest.files.siteInventory) siteInventory=await readJson(resolve(root,manifest.files.siteInventory),"site inventory");
+  const competitorInventories=[];
+  if(options.flags.has("--crawl-competitors")) {
+    for(const competitor of research.competitors ?? []) {
+      if(!competitor.website) continue;
+      console.log("Crawling public competitor site: "+(competitor.name||competitor.website));
+      try {
+        competitorInventories.push(await crawlSite(competitor.website,{
+          maxPages:options.values.maxPages??12,delay:options.values.delay??1200,timeout:options.values.timeout??15000
+        }));
+      } catch(error) { console.error("Competitor crawl skipped: "+error.message); }
+    }
+  }
+  const intel=buildBusinessIntelligence({siteInventory,research,competitorInventories});
+  const strategy=resolve(root,"strategy");
+  await mkdir(strategy,{recursive:true});
+  await writeJson(resolve(strategy,"business-intelligence.json"),intel);
+  await writeText(resolve(strategy,"business-brief.md"),renderBusinessBrief(intel));
+  await writeText(resolve(strategy,"competitor-landscape.md"),renderCompetitorLandscape(intel));
+  await writeText(resolve(strategy,"positioning-options.md"),renderPositioning(intel));
+  await writeText(resolve(strategy,"opportunity-map.md"),renderOpportunityMap(intel));
+  await writeText(resolve(strategy,"recommended-sitemap.md"),renderRecommendedSitemap(intel));
+  if(competitorInventories.length) await writeJson(resolve(strategy,"competitor-crawls.json"),competitorInventories);
+  manifest.state.research=research.business?.name||research.business?.offer?"provided":"needs-input";
+  manifest.state.intelligence="ready-for-review";
+  manifest.state.approvals={positioning:null,sitemap:null};
+  manifest.state.implementation="not-prepared";
+  manifest.lastAnalysisAt=new Date().toISOString();
+  await saveManifest(root,manifest);
+  console.log("Strategy reports are ready in "+strategy);
+  console.log("Review the reports, then approve positioning and sitemap before preparing implementation.");
+}
+
+async function approveProject(options) {
+  const root=projectPath(options);
+  const manifest=await readManifest(root);
+  const positioning=options.flags.has("--positioning");
+  const sitemap=options.flags.has("--sitemap");
+  if(!positioning&&!sitemap) throw new Error("Choose --positioning and/or --sitemap.");
+  if(manifest.state.intelligence!=="ready-for-review") throw new Error("Run analyze and review the strategy before approving.");
+  if(positioning) manifest.state.approvals.positioning={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.positioning))};
+  if(sitemap) manifest.state.approvals.sitemap={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.sitemap))};
+  await saveManifest(root,manifest);
+  console.log("Approval recorded. If an approved strategy file changes, its approval becomes invalid.");
+}
+
+function implementationPrompt(intel) {
+  const b=intel.business;
+  return [
+    "# Unslop implementation brief","",
+    "> Use only after reviewing the approved positioning and sitemap. If a choice among positioning options remains, ask the user to select one.","",
+    "## Project","",
+    "- **Business:** "+b.name,
+    "- **Website:** "+(b.website||"New website"),
+    "- **Category:** "+(b.category||"Not confirmed"),
+    "- **Offer:** "+(b.offer||"Needs confirmation"),
+    "- **Primary conversion:** "+(b.conversionGoal||"Needs confirmation"),
+    "",
+    "## Read before editing","",
+    "- ../strategy/business-brief.md",
+    "- ../strategy/competitor-landscape.md",
+    "- ../strategy/opportunity-map.md",
+    "- ../strategy/positioning-options.md",
+    "- ../strategy/recommended-sitemap.md",
+    "- ../business-research.json",
+    "- ../strategy/business-intelligence.json",
+    "",
+    "## Required workflow","",
+    "1. Inspect the existing project, framework, routes, styles, tokens, assets, component library and scripts. Reuse the current stack.",
+    "2. Select only the positioning direction explicitly approved by the user.",
+    "3. Treat the recommended sitemap as the approved page scope. Do not add or remove pages without approval.",
+    "4. Create one shared content model, brand-voice guide and terminology glossary for all pages.",
+    "5. Write page-specific copy from each page brief. Tie material claims to the evidence ledger. Flag missing evidence instead of inventing it.",
+    "6. Design pages with the existing Unslop visual workflow. Make the visual identity specific to the product and preserve approved brand decisions.",
+    "7. Build shared navigation, footer, CTAs and reusable components consistently.",
+    "8. Ensure links, forms, menus and interactive examples work. Do not ship fake forms or fictional product UI as real functionality.",
+    "9. Add appropriate metadata, headings, internal links, alt text and structured data where justified.",
+    "10. Test responsive layouts, keyboard navigation, contrast, forms, links, build and automated tests. Report checks not run.",
+    "",
+    "## Evidence safeguards","",
+    "- Separate verified facts, user-provided statements, hypotheses and unknowns.",
+    "- Do not invent testimonials, customer logos, reviews, statistics, certifications, integrations, prices, guarantees or performance claims.",
+    "- Competitor research is for understanding alternatives, not copying copy, design or assets.",
+    "- Ask for review when a missing fact changes a core promise, pricing, compliance/security claim or CTA.",
+    "",
+    "## Deliverables","",
+    "- All approved sitemap pages implemented.",
+    "- Shared navigation and reusable sections.",
+    "- Page copy, metadata and internal links.",
+    "- Content/fact review of claims requiring approval.",
+    "- QA report with tested viewports and checks.",
+    "- Summary of changes and remaining work."
+  ].join("\n")+"\n";
+}
+
+function pageBrief(page) {
+  return [
+    "# "+page.title,"",
+    "- **Path:** "+page.slug,
+    "- **Purpose:** "+page.purpose,
+    "- **Audience:** "+page.audience,
+    "- **Recommendation:** "+page.condition,
+    "",
+    "## Evidence required","",
+    ...page.evidenceNeeded.map((item)=>"- [ ] "+item),
+    "",
+    "## Content brief","",
+    "- Primary promise: use the approved positioning; do not invent a new promise.",
+    "- Primary CTA: confirm a real action and working destination.",
+    "- Sections: include only sections that serve this page's purpose.",
+    "- Internal links: connect relevant pages in the approved sitemap.",
+    "- Proof: use approved evidence only; mark gaps clearly.",
+    "",
+    "## Status","",
+    "Not written. This file is a page brief, not publishable website copy."
+  ].join("\n")+"\n";
+}
+
+async function prepareProject(options) {
+  const root=projectPath(options);
+  const manifest=await readManifest(root);
+  const approvals=manifest.state.approvals??{};
+  if(!approvals.positioning||!approvals.sitemap) throw new Error("Both positioning and sitemap need explicit approval. Review the strategy files, then run approve --positioning --sitemap.");
+  const positioningPath=resolve(root,manifest.files.positioning);
+  const sitemapPath=resolve(root,manifest.files.sitemap);
+  if(await digestFile(positioningPath)!==approvals.positioning.sha256) throw new Error("Positioning changed after approval. Review and approve it again.");
+  if(await digestFile(sitemapPath)!==approvals.sitemap.sha256) throw new Error("Sitemap changed after approval. Review and approve it again.");
+  const intel=await readJson(resolve(root,manifest.files.intelligence),"business intelligence");
+  const implementation=resolve(root,"implementation");
+  const briefs=resolve(implementation,"page-briefs");
+  await mkdir(briefs,{recursive:true});
+  await writeText(resolve(implementation,"implementation-prompt.md"),implementationPrompt(intel));
+  for(let i=0;i<intel.recommendedSitemap.length;i++) {
+    const page=intel.recommendedSitemap[i];
+    await writeText(resolve(briefs,safeSlug(page.slug,i)+".md"),pageBrief(page));
+  }
+  manifest.state.implementation="briefs-prepared";
+  manifest.preparedAt=new Date().toISOString();
+  await saveManifest(root,manifest);
+  console.log("Prepared implementation prompt and "+intel.recommendedSitemap.length+" page brief(s) in "+implementation);
+}
+
+async function refreshProject(options) {
+  const root=projectPath(options);
+  const manifest=await readManifest(root);
+  const url=options.values.url??manifest.website;
+  if(!url) throw new Error("No website URL. Provide refresh --url https://example.com.");
+  const inventory=await runCrawl(url,root,options);
+  manifest.website=url;
+  manifest.files.siteInventory="site/site-inventory.json";
+  manifest.state.siteInventory=inventory.warnings.length||inventory.failures.length?"complete-with-warnings":"complete";
+  manifest.state.intelligence="stale";
+  manifest.state.approvals={positioning:null,sitemap:null};
+  manifest.state.implementation="not-prepared";
+  await saveManifest(root,manifest);
+  console.log("Site refreshed. Existing strategy and approvals are now stale.");
+}
+
+async function statusProject(options) {
+  const root=projectPath(options);
+  const manifest=await readManifest(root);
+  console.log("Project: "+manifest.name);
+  console.log("Website: "+(manifest.website||"Not supplied"));
+  console.log("Workspace: "+root);
+  console.log("Site inventory: "+manifest.state.siteInventory);
+  console.log("Research: "+manifest.state.research);
+  console.log("Intelligence: "+manifest.state.intelligence);
+  console.log("Positioning: "+(manifest.state.approvals?.positioning?"approved":"pending"));
+  console.log("Sitemap: "+(manifest.state.approvals?.sitemap?"approved":"pending"));
+  console.log("Implementation: "+manifest.state.implementation);
+}
+
+function usage() {
+  return [
+    "Unslop one-stop website workflow","",
+    "  init [url] --name Business --out unslop-project",
+    "      Create a project workspace; crawl the first-party site when a URL is supplied.",
+    "  analyze --project unslop-project [--crawl-competitors]",
+    "      Compile site inventory and sourced business research into strategy reports.",
+    "  approve --project unslop-project --positioning --sitemap",
+    "      Record explicit approval of the reviewed strategy files.",
+    "  prepare --project unslop-project",
+    "      Generate page briefs and the implementation prompt after approval.",
+    "  refresh --project unslop-project [--url https://example.com]",
+    "      Re-crawl the site and invalidate downstream approvals.",
+    "  status --project unslop-project",
+    "      Show project stage and approval state.","",
+    "Example:",
+    "  node website-project.mjs init https://example.com --name Example",
+    "  # Fill business-research.json with sourced business and competitor facts",
+    "  node website-project.mjs analyze --project unslop-project --crawl-competitors",
+    "  # Review strategy reports, then approve",
+    "  node website-project.mjs approve --project unslop-project --positioning --sitemap",
+    "  node website-project.mjs prepare --project unslop-project"
+  ].join("\n");
+}
+
+async function main() {
+  const [command,...argv]=process.argv.slice(2);
+  if(!command||command==="help"||command==="--help") { console.log(usage()); return; }
+  const options=parseOptions(argv);
+  if(command==="init") return initProject(options);
+  if(command==="analyze") return analyzeProject(options);
+  if(command==="approve") return approveProject(options);
+  if(command==="prepare") return prepareProject(options);
+  if(command==="refresh") return refreshProject(options);
+  if(command==="status") return statusProject(options);
+  throw new Error("Unknown command: "+command+"\n\n"+usage());
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((error)=>{ console.error("Unslop project workflow failed: "+error.message); process.exitCode=1; });
+}
