@@ -13,7 +13,9 @@ import {
   renderOpportunityMap,
   renderRecommendedSitemap,
   renderResearchTemplate,
-  validateBusinessResearch
+  validateBusinessResearch,
+  validateAiProviderConfig,
+  generateAiResearchReview
 } from "../skills/unslop/scripts/business-intel.mjs";
 
 const siteInventory = {
@@ -243,4 +245,77 @@ test("missing business evidence references are surfaced as invalid references", 
   const intel = buildBusinessIntelligence({ siteInventory, research: input });
   assert.ok(intel.invalidEvidenceReferences.includes("MISSING:missing-evidence"));
   assert.ok(intel.researchQuality.warnings.some((item) => /missing evidence ID/.test(item)));
+});
+
+
+test("AI provider settings default to deterministic and validate secure endpoint configuration", () => {
+  assert.deepEqual(validateAiProviderConfig({}), { provider: "deterministic" });
+  assert.deepEqual(validateAiProviderConfig({ provider: "ollama", model: "qwen3" }), {
+    provider: "ollama", baseUrl: "http://127.0.0.1:11434", model: "qwen3"
+  });
+  assert.throws(() => validateAiProviderConfig({
+    provider: "openai-compatible", baseUrl: "http://api.example.com/v1", model: "example", apiKeyEnv: "API_KEY"
+  }), /Use HTTPS for remote AI providers/);
+  assert.throws(() => validateAiProviderConfig({
+    provider: "openai-compatible", baseUrl: "https://api.example.com/v1", model: "example", apiKeyEnv: "bad-name"
+  }), /environment-variable name/);
+});
+
+test("Ollama review sends a bounded evidence-aware payload and marks output as unverified", async () => {
+  let requestUrl = "";
+  let requestOptions;
+  const review = await generateAiResearchReview({
+    providerConfig: { provider: "ollama", model: "qwen3" },
+    research: {
+      business: { name: "Example", offer: "A supported service", notes: "DO NOT SEND THIS INTERNAL NOTE" },
+      evidence: [{ id: "source-001", status: "user-provided", claim: "Owner supplied", notes: "Internal note excluded" }],
+      competitors: [{ name: "Alternative", website: "https://alternative.example", observations: [{ area: "Homepage", claim: "Visible public statement", evidenceIds: ["source-001"] }] }]
+    },
+    intelligence: { site: { pagesCrawled: 2, findings: [] }, opportunities: [] },
+    fetchImpl: async (url, options) => {
+      requestUrl = url;
+      requestOptions = options;
+      return { ok: true, json: async () => ({ message: { content: "## Evidence gaps\nCheck the source before using this claim." } }) };
+    }
+  });
+  assert.equal(requestUrl, "http://127.0.0.1:11434/api/chat");
+  const sent = JSON.parse(requestOptions.body);
+  assert.equal(sent.stream, false);
+  assert.doesNotMatch(sent.messages[1].content, /DO NOT SEND THIS INTERNAL NOTE|Internal note excluded/);
+  assert.match(review, /AI-generated interpretation/);
+  assert.match(review, /## Evidence gaps/);
+});
+
+test("OpenAI-compatible review reads the secret from the environment, not provider settings", async () => {
+  let requestUrl = "";
+  let requestOptions;
+  const review = await generateAiResearchReview({
+    providerConfig: {
+      provider: "openai-compatible", baseUrl: "https://api.example.test/v1",
+      model: "review-model", apiKeyEnv: "UNSLOP_TEST_TOKEN"
+    },
+    research: { business: { name: "Example" }, evidence: [], competitors: [] },
+    intelligence: {},
+    env: { UNSLOP_TEST_TOKEN: "not-for-project-files" },
+    fetchImpl: async (url, options) => {
+      requestUrl = url;
+      requestOptions = options;
+      return { ok: true, json: async () => ({ choices: [{ message: { content: "Review complete." } }] }) };
+    }
+  });
+  assert.equal(requestUrl, "https://api.example.test/v1/chat/completions");
+  assert.equal(requestOptions.headers.authorization, "Bearer not-for-project-files");
+  assert.match(review, /review-model/);
+  assert.throws(() => validateAiProviderConfig({
+    provider: "openai-compatible", baseUrl: "https://api.example.test/v1", model: "review-model", apiKeyEnv: "UNSLOP_TEST_TOKEN", apiKey: "never-store"
+  }), /API key environment/);
+});
+
+test("deterministic mode never calls an AI service", async () => {
+  let called = false;
+  await assert.rejects(generateAiResearchReview({
+    providerConfig: { provider: "deterministic" }, research: {}, intelligence: {},
+    fetchImpl: async () => { called = true; }
+  }), /AI review is disabled/);
+  assert.equal(called, false);
 });
