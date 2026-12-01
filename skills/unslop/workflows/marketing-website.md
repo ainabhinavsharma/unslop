@@ -17,9 +17,9 @@ Use this workflow when the user asks to create a marketing website, plan several
 1. Inspect the repository tree, framework, routes, styles, component library, existing page content, metadata, tests and run scripts.
 2. If an authorized website URL is supplied and Node.js is available, read [references/website-intelligence.md](../references/website-intelligence.md) and run `node <skill folder>/scripts/site-crawl.mjs <url> --out unslop-site-audit --max-pages 30 --delay 1000`. Review the JSON inventory, audit, discovered URL map and per-page content plan. Do not present the discovered URL map as the ideal future sitemap.
 3. Inspect any additional pages that are accessible and within the user's requested scope. Respect authentication, robots rules and rate limits. Do not bypass access controls.
-3. Create a compact business brief with: offer, audience, problem, desired outcome, mechanism, differentiation, market/locale, brand voice, conversion goal and available proof.
-4. Mark each brief item as verified, user-provided, hypothesis or unknown. Record source locations or URLs for important facts.
-5. Identify the smallest set of questions needed to resolve unknowns that affect the page promise, product accuracy, pricing, trust or CTA.
+4. Create a compact business brief with: offer, audience, problem, desired outcome, mechanism, differentiation, market/locale, brand voice, conversion goal and available proof.
+5. Mark each brief item as verified, user-provided, hypothesis or unknown. Record source locations or URLs for important facts.
+6. Identify the smallest set of questions needed to resolve unknowns that affect the page promise, product accuracy, pricing, trust or CTA.
 
 The crawler has a strict same-origin boundary, a page/byte/timeout cap, request pacing, robots handling and a private-host block. Read the limitations in the website intelligence reference; use `--allow-private` only for a site the user owns or is explicitly authorized to inspect.
 
