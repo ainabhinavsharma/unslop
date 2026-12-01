@@ -12,7 +12,8 @@ import {
   renderPositioning,
   renderOpportunityMap,
   renderRecommendedSitemap,
-  renderResearchTemplate
+  renderResearchTemplate,
+  validateBusinessResearch
 } from "../skills/unslop/scripts/business-intel.mjs";
 
 const siteInventory = {
@@ -199,4 +200,47 @@ test("CLI creates a template and writes the complete intelligence package", () =
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+
+test("research validator checks source IDs, URLs and schema while allowing incomplete drafts", () => {
+  const incomplete = validateBusinessResearch({ business: {}, evidence: [], competitors: [] });
+  assert.equal(incomplete.valid, true);
+  assert.ok(incomplete.missingInputs.includes("Business name"));
+  assert.ok(incomplete.warnings.some((item) => /No source records/.test(item)));
+
+  const invalid = structuredClone(research);
+  invalid.business.audiences = "Operations teams";
+  invalid.evidence[0].status = "invented-status";
+  invalid.competitors[0].website = "javascript:alert(1)";
+  invalid.competitors[0].observations = "not-an-array";
+  const report = validateBusinessResearch(invalid);
+  assert.equal(report.valid, false);
+  assert.ok(report.errors.some((item) => /business.audiences/.test(item)));
+  assert.ok(report.errors.some((item) => /unsupported status/.test(item)));
+  assert.ok(report.errors.some((item) => /http or https/.test(item)));
+  assert.ok(report.errors.some((item) => /observations must be an array/.test(item)));
+});
+
+test("business facts retain linked evidence provenance in intelligence and reports", () => {
+  const input = structuredClone(research);
+  input.business.evidenceRefs = { offer: ["evidence-001"] };
+  const intel = buildBusinessIntelligence({ siteInventory, research: input });
+  const offer = intel.factLedger.find((item) => item.label === "Offer");
+  assert.equal(offer.status, "user-provided");
+  assert.deepEqual(offer.evidence, ["evidence-001"]);
+  assert.match(renderBusinessBrief(intel), /Business fact provenance/);
+  assert.match(renderBusinessBrief(intel), /evidence-001/);
+
+  input.evidence[0].status = "verified";
+  const verified = buildBusinessIntelligence({ siteInventory, research: input });
+  assert.equal(verified.factLedger.find((item) => item.label === "Offer").status, "verified");
+});
+
+test("missing business evidence references are surfaced as invalid references", () => {
+  const input = structuredClone(research);
+  input.business.evidenceRefs = { offer: ["missing-evidence"] };
+  const intel = buildBusinessIntelligence({ siteInventory, research: input });
+  assert.ok(intel.invalidEvidenceReferences.includes("MISSING:missing-evidence"));
+  assert.ok(intel.researchQuality.warnings.some((item) => /missing evidence ID/.test(item)));
 });
