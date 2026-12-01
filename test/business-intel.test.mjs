@@ -283,6 +283,7 @@ test("Ollama review sends a bounded evidence-aware payload and marks output as u
   assert.equal(sent.stream, false);
   assert.equal(requestOptions.redirect, "error");
   assert.doesNotMatch(sent.messages[1].content, /DO NOT SEND THIS INTERNAL NOTE|Internal note excluded/);
+  assert.match(sent.messages[1].content, /"evidenceRefs":\{"offer":\["source-001"\]\}/);
   assert.match(review, /AI-generated interpretation/);
   assert.match(review, /## Evidence gaps/);
 });
