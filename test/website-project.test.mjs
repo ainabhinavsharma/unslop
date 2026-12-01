@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const script=join(dirname(fileURLToPath(import.meta.url)),"..","skills","unslop","scripts","website-project.mjs");
+const run=(args)=>spawnSync(process.execPath,[script,...args],{encoding:"utf8",timeout:15000});
+
+test("one-stop workflow initializes, analyzes, requires approval and prepares page briefs",()=>{
+  const root=mkdtempSync(join(tmpdir(),"unslop-project-"));
+  try {
+    const init=run(["init","--name","Example SaaS","--out",root]);
+    assert.equal(init.status,0,init.stderr);
+    const manifestPath=join(root,"project.json");
+    const manifest=JSON.parse(readFileSync(manifestPath,"utf8"));
+    assert.equal(manifest.name,"Example SaaS");
+    assert.equal(manifest.state.research,"needs-input");
+    const researchPath=join(root,"business-research.json");
+    const research=JSON.parse(readFileSync(researchPath,"utf8"));
+    research.business.category="Project management software";
+    research.business.offer="A shared project planning workspace";
+    research.business.audiences=["Operations managers"];
+    research.business.problems=["Work is scattered across separate tools"];
+    research.business.outcomes=["A shared view of project status"];
+    research.business.mechanism="Organize tasks, owners and project status";
+    research.business.conversionGoal="Request a demo";
+    writeFileSync(researchPath,JSON.stringify(research,null,2));
+    const analyze=run(["analyze","--project",root]);
+    assert.equal(analyze.status,0,analyze.stderr);
+    assert.ok(readFileSync(join(root,"strategy","business-brief.md"),"utf8").includes("Example SaaS"));
+    assert.ok(readFileSync(join(root,"strategy","recommended-sitemap.md"),"utf8").includes("Recommended sitemap"));
+    const earlyPrepare=run(["prepare","--project",root]);
+    assert.equal(earlyPrepare.status,1);
+    assert.match(earlyPrepare.stderr,/Both positioning and sitemap/);
+    const approve=run(["approve","--project",root,"--positioning","--sitemap"]);
+    assert.equal(approve.status,0,approve.stderr);
+    const prepare=run(["prepare","--project",root]);
+    assert.equal(prepare.status,0,prepare.stderr);
+    assert.ok(readFileSync(join(root,"implementation","implementation-prompt.md"),"utf8").includes("Evidence safeguards"));
+    assert.ok(readFileSync(join(root,"implementation","page-briefs","homepage.md"),"utf8").includes("Page brief"));
+    assert.match(run(["status","--project",root]).stdout,/Implementation: briefs-prepared/);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test("strategy approvals become invalid when business research changes",()=>{
+  const root=mkdtempSync(join(tmpdir(),"unslop-project-approval-"));
+  try {
+    assert.equal(run(["init","--name","Example","--out",root]).status,0);
+    const researchPath=join(root,"business-research.json");
+    const research=JSON.parse(readFileSync(researchPath,"utf8"));
+    Object.assign(research.business,{
+      offer:"A documented workflow product",
+      audiences:["Operations leads"],
+      problems:["Unclear work ownership"],
+      outcomes:["Clear ownership"]
+    });
+    writeFileSync(researchPath,JSON.stringify(research,null,2));
+    assert.equal(run(["analyze","--project",root]).status,0);
+    assert.equal(run(["approve","--project",root,"--positioning","--sitemap"]).status,0);
+    appendFileSync(researchPath,"\n");
+    const prepare=run(["prepare","--project",root]);
+    assert.equal(prepare.status,1);
+    assert.match(prepare.stderr,/research or intelligence changed after approval/);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test("positioning cannot be approved without minimum business context",()=>{
+  const root=mkdtempSync(join(tmpdir(),"unslop-project-empty-"));
+  try {
+    assert.equal(run(["init","--name","Unknown business","--out",root]).status,0);
+    assert.equal(run(["analyze","--project",root]).status,0);
+    const approve=run(["approve","--project",root,"--positioning"]);
+    assert.equal(approve.status,1);
+    assert.match(approve.stderr,/minimum business context is missing/);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
