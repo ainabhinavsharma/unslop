@@ -251,6 +251,19 @@ It adds a few minutes, so make it only when the user wants it.
 - [ ] Template check. If you swapped the product name for another product's, would the screen still fit? If yes, push the direction harder in the copy, the visual and the signature detail
 
 
+## Business and competitor intelligence
+
+For site-wide marketing strategy, do not jump from a crawler report straight to copy. First gather first-party business facts and dated, attributable competitor evidence, then compile a decision-ready brief:
+
+```bash
+node <skill folder>/scripts/business-intel.mjs --template business-research.json
+node <skill folder>/scripts/business-intel.mjs --site unslop-site-audit/site-inventory.json --research business-research.json --out unslop-business-intel
+```
+
+Read [references/business-competitor-intelligence.md](references/business-competitor-intelligence.md). Fill the template with the business offer, audiences, problems, outcomes, mechanism, differentiation, conversion goal, markets, proof and competitor observations. Cite every material research claim with source URL, title and access date. Do not fabricate facts or treat website copy as proof of product functionality.
+
+Optional `--crawl-competitors` takes bounded, sequential public-site snapshots for the listed competitors. Review crawl notes and limitations. The generated positioning statements are hypotheses, and the recommended sitemap is a proposal—not an automatic instruction to implement every page. Present the brief, competitor landscape, positioning options, opportunity map and sitemap for user review before broad changes.
+
 ## Website intelligence
 
 When a user supplies a website URL and asks for a site-wide audit or improvement, use the bounded crawler before making broad recommendations when Node.js is available and the user is authorized to inspect the site:
