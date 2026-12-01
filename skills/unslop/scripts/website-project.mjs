@@ -5,7 +5,7 @@ import { dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { crawlSite, renderReport, renderSiteMap, renderContentPlan } from "./site-crawl.mjs";
 import {
-  buildBusinessIntelligence, renderBlankResearchTemplate, renderBusinessBrief,
+  buildBusinessIntelligence, renderBlankResearchTemplate, renderBusinessBrief, validateBusinessResearch,
   renderCompetitorLandscape, renderPositioning, renderOpportunityMap, renderRecommendedSitemap
 } from "./business-intel.mjs";
 
@@ -116,6 +116,9 @@ async function analyzeProject(options) {
   const root=projectPath(options);
   const manifest=await readManifest(root);
   const research=await readJson(resolve(root,manifest.files.research),"business research");
+  const validation=validateBusinessResearch(research);
+  if(!validation.valid) throw new Error("Business research needs correction before analysis:\\n- "+validation.errors.join("\\n- "));
+  for(const warning of validation.warnings) console.warn("Research note: "+warning);
   let siteInventory={startUrl:manifest.website,pages:[],failures:[],warnings:[],analysis:{findings:[]}};
   if(manifest.files.siteInventory) siteInventory=await readJson(resolve(root,manifest.files.siteInventory),"site inventory");
   const competitorInventories=[];
@@ -451,6 +454,28 @@ async function refreshProject(options) {
   console.log("Site refreshed. Existing strategy and approvals are now stale.");
 }
 
+async function validateProject(options) {
+  const root=projectPath(options);
+  const manifest=await readManifest(root);
+  const research=await readJson(resolve(root,manifest.files.research),"business research");
+  const report=validateBusinessResearch(research);
+  console.log("Business research validation: "+(report.valid?"structure valid":"needs correction"));
+  console.log("Evidence records: "+report.counts.evidence+" · Competitors: "+report.counts.competitors+" · Field-level source links: "+report.counts.businessEvidenceLinks);
+  if(report.missingInputs.length) {
+    console.log("\\nMinimum business information still needed:");
+    for(const item of report.missingInputs) console.log("  - "+item);
+  }
+  if(report.errors.length) {
+    console.log("\\nErrors:");
+    for(const item of report.errors) console.log("  - "+item);
+  }
+  if(report.warnings.length) {
+    console.log("\\nReview notes:");
+    for(const item of report.warnings) console.log("  - "+item);
+  }
+  if(!report.valid) throw new Error("Fix the research errors above, then run validate again.");
+  console.log("\\nYou can run analyze when the supplied information has been checked.");
+}
 async function statusProject(options) {
   const root=projectPath(options);
   const manifest=await readManifest(root);
@@ -470,6 +495,8 @@ function usage() {
     "Unslop one-stop website workflow","",
     "  init [url] --name Business --out unslop-project",
     "      Create a project workspace; crawl the first-party site when a URL is supplied.",
+    "  validate --project unslop-project",
+    "      Check research structure, evidence links and missing business information.",
     "  analyze --project unslop-project [--crawl-competitors]",
     "      Compile site inventory and sourced business research into strategy reports.",
     "  approve --project unslop-project --positioning --positioning-choice \"Outcome-led\" --sitemap",
@@ -495,6 +522,7 @@ async function main() {
   if(!command||command==="help"||command==="--help") { console.log(usage()); return; }
   const options=parseOptions(argv);
   if(command==="init") return initProject(options);
+  if(command==="validate") return validateProject(options);
   if(command==="analyze") return analyzeProject(options);
   if(command==="approve") return approveProject(options);
   if(command==="prepare") return prepareProject(options);
