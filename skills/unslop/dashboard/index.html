@@ -12,7 +12,7 @@
 <div class="shell"><aside class="side"><div class="navlabel">Workspace</div><nav class="nav"><button data-view="overview" class="active">◫ &nbsp; Overview</button><button data-view="pages">▤ &nbsp; Content pages</button><button data-view="claims">◎ &nbsp; Claims & evidence</button><button data-view="competitors">⇄ &nbsp; Competitor messaging</button></nav><div class="side-note"><b>Evidence before polish</b><p>Approvals stay attached to the exact text. Unsupported claims remain visible until resolved.</p></div></aside><main class="main" id="main"><div class="loading">Loading your content workspace…</div></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const S={data:null,view:"overview",slug:null,editor:"",dirty:false,tab:"write",query:"",filter:"all"};
-const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cls=v=>String(v??"").toLowerCase().replace(/[^a-z]+/g,"-").replace(/^-|-$/g,"");
 function toast(s){const e=$("#toast");e.textContent=s;e.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.classList.remove("show"),3200)}
