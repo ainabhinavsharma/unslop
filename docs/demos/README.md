@@ -10,7 +10,7 @@ The recording script creates a temporary, fictional Northstar Studio project and
 2. Saving the draft and reviewing the resulting sections.
 3. Creating and comparing a headline variation, then promoting it.
 4. Approving the current sections.
-5. Inspecting the claims/evidence and competitor views.
+5. Inspecting claims/evidence, filling the guided business research editor, switching to the original competitor messaging comparison, and reviewing the optional AI provider controls.
 6. Publishing approved copy into a mapped Markdown-compatible sample content file.
 
 All sample business and evidence data is fictional and exists only to demonstrate the workflow. Nothing is copied into an external website.
