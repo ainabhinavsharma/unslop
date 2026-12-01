@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Turns vibecoded, AI-looking UI into a designed interface with its own character. Finds a direction from the product itself, then fixes spacing, color, icons, copy, type, layout, details, visuals and motion in that order, and can generate a real hero visual with an image tool when one is available. Use when the user asks to unslop, polish, clean up or redesign a screen so it stops looking AI-generated, or when a UI shows the usual tells like purple gradients, glows, gradient text, emoji labels, "New ✨" badges, glossy blobs, uppercase tracked labels, pulsing elements or uneven spacing. Works on React, Tailwind, HTML and CSS, for dashboards, apps and landing pages.
+description: Audits, improves and creates websites with evidence-led marketing content, product-specific visual design and thoughtful user experience. Use for UI polish, marketing copy, positioning, sitemap planning, SEO, conversion and full website work.
 license: CC-BY-4.0
 metadata:
   author: Damir Sokolovsky
@@ -19,6 +19,19 @@ Removing slop is only half the job. A screen that is clean but could belong to a
 The difference between slop and craft is where the richness goes. Slop spreads color and effects over the chrome, the backgrounds, buttons, borders and labels. Craft keeps the chrome quiet and puts the richness into one or two moments of content that people remember, like a rendered object, a beautiful chart or an image from the product's world.
 
 Work like a designer doing a redline pass, one layer at a time, across the whole screen.
+
+## Choose the workflow
+
+Unslop supports focused interface work and broader marketing website work. Choose the narrowest workflow that satisfies the user's request; do not turn a small UI task into a full-site project.
+
+- **UI polish or redesign:** use the existing screen audit, five-line direction and nine visual passes below. Preserve product facts, approved copy and section order unless asked otherwise.
+- **Content audit:** inspect page content, messaging, SEO basics and conversion paths without editing when the user asks for an audit. Read [workflows/content-audit.md](workflows/content-audit.md).
+- **Marketing content:** understand the business and audience, establish positioning, plan the page and write or improve copy. Read [references/marketing-content.md](references/marketing-content.md).
+- **Marketing website creation or full-site improvement:** use [workflows/marketing-website.md](workflows/marketing-website.md), supported by [references/marketing-content.md](references/marketing-content.md), [references/marketing-seo.md](references/marketing-seo.md) and [references/marketing-conversion.md](references/marketing-conversion.md).
+
+For multi-page work, do not start by writing every page. Inspect the project and available source material, build a fact-aware business brief, propose positioning and a sitemap, and get approval before broad implementation unless the user explicitly authorizes autonomous execution. For a one-page copy edit, scale the process down.
+
+Always distinguish verified facts, user-provided statements, hypotheses and unknowns. Never fabricate product features, customer names, testimonials, statistics, pricing, guarantees, certifications, integrations or performance outcomes. Preserve approved content when asked to lock it. If research tools are available, record sources for material claims and competitor observations; do not copy competitors' wording or assets.
 
 ## What good looks like
 
@@ -100,6 +113,8 @@ If the product already has a real brand, like a logo file, a color or a typeface
 - Drop icons that add nothing, like an emoji in every card title or before every section label. Categories that need color get a small status dot.
 
 ## 4. Copy
+
+These rules apply to interface copy and short UI strings. Marketing pages need enough explanatory detail to answer visitor questions; do not reduce page copy to interface microcopy. In marketing mode, follow [references/marketing-content.md](references/marketing-content.md) for positioning, page-specific messaging, evidence and voice. Keep the no-fabrication rule across both modes.
 
 - Headlines say what the product does for whom, in plain words, so they could not fit another product. Use the facts already on the page and do not invent new ones.
 - No exclamation marks in interface text, and never `!!`.
@@ -209,7 +224,7 @@ It adds a few minutes, so make it only when the user wants it.
 ## Do not
 
 - Do not rename the product, even when the name has AI in it. Keep a real logo as it is. When the logo itself is slop, like an emoji or a sparkle in a gradient tile, redraw it flat: the wordmark alone in the new type, or a simple glyph from the product's idea in one solid color. Never a glossy or gradient ball, a glow or a gradient tile, those read as AI at first sight.
-- Do not change what the product is. Keep its features, content and the order of sections unless the user asks for more. Placeholder content that means nothing may be replaced with content that does.
+- Do not change what the product is. In UI-only mode, keep its features, approved content and the order of sections unless the user asks for more. In explicitly requested marketing/content mode, improve messaging and page structure within the agreed scope, but never invent capabilities or facts and never overwrite content the user has approved or locked. Placeholder content that means nothing may be replaced with content that does.
 - Do not replace removed decoration with new decoration, and do not swap one trend for another like glass, grain, noise, neon or bento grids.
 - Do not invent features, claims or data.
 - Do not fall back to the same look for every product. The direction decides the palette tint, type and visual, not habit.
@@ -234,3 +249,21 @@ It adds a few minutes, so make it only when the user wants it.
 - [ ] The first screen is composed as a whole with no dead empty band
 - [ ] No looping or bouncy motion, one easing curve, no animated layout properties
 - [ ] Template check. If you swapped the product name for another product's, would the screen still fit? If yes, push the direction harder in the copy, the visual and the signature detail
+
+
+## Marketing website quality gate
+
+When creating or changing marketing pages, add these checks to the existing visual checklist:
+
+- [ ] A visitor can identify the offer, intended audience and relevant outcome quickly
+- [ ] Each page has a clear purpose, one primary action and a valid destination for that action
+- [ ] Positioning is specific to the business and does not rely on unsupported superlatives
+- [ ] Product, customer, pricing, performance, security and compliance claims have a source or are flagged for approval
+- [ ] No fake testimonials, customer logos, review counts, awards, scarcity or conversion statistics are present
+- [ ] Sections add distinct information and do not repeat the same benefit in different words
+- [ ] Page titles, descriptions, headings, internal links and image alt text are appropriate to the page
+- [ ] The experience is understandable and functional on mobile and with keyboard navigation
+- [ ] Forms, CTAs, links and interactive demonstrations work and accurately describe what happens next
+- [ ] Any SEO, accessibility, performance or conversion checks not actually run are reported as not run
+
+Use the dedicated marketing workflow and references linked above; do not force these checks onto a UI-only request.
