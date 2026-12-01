@@ -32,7 +32,7 @@ The current repository already contains:
 - The original workflow had required manual research-file editing. Phase 2 now adds a guided Business & competitors editor in the existing dashboard, while retaining `business-research.json` as the canonical format.
 - Windows users currently need to remember the long Node command to start the dashboard.
 - There is no root or skill-level `package.json` at the paths checked. Setup must not introduce a package-manager requirement.
-- The current intelligence engine remains deterministic/rule-based. A configurable AI provider is the next planned phase; no provider is selected or required by default.
+- The baseline intelligence engine was deterministic/rule-based. Phase 3 adds an optional provider layer while retaining deterministic-only analysis as the default.
 
 ## Phase 1 changes
 
@@ -68,11 +68,11 @@ The scripts are wrappers around the existing Node entry points. They do not repl
 
 ## Development status and remaining phases
 
-- **Phase 1 — Windows-first setup:** merged into `main`. The Node test workflow passed. Native Windows PowerShell validation remains an external acceptance check.
+- **Phase 1 — Windows-first setup:** merged into `main` and validated in a native Windows GitHub Actions job. The setup script ran in check-only mode; the PowerShell launcher started the dashboard with a project and optional site directory and the API returned HTTP 200.
 - **Phase 2 — Guided research and provenance:** implemented in `main`. The dashboard now edits business facts, evidence records and competitor observations; source IDs can be linked to facts; the validator checks research structure; analysis reports evidence provenance; research changes invalidate prior approvals.
 - **Phase 3 — Optional AI provider setup:** implemented on main. Projects default to deterministic mode; users can configure local Ollama or an OpenAI-compatible API. The dashboard and CLI require a distinct consent action before sending a bounded research subset. Keys are read from environment variables and not written to project files. AI output is explicitly unverified.
 - **Phase 4 — End-to-end workflow usability:** implemented on main. The generated project README now walks interns through dashboard research, validation, optional AI, analysis, approvals and preparation. The dashboard keeps the guided research editor and the original Competitor messaging comparison side by side. Project status reports the selected AI mode.
-- **Phase 5 — Compatibility and release readiness:** regression coverage and Node.js 22 CI are green after the latest fixes. The browser-recorded walkthrough is being refreshed. Native Windows PowerShell execution remains a release acceptance check.
+- **Phase 5 — Compatibility and release readiness:** the Node.js 22 test job and native Windows PowerShell smoke job both passed on the same main-branch run. The browser-recorded walkthrough is being refreshed; live provider credentials and a real customer website are intentionally not assumed.
 
 ## Compatibility and release acceptance criteria
 
@@ -91,5 +91,6 @@ The scripts are wrappers around the existing Node entry points. They do not repl
 - Baseline files inspected: `README.md`, `skills/unslop/SKILL.md`, `skills/unslop/scripts/website-project.mjs`, `skills/unslop/scripts/business-intel.mjs`, `skills/unslop/scripts/content-dashboard.mjs` and `skills/unslop/dashboard/index.html`.
 - Confirmed default branch: `main`.
 - Phase 1 work is isolated on `improve/phase-1-guided-setup-windows`.
-- Run the repository's existing Node test workflow and exercise both PowerShell scripts on Windows before merging.
-- Do not describe the PowerShell scripts as tested on Windows until that validation has actually been run.
+- Node.js and native Windows CI passed on main: https://github.com/ainabhinavsharma/unslop/actions/runs/46745473878.
+- Optional Ollama/OpenAI-compatible requests are covered by mocked transport tests; no real provider credentials or production endpoint were available for an external live request.
+- The dashboard remains local-only, has no login/role system, and must not be exposed to the public internet.
