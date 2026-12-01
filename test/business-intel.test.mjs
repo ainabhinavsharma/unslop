@@ -1,5 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   buildBusinessIntelligence,
   renderBusinessBrief,
@@ -163,4 +168,35 @@ test("research template contains distinct business, evidence and competitor sect
   assert.ok(template.evidence.length > 0);
   assert.ok(template.competitors.length > 0);
   assert.equal(template.evidence[0].status, "user-provided");
+});
+
+test("CLI creates a template and writes the complete intelligence package", () => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-business-intel-"));
+  const script = join(dirname(fileURLToPath(import.meta.url)), "..", "skills", "unslop", "scripts", "business-intel.mjs");
+  try {
+    const templatePath = join(dir, "research-template.json");
+    const templateRun = spawnSync(process.execPath, [script, "--template", templatePath], { encoding: "utf8", timeout: 10000 });
+    assert.equal(templateRun.status, 0, templateRun.stderr);
+    assert.ok(JSON.parse(readFileSync(templatePath, "utf8")).business);
+
+    const sitePath = join(dir, "site.json");
+    const researchPath = join(dir, "research.json");
+    const outputPath = join(dir, "output");
+    writeFileSync(sitePath, JSON.stringify(siteInventory));
+    writeFileSync(researchPath, JSON.stringify(research));
+    const run = spawnSync(process.execPath, [
+      script, "--site", sitePath, "--research", researchPath, "--out", outputPath
+    ], { encoding: "utf8", timeout: 10000 });
+    assert.equal(run.status, 0, run.stderr);
+    const expected = [
+      "business-intelligence.json", "business-brief.md", "competitor-landscape.md",
+      "positioning-options.md", "opportunity-map.md", "recommended-sitemap.md"
+    ];
+    for (const file of expected) assert.ok(readFileSync(join(outputPath, file), "utf8").length > 0, file + " should be created");
+    const output = JSON.parse(readFileSync(join(outputPath, "business-intelligence.json"), "utf8"));
+    assert.equal(output.business.name, "RelayDesk");
+    assert.equal(output.competitors.length, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
