@@ -59,7 +59,7 @@ test("strategy approvals become invalid when business research changes",()=>{
     });
     writeFileSync(researchPath,JSON.stringify(research,null,2));
     assert.equal(run(["analyze","--project",root]).status,0);
-    assert.equal(run(["approve","--project",root,"--positioning","--sitemap"]).status,0);
+    assert.equal(run(["approve","--project",root,"--positioning","--positioning-choice","Outcome-led","--sitemap"]).status,0);
     appendFileSync(researchPath,"\n");
     const prepare=run(["prepare","--project",root]);
     assert.equal(prepare.status,1);
