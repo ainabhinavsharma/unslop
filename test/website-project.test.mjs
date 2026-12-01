@@ -116,3 +116,34 @@ test("validate command reports missing inputs and rejects malformed research",()
     assert.match(analyze.stderr,/Business research needs correction/);
   }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+
+test("AI provider setup is optional, configurable and keeps deterministic analysis available",()=>{
+  const root=mkdtempSync(join(tmpdir(),"unslop-ai-provider-"));
+  try{
+    assert.equal(run(["init","--name","Provider Example","--out",root]).status,0);
+    let manifest=JSON.parse(readFileSync(join(root,"project.json"),"utf8"));
+    assert.deepEqual(manifest.aiProvider,{provider:"deterministic"});
+
+    const configured=run(["configure-ai","--project",root,"--ai-provider","ollama","--ai-model","qwen3"]);
+    assert.equal(configured.status,0,configured.stderr);
+    manifest=JSON.parse(readFileSync(join(root,"project.json"),"utf8"));
+    assert.deepEqual(manifest.aiProvider,{provider:"ollama",baseUrl:"http://127.0.0.1:11434",model:"qwen3"});
+
+    const bad=run(["configure-ai","--project",root,"--ai-provider","openai-compatible","--ai-model","test","--ai-base-url","http://remote.example/v1"]);
+    assert.equal(bad.status,1);
+    assert.match(bad.stderr,/Use HTTPS for remote AI providers/);
+
+    const configuredDeterministic=run(["configure-ai","--project",root,"--ai-provider","deterministic"]);
+    assert.equal(configuredDeterministic.status,0,configuredDeterministic.stderr);
+    const researchPath=join(root,"business-research.json");
+    const research=JSON.parse(readFileSync(researchPath,"utf8"));
+    Object.assign(research.business,{offer:"A service",audiences:["Operations teams"],problems:["Unclear ownership"]});
+    writeFileSync(researchPath,JSON.stringify(research,null,2));
+    const analysis=run(["analyze","--project",root,"--ai-enrich"]);
+    assert.equal(analysis.status,0,analysis.stderr);
+    assert.match(analysis.stderr,/AI review was not generated/);
+    assert.ok(existsSync(join(root,"strategy","business-intelligence.json")));
+    assert.equal(existsSync(join(root,"strategy","ai-review.md")),false);
+  }finally{rmSync(root,{recursive:true,force:true})}
+});
