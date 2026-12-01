@@ -31,3 +31,69 @@ jobs:
           echo "$RUNNER_TEMP/unslop-test-bin" >> "$GITHUB_PATH"
       - name: Run tests
         run: node --test test/*.test.mjs
+
+  windows-powershell-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run native PowerShell setup and dashboard smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./scripts/windows/Setup-Unslop.ps1 -CheckOnly
+
+          $projectDir = Join-Path $env:RUNNER_TEMP 'unslop-windows-smoke-project'
+          $siteDir = Join-Path $env:RUNNER_TEMP 'unslop-windows-smoke-site'
+          New-Item -ItemType Directory -Force -Path $siteDir | Out-Null
+          node ./skills/unslop/scripts/website-project.mjs init --name 'Windows CI smoke test' --out $projectDir
+          Set-Content -Path (Join-Path $siteDir '.unslop-content-map.json') -Value '{"schemaVersion":1,"pages":[{"slug":"/","file":"index.html"}]}' -NoNewline
+          Set-Content -Path (Join-Path $siteDir 'index.html') -Value '<main>Windows smoke test</main>' -NoNewline
+
+          $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $listener.Start()
+          $port = $listener.LocalEndpoint.Port
+          $listener.Stop()
+
+          $startScript = (Resolve-Path './scripts/windows/Start-Dashboard.ps1').Path.Replace("'", "''")
+          $projectArg = $projectDir.Replace("'", "''")
+          $siteArg = $siteDir.Replace("'", "''")
+          $runnerPath = Join-Path $env:RUNNER_TEMP 'unslop-start-dashboard-smoke.ps1'
+          $runnerContent = "& '$startScript' -Project '$projectArg' -Port $port -SiteDir '$siteArg'"
+          Set-Content -Path $runnerPath -Value $runnerContent -Encoding utf8
+          $stdout = Join-Path $env:RUNNER_TEMP 'unslop-dashboard.stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'unslop-dashboard.stderr.log'
+          $pwsh = (Get-Command pwsh).Source
+          $dashboard = Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo', '-NoProfile', '-File', $runnerPath) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+
+          try {
+            $ready = $false
+            for ($attempt = 0; $attempt -lt 40; $attempt++) {
+              if ($dashboard.HasExited) {
+                $out = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { '' }
+                $err = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { '' }
+                throw "Dashboard launcher exited early. stdout: $out stderr: $err"
+              }
+              try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:$port/api/state" -TimeoutSec 2 -UseBasicParsing
+                if ($response.StatusCode -eq 200) { $ready = $true; break }
+              } catch {
+                Start-Sleep -Milliseconds 350
+              }
+            }
+            if (-not $ready) {
+              $out = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { '' }
+              $err = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { '' }
+              throw "Dashboard API did not become ready. stdout: $out stderr: $err"
+            }
+            Write-Host "Windows PowerShell setup and dashboard launcher passed."
+          } finally {
+            if (-not $dashboard.HasExited) {
+              & taskkill.exe /PID $dashboard.Id /T /F | Out-Null
+            }
+          }
