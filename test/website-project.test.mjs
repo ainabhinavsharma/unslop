@@ -94,3 +94,25 @@ test("positioning cannot be approved without minimum business context",()=>{
     assert.match(approve.stderr,/business brief is incomplete/);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+
+test("validate command reports missing inputs and rejects malformed research",()=>{
+  const root=mkdtempSync(join(tmpdir(),"unslop-project-validate-"));
+  try{
+    assert.equal(run(["init","--name","Intern Project","--out",root]).status,0);
+    const valid=run(["validate","--project",root]);
+    assert.equal(valid.status,0,valid.stderr);
+    assert.match(valid.stdout,/Minimum business information still needed/);
+    const researchPath=join(root,"business-research.json");
+    const research=JSON.parse(readFileSync(researchPath,"utf8"));
+    research.business.audiences="not-an-array";
+    writeFileSync(researchPath,JSON.stringify(research,null,2));
+    const invalid=run(["validate","--project",root]);
+    assert.equal(invalid.status,1);
+    assert.match(invalid.stderr,/needs correction/);
+    assert.match(invalid.stdout,/business\.audiences must be an array/);
+    const analyze=run(["analyze","--project",root]);
+    assert.equal(analyze.status,1);
+    assert.match(analyze.stderr,/Business research needs correction/);
+  }finally{rmSync(root,{recursive:true,force:true})}
+});
