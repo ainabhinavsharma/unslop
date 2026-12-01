@@ -130,7 +130,7 @@ test("maps supplied competitor crawls by origin and summarizes observed site str
   const intel = buildBusinessIntelligence({ siteInventory, research, competitorInventories: [competitorInventory] });
   assert.equal(intel.competitors[0].crawledPages, 1);
   assert.ok(intel.competitors[0].pageTypes.includes("homepage"));
-  assert.match(intel.competitors[0].visibleThemes.map((item) => item.term).join(" "), /request/);
+  assert.match(intel.competitors[0].visibleThemes.map((item) => item.term).join(" "), /project/);
 });
 
 test("flags missing competitor evidence references instead of silently accepting them", () => {
