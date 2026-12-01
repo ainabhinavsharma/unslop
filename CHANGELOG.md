@@ -33,3 +33,5 @@
 - Generate per-page briefs and a coding-agent implementation prompt from the approved recommended sitemap.
 - Add project status and site-refresh commands with downstream approval invalidation.
 - Add lifecycle integration guidance, CLI documentation and end-to-end tests for approvals and implementation preparation.
+
+- Persist the selected positioning option and the exact user-approved sitemap; generate page briefs from the approved page list, not the initial sitemap recommendation.
