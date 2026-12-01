@@ -59,6 +59,7 @@ test("one-stop workflow initializes, analyzes, requires approval and prepares pa
     assert.ok(existsSync(join(root,"content-production","content-review.md")));
     assert.match(readFileSync(join(root,"implementation","page-briefs","homepage.md"),"utf8"),/publication-ready page copy/);
     assert.match(run(["status","--project",root]).stdout,/Implementation: content-system-prepared/);
+    assert.match(run(["status","--project",root]).stdout,/AI assistance: Deterministic only/);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
 
