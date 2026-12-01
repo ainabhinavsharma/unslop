@@ -49,6 +49,30 @@ node --version
 git --version
 ```
 
+### Windows quick start (PowerShell)
+
+After cloning the repository and opening PowerShell in its root folder, run the environment check:
+
+```powershell
+.\scripts\windows\Setup-Unslop.ps1
+```
+
+The check confirms that Node.js 22 or newer, Git and the required Unslop files are available. It does not install software or change your project.
+
+Once you have created a project using the steps below, start its existing Content Intelligence Dashboard with:
+
+```powershell
+.\scripts\windows\Start-Dashboard.ps1 -Project ..\example-project
+```
+
+If you have configured the optional, explicitly mapped publishing workflow, include the website repository:
+
+```powershell
+.\scripts\windows\Start-Dashboard.ps1 -Project ..\example-project -SiteDir ..\example-website
+```
+
+Open the URL printed in the PowerShell window (normally http://127.0.0.1:4173). Keep that window open while using the dashboard; press Ctrl+C to stop it. The original Node commands remain supported on Windows, macOS and Linux.
+
 ### Get the Unslop repository
 
 Open a terminal (PowerShell on Windows, Terminal on macOS, or your Linux terminal) and run:
