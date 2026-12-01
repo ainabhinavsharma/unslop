@@ -92,5 +92,6 @@ The scripts are wrappers around the existing Node entry points. They do not repl
 - Confirmed default branch: `main`.
 - Phase 1 work is isolated on `improve/phase-1-guided-setup-windows`.
 - Node.js and native Windows CI passed on main: https://github.com/ainabhinavsharma/unslop/actions/runs/46745473878.
+- The refreshed browser walkthrough was recorded and committed by GitHub Actions: https://github.com/ainabhinavsharma/unslop/actions/runs/46745358667.
 - Optional Ollama/OpenAI-compatible requests are covered by mocked transport tests; no real provider credentials or production endpoint were available for an external live request.
 - The dashboard remains local-only, has no login/role system, and must not be exposed to the public internet.
