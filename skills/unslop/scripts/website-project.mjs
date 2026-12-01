@@ -385,7 +385,8 @@ function pageBrief(page) {
     "- Include a clear H1, supporting copy, complete section headings and body copy.",
     "- Include real CTA destination, FAQs, metadata and contextual internal links.",
     "- Use evidence-backed proof only; list missing evidence instead of inventing it.",
-    "- Produce the full draft in content-production/content-drafts/"+safeSlug(page.slug,0)+".md."    "",
+    "- Produce the full draft in content-production/content-drafts/"+safeSlug(page.slug,0)+".md.",
+    "",
     "## Status","",
     "Not written. This file is a page brief, not publishable website copy."
   ].join("\n")+"\n";
