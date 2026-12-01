@@ -440,7 +440,8 @@ export function renderBlankResearchTemplate({ name = "", website = "" } = {}) {
     competitors: []
   };
 }
-\nfunction parseArgs(argv) {
+
+function parseArgs(argv) {
   const args = { positional: [], out: "unslop-business-intel", crawlCompetitors: false, maxPages: 12, delay: 1200, timeout: 15000 };
   for (let index = 0; index < argv.length; index++) {
     const item = argv[index];
@@ -507,7 +508,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   if (process.argv[2] === "--template" && process.argv[3]) {
-    writeFile(resolve(process.argv[3]), JSON.stringify(renderResearchTemplate(), null, 2) + "\n")
+    writeFile(resolve(process.argv[3]), JSON.stringify(renderBlankResearchTemplate(), null, 2) + "\n")
       .then(() => console.log("Wrote research template to " + resolve(process.argv[3])))
       .catch((error) => { console.error(error.message); process.exitCode = 1; });
   } else {
