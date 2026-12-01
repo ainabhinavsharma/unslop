@@ -11,7 +11,7 @@ import {
 
 const VERSION = 1;
 const PROJECT_FILE = "project.json";
-const VALUE_FLAGS = new Set(["--url","--name","--out","--project","--max-pages","--delay","--timeout"]);
+const VALUE_FLAGS = new Set(["--url","--name","--out","--project","--max-pages","--delay","--timeout","--positioning-choice"]);
 
 function parseOptions(argv) {
   const result = { positional: [], flags: new Set(), values: {} };
@@ -159,16 +159,27 @@ async function approveProject(options) {
   if(manifest.state.intelligence!=="ready-for-review") throw new Error("Run analyze and review the strategy before approving.");
   const intel=await readJson(resolve(root,manifest.files.intelligence),"business intelligence");
   if(positioning && intel.positioning.status==="insufficient-business-context") throw new Error("The business brief is incomplete. Add the offer, primary audience and a customer problem or desired outcome before approving positioning.");
+  let selectedPositioning=null;
+  if(positioning) {
+    const options=intel.positioning.options??[];
+    const requested=options.values?.positioningChoice;
+    if(requested) selectedPositioning=options.find((item)=>item.angle.toLowerCase()===requested.toLowerCase())??null;
+    else if(options.length===1) selectedPositioning=options[0];
+    else throw new Error("Choose one positioning direction with --positioning-choice. Available options: "+options.map((item)=>item.angle).join(", "));
+    if(!selectedPositioning) throw new Error("Unknown positioning choice. Available options: "+options.map((item)=>item.angle).join(", "));
+  }
+  if(options.values.positioningChoice && !positioning) throw new Error("--positioning-choice requires --positioning.");
   const researchSha256=await digestFile(resolve(root,manifest.files.research));
   const intelligenceSha256=await digestFile(resolve(root,manifest.files.intelligence));
-  if(positioning) manifest.state.approvals.positioning={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.positioning)),researchSha256,intelligenceSha256};
+  if(positioning) manifest.state.approvals.positioning={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.positioning)),researchSha256,intelligenceSha256,selected:{angle:selectedPositioning.angle,hypothesis:selectedPositioning.hypothesis}};
   if(sitemap) manifest.state.approvals.sitemap={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.sitemap)),researchSha256,intelligenceSha256};
   await saveManifest(root,manifest);
   console.log("Approval recorded. If an approved strategy file changes, its approval becomes invalid.");
 }
 
-function implementationPrompt(intel) {
+function implementationPrompt(manifest,intel) {
   const b=intel.business;
+  const approvedPositioning=manifest.state.approvals.positioning.selected;
   return [
     "# Unslop implementation brief","",
     "> Use only after reviewing the approved positioning and sitemap. If a choice among positioning options remains, ask the user to select one.","",
@@ -178,6 +189,10 @@ function implementationPrompt(intel) {
     "- **Category:** "+(b.category||"Not confirmed"),
     "- **Offer:** "+(b.offer||"Needs confirmation"),
     "- **Primary conversion:** "+(b.conversionGoal||"Needs confirmation"),
+    "",
+    "## Approved positioning","",
+    "- **Direction:** "+approvedPositioning.angle,
+    "- **Approved hypothesis:** "+approvedPositioning.hypothesis,
     "",
     "## Read before editing","",
     "- ../strategy/business-brief.md",
@@ -259,7 +274,7 @@ async function prepareProject(options) {
   const implementation=resolve(root,"implementation");
   const briefs=resolve(implementation,"page-briefs");
   await mkdir(briefs,{recursive:true});
-  await writeText(resolve(implementation,"implementation-prompt.md"),implementationPrompt(intel));
+  await writeText(resolve(implementation,"implementation-prompt.md"),implementationPrompt(manifest,intel));
   for(let i=0;i<intel.recommendedSitemap.length;i++) {
     const page=intel.recommendedSitemap[i];
     await writeText(resolve(briefs,safeSlug(page.slug,i)+".md"),pageBrief(page));
@@ -307,7 +322,7 @@ function usage() {
     "      Create a project workspace; crawl the first-party site when a URL is supplied.",
     "  analyze --project unslop-project [--crawl-competitors]",
     "      Compile site inventory and sourced business research into strategy reports.",
-    "  approve --project unslop-project --positioning --sitemap",
+    "  approve --project unslop-project --positioning --positioning-choice \"Outcome-led\" --sitemap",
     "      Record explicit approval of the reviewed strategy files.",
     "  prepare --project unslop-project",
     "      Generate page briefs and the implementation prompt after approval.",
