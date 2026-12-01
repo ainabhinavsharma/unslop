@@ -369,7 +369,7 @@ function contentProductionReadme() {
 
 function pageBrief(page) {
   return [
-    "# "+page.title,"",
+    "# "+page.title+" — content production brief","",
     "- **Path:** "+page.slug,
     "- **Purpose:** "+page.purpose,
     "- **Audience:** "+page.audience,
@@ -378,13 +378,14 @@ function pageBrief(page) {
     "## Evidence required","",
     ...page.evidenceNeeded.map((item)=>"- [ ] "+item),
     "",
-    "## Page brief","",
-    "- Primary promise: use the approved positioning; do not invent a new promise.",
-    "- Primary CTA: confirm a real action and working destination.",
-    "- Sections: include only sections that serve this page's purpose.",
-    "- Internal links: connect relevant pages in the approved sitemap.",
-    "- Proof: use approved evidence only; mark gaps clearly.",
-    "",
+    "## Editorial assignment","",
+    "- Write complete, publication-ready page copy, not just a wireframe or section labels.",
+    "- Follow the approved positioning, shared brand voice, glossary and claim ledger.",
+    "- Give this page a distinct message; do not repeat the homepage hero.",
+    "- Include a clear H1, supporting copy, complete section headings and body copy.",
+    "- Include real CTA destination, FAQs, metadata and contextual internal links.",
+    "- Use evidence-backed proof only; list missing evidence instead of inventing it.",
+    "- Produce the full draft in content-production/content-drafts/"+safeSlug(page.slug,0)+".md."    "",
     "## Status","",
     "Not written. This file is a page brief, not publishable website copy."
   ].join("\n")+"\n";
