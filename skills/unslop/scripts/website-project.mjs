@@ -227,7 +227,7 @@ function pageBrief(page) {
     "## Evidence required","",
     ...page.evidenceNeeded.map((item)=>"- [ ] "+item),
     "",
-    "## Content brief","",
+    "## Page brief","",
     "- Primary promise: use the approved positioning; do not invent a new promise.",
     "- Primary CTA: confirm a real action and working destination.",
     "- Sections: include only sections that serve this page's purpose.",
