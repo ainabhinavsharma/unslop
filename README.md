@@ -163,7 +163,15 @@ Do not delete project.json. It is the manifest that connects the workflow stages
 
 ## 3. Add business information and evidence
 
-Open business-research.json in VS Code or another text editor. The init command creates a starter template. Replace the empty/sample fields with information supplied by the business owner or found in reliable source material.
+The easiest way is to use the built-in **Business & competitors** editor in the Content Intelligence Dashboard. From the Unslop repository root, start it after creating your project:
+
+    .\scripts\windows\Start-Dashboard.ps1 -Project ..\example-project
+
+On macOS or Linux, or without the PowerShell launcher:
+
+    node skills/unslop/scripts/content-dashboard.mjs --project ../example-project
+
+Open **Business & competitors** in the dashboard. Fill in the business facts, add source records, link evidence IDs to important facts, and record directly observed competitor messaging. Select **Save business research**. You can still edit business-research.json directly for bulk changes or automation; the dashboard writes to that same file, so there is no second database.
 
 Record the following in plain, specific language:
 
@@ -216,6 +224,7 @@ Add competitor websites and observations in the competitors section. Keep each o
 After you complete the research file, return to the Unslop repository root and run:
 
 ```bash
+node skills/unslop/scripts/website-project.mjs validate --project ../example-project
 node skills/unslop/scripts/website-project.mjs analyze --project ../example-project
 ```
 
@@ -224,6 +233,8 @@ For a permitted public competitor-site crawl, use:
 ```bash
 node skills/unslop/scripts/website-project.mjs analyze --project ../example-project --crawl-competitors --max-pages 12 --delay 1200
 ```
+
+Run validate first. It checks the research structure, source IDs and URLs, and lists business information still missing. Structural errors must be fixed. Warnings are review prompts, not a claim that the research is complete.
 
 The analysis creates a strategy folder containing reports such as:
 
