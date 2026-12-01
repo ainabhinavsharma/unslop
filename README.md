@@ -95,6 +95,16 @@ npx playwright install chromium
 
 Story videos also require `ffmpeg` on your PATH. A live-site workflow depends on the coding agent's browser/network access and the site's access rules; a URL alone does not grant access to protected content.
 
+### Website intelligence (first-pass crawler)
+
+Inventory a permitted public website and generate a page audit, discovered URL map and per-page content review plan:
+
+```bash
+node <skill folder>/scripts/site-crawl.mjs https://example.com --out unslop-site-audit --max-pages 30 --delay 1000
+```
+
+The output folder contains `site-inventory.json`, `site-audit.md`, `site-map.md` and `content-plan.md`. The crawler is same-origin, bounded, rate-limited and robots-aware. It does not execute JavaScript or bypass access controls. Private/local targets are blocked unless the user explicitly authorizes the opt-in `--allow-private` flag. Read [website intelligence guidance](skills/unslop/references/website-intelligence.md) before using it.
+
 ## Project structure
 
 ```text
