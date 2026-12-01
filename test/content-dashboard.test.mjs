@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Script } from "node:vm";
 import { createDashboardServer, parseSections, parseClaimLedger } from "../skills/unslop/scripts/content-dashboard.mjs";
 
 const sampleDraft = [
@@ -172,4 +173,11 @@ test("publishing rejects unfinished starter placeholders even after section revi
   } finally {
     await f.cleanup();
   }
+});
+
+test("dashboard browser script is syntactically valid JavaScript", async () => {
+  const html = await readFile(new URL("../skills/unslop/dashboard/index.html", import.meta.url), "utf8");
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 1, "dashboard should contain one inline application script");
+  assert.doesNotThrow(() => new Script(scripts[0][1], { filename: "dashboard/index.html" }));
 });
