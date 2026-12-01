@@ -25,7 +25,7 @@ function parseOptions(argv) {
       const key = token.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
       result.values[key] = ["maxPages","delay","timeout"].includes(key) ? Number(value) : value;
     } else if (token.startsWith("--")) {
-      if (!["--crawl-competitors","--allow-private","--positioning","--sitemap"].includes(token)) throw new Error("Unknown option: " + token);
+      if (!["--crawl-competitors","--allow-private","--positioning","--sitemap","--ai-enrich"].includes(token)) throw new Error("Unknown option: " + token);
       result.flags.add(token);
     } else result.positional.push(token);
   }
