@@ -1,0 +1,60 @@
+{
+  "business": {
+    "name": "RelayDesk",
+    "website": "https://relaydesk.example",
+    "category": "Work request tracking",
+    "offer": "A shared queue for capturing, assigning and tracking incoming work",
+    "audiences": ["Operations leads at small service businesses"],
+    "problems": ["Requests arrive through disconnected channels"],
+    "outcomes": ["Clearer ownership and status visibility"],
+    "mechanism": "Capture requests, assign an owner and track status",
+    "differentiators": ["A workflow centered on request ownership"],
+    "conversionGoal": "Request a product demo",
+    "markets": ["To be confirmed"],
+    "brandVoice": ["Direct", "Calm", "Practical"],
+    "proofAvailable": [],
+    "pricingModel": "",
+    "notes": "Fictional example. Replace with verified business information."
+  },
+  "evidence": [
+    {
+      "id": "relaydesk-001",
+      "kind": "first-party",
+      "status": "user-provided",
+      "claim": "The product includes a shared queue.",
+      "sourceTitle": "Approved product brief",
+      "sourceUrl": "https://relaydesk.example/product",
+      "publishedAt": "",
+      "accessedAt": "2026-12-01",
+      "notes": "Example only. Supply the real source before publishing."
+    },
+    {
+      "id": "competitor-001",
+      "kind": "competitor-observation",
+      "status": "verified",
+      "claim": "Competitor homepage uses a stated project-intake positioning.",
+      "sourceTitle": "Competitor homepage",
+      "sourceUrl": "https://queueboard.example/",
+      "publishedAt": "",
+      "accessedAt": "2026-12-01",
+      "notes": "Example only. Confirm the public page and record the date observed."
+    }
+  ],
+  "competitors": [
+    {
+      "name": "QueueBoard",
+      "website": "https://queueboard.example",
+      "positioning": "Project intake workspace",
+      "audiences": ["Operations teams"],
+      "offers": ["Request intake"],
+      "evidenceIds": ["competitor-001"],
+      "observations": [
+        {
+          "area": "Homepage message",
+          "claim": "Presents project intake as a primary value proposition.",
+          "evidenceIds": ["competitor-001"]
+        }
+      ]
+    }
+  ]
+}
