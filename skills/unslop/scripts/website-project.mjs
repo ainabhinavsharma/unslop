@@ -374,7 +374,7 @@ function usage() {
     "  # Fill business-research.json with sourced business and competitor facts",
     "  node website-project.mjs analyze --project unslop-project --crawl-competitors",
     "  # Review strategy reports, then approve",
-    "  node website-project.mjs approve --project unslop-project --positioning --sitemap",
+    "  node website-project.mjs approve --project unslop-project --positioning --positioning-choice \"Outcome-led\" --sitemap",
     "  node website-project.mjs prepare --project unslop-project"
   ].join("\n");
 }
