@@ -203,12 +203,15 @@ try {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
+  page.on("pageerror", (error) => console.error("Dashboard browser error:", error.message));
   await page.goto(url, { waitUntil: "networkidle" });
   await page.locator("#project").waitFor({ state: "visible" });
   await pause(page, 1500);
 
   await page.locator(".side [data-view='pages']").click();
-  await page.locator("[data-page='/']").click();
+  const firstPageRow = page.locator("#main .table-wrap tbody tr[data-page]").first();
+  await firstPageRow.waitFor({ state: "visible" });
+  await firstPageRow.click();
   await pause(page, 1200);
 
   let edited = await page.locator("#editor").inputValue();
