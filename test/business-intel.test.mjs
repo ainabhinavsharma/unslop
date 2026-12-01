@@ -281,6 +281,7 @@ test("Ollama review sends a bounded evidence-aware payload and marks output as u
   assert.equal(requestUrl, "http://127.0.0.1:11434/api/chat");
   const sent = JSON.parse(requestOptions.body);
   assert.equal(sent.stream, false);
+  assert.equal(requestOptions.redirect, "error");
   assert.doesNotMatch(sent.messages[1].content, /DO NOT SEND THIS INTERNAL NOTE|Internal note excluded/);
   assert.match(review, /AI-generated interpretation/);
   assert.match(review, /## Evidence gaps/);
@@ -319,5 +320,27 @@ test("deterministic mode never calls an AI service", async () => {
     providerConfig: { provider: "deterministic" }, research: {}, intelligence: {},
     fetchImpl: async () => { called = true; }
   }), /AI review is disabled/);
+  assert.equal(called, false);
+});
+
+
+test("OpenAI-compatible review refuses missing environment credentials without making a request", async () => {
+  let called = false;
+  await assert.rejects(generateAiResearchReview({
+    providerConfig: { provider: "openai-compatible", model: "model", apiKeyEnv: "MISSING_UNSLOP_KEY" },
+    research: {}, intelligence: {}, env: {},
+    fetchImpl: async () => { called = true; }
+  }), /environment variable is not set/);
+  assert.equal(called, false);
+});
+
+test("AI review rejects oversized research before making a request", async () => {
+  let called = false;
+  await assert.rejects(generateAiResearchReview({
+    providerConfig: { provider: "ollama", model: "qwen3" },
+    research: { business: { offer: "x".repeat(101_000) }, evidence: [], competitors: [] },
+    intelligence: {},
+    fetchImpl: async () => { called = true; }
+  }), /maximum 100 KB/);
   assert.equal(called, false);
 });
