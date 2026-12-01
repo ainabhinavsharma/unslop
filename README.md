@@ -442,7 +442,7 @@ Unslop can also be used without the full project lifecycle. Ask your coding agen
 /unslop review the whole website for content gaps, confusing navigation and weak conversion paths.
 ```
 
-The original visual-design approach remains available: audit the interface, choose a product-specific design direction and improve spacing, colour, icons, copy, typography, layout, detail, visuals and motion. Read [the marketing website workflow](skills/unslop/workflows/marketing-website.md) and [the original skill guide](skills/unslop/SKILL.md).
+The original visual-design approach remains available: audit the interface, choose a product-specific design direction and improve spacing, colour, icons, copy, typography, layout, detail, visuals and motion.\n\n**Marketing website workflow:** use this when creating or substantially improving a marketing website. It connects business understanding, positioning, sitemap planning, complete page content, visual implementation and QA. Read [the marketing website workflow](skills/unslop/workflows/marketing-website.md), [content guidelines](skills/unslop/references/marketing-content.md) and [the original skill guide](skills/unslop/SKILL.md).
 
 ## 12. Project structure
 
