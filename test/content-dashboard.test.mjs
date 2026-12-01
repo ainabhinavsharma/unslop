@@ -250,3 +250,39 @@ test("dashboard saves guided research, returns validation and invalidates prior 
     await f.cleanup();
   }
 });
+
+
+test("dashboard provider settings default to deterministic and never persist credentials", async () => {
+  const f = await fixture();
+  try {
+    const initial = await (await fetch(f.base + "/api/state")).json();
+    assert.equal(initial.project.aiProvider.provider, "deterministic");
+
+    const saved = await post(f.base, "/api/save-ai-provider", {
+      providerConfig: {
+        provider: "openai-compatible",
+        baseUrl: "https://api.example.test/v1",
+        model: "mock-model",
+        apiKeyEnv: "UNSLOP_TEST_KEY",
+        apiKey: "DO-NOT-STORE"
+      }
+    });
+    assert.equal(saved.response.status, 200, saved.data.error);
+    assert.equal(saved.data.state.project.aiProvider.provider, "openai-compatible");
+    const manifest = JSON.parse(await readFile(join(f.project, "project.json"), "utf8"));
+    assert.deepEqual(manifest.aiProvider, {
+      provider: "openai-compatible",
+      baseUrl: "https://api.example.test/v1",
+      model: "mock-model",
+      apiKeyEnv: "UNSLOP_TEST_KEY"
+    });
+    assert.doesNotMatch(JSON.stringify(manifest), /DO-NOT-STORE/);
+
+    const missingConsent = await post(f.base, "/api/generate-ai-review", { consent: false });
+    assert.equal(missingConsent.response.status, 400);
+    assert.match(missingConsent.data.error, /Confirm that you agree/);
+    assert.equal(await readFile(join(f.project, "strategy", "ai-review.md"), "utf8").catch(() => ""), "");
+  } finally {
+    await f.cleanup();
+  }
+});
