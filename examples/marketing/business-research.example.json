@@ -14,7 +14,10 @@
     "brandVoice": ["Direct", "Calm", "Practical"],
     "proofAvailable": [],
     "pricingModel": "",
-    "notes": "Fictional example. Replace with verified business information."
+    "notes": "Fictional example. Replace with verified business information.",
+    "evidenceRefs": {
+      "offer": ["relaydesk-001"]
+    }
   },
   "evidence": [
     {
@@ -31,7 +34,7 @@
     {
       "id": "competitor-001",
       "kind": "competitor-observation",
-      "status": "verified",
+      "status": "hypothesis",
       "claim": "Competitor homepage uses a stated project-intake positioning.",
       "sourceTitle": "Competitor homepage",
       "sourceUrl": "https://queueboard.example/",
