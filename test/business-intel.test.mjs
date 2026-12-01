@@ -267,7 +267,7 @@ test("Ollama review sends a bounded evidence-aware payload and marks output as u
   const review = await generateAiResearchReview({
     providerConfig: { provider: "ollama", model: "qwen3" },
     research: {
-      business: { name: "Example", offer: "A supported service", notes: "DO NOT SEND THIS INTERNAL NOTE" },
+      business: { name: "Example", offer: "A supported service", notes: "DO NOT SEND THIS INTERNAL NOTE", evidenceRefs: { offer: ["source-001"] } },
       evidence: [{ id: "source-001", status: "user-provided", claim: "Owner supplied", notes: "Internal note excluded" }],
       competitors: [{ name: "Alternative", website: "https://alternative.example", observations: [{ area: "Homepage", claim: "Visible public statement", evidenceIds: ["source-001"] }] }]
     },
