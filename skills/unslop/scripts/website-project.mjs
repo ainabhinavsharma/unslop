@@ -268,6 +268,105 @@ function implementationPrompt(manifest,intel) {
   ].join("\n")+"\n";
 }
 
+
+function contentProductionPlan(manifest,intel,pages) {
+ const selected=manifest.state.approvals.positioning.selected;
+ return ["# Content production plan","",
+ "- Business: "+(intel.business.name||manifest.name),
+ "- Approved positioning: "+selected.angle,
+ "- Positioning hypothesis: "+selected.hypothesis,
+ "- Primary conversion: "+(intel.business.conversionGoal||"Confirm"),
+ "- Pages in approved scope: "+pages.length,"",
+ "## Approved page inventory","",
+ ...pages.map(p=>"- "+p.slug+" — "+p.title+" — "+p.purpose),"",
+ "## Production rules","",
+ "- One shared brand voice, glossary and claim ledger govern every page.",
+ "- Give each page a distinct visitor intent, purpose and CTA.",
+ "- Separate verified facts, user-provided statements, hypotheses and unknowns.",
+ "- Never invent proof, pricing, capabilities, customer results or guarantees.",
+ "- Complete page drafts and review gates before implementation.","",
+ "## Production sequence","",
+ "1. Complete brand voice, glossary and claim ledger.",
+ "2. Draft every approved page using its page brief.",
+ "3. Complete SEO topic map and internal-link plan.",
+ "4. Run factual, editorial, conversion and accessibility review.",
+ "5. Obtain user content approval, then implement approved copy."
+ ].join("\n")+"\n";
+}
+function brandVoiceTemplate(intel) {
+ return ["# Brand voice guide","",
+ "- Business: "+(intel.business.name||"Confirm"),
+ "- Audience: "+((intel.business.audiences||[]).join("; ")||"Confirm"),
+ "- Existing voice evidence: "+(intel.business.brandVoice||"Not supplied"),"",
+ "Define 3–5 distinct traits. For each, describe observable sentence structure, vocabulary, formality, preferred language and language to avoid.","",
+ "| Trait | Writing behaviour | Prefer | Avoid |","|---|---|---|---|",
+ "| [Trait 1] | [Rule] | [Example] | [Counterexample] |",
+ "| [Trait 2] | [Rule] | [Example] | [Counterexample] |",
+ "| [Trait 3] | [Rule] | [Example] | [Counterexample] |","",
+ "Do not invent a voice from the company name alone. Confirm or propose for approval."
+ ].join("\n")+"\n";
+}
+function glossaryTemplate(intel) {
+ return ["# Terminology glossary","",
+ "Record canonical spelling, capitalization, definition and approved variants for every brand, product, feature, role and technical term.","",
+ "| Term | Approved form | Definition | Avoid / alternate forms | Source / approval |","|---|---|---|---|---|",
+ "| "+(intel.business.name||"Business name")+" | "+(intel.business.name||"Confirm")+" | Brand name | [Variants] | [Source] |","",
+ "Do not create product or feature names that are not approved."
+ ].join("\n")+"\n";
+}
+function claimLedgerTemplate(intel) {
+ return ["# Claim and evidence ledger","",
+ "Every material public claim must map to an evidence ID and source URL/location.","",
+ "| Claim | Type | Evidence ID / source | Allowed wording | Caveat | Status |","|---|---|---|---|---|---|",
+ "| "+(intel.business.offer||"Offer description")+" | Product description | [Evidence ID] | [Supported wording] | [Limitations] | Needs verification |","",
+ "## Prohibited without evidence","",
+ "- Customer logos, testimonials, reviews and case-study results.",
+ "- Metrics, rankings, superlatives and performance promises.",
+ "- Prices, discounts, guarantees and scarcity claims.",
+ "- Security, privacy, compliance and certification claims.",
+ "- Product features, integrations or compatibility not documented."
+ ].join("\n")+"\n";
+}
+function seoTopicMapTemplate(pages) {
+ return ["# SEO topic and internal-link map","",
+ "Research search demand only with a suitable source. Never invent volume, difficulty or rankings.","",
+ "| Page | Primary intent | Primary topic | Supporting questions | Links to |","|---|---|---|---|---|",
+ ...pages.map(page=>"| "+page.slug+" | [Research intent] | [Topic] | [Questions] | "+(pages.filter(p=>p.slug!==page.slug).map(p=>p.slug).join(", ")||"None")+" |"),"",
+ "Avoid duplicate pages targeting near-identical intent. Use descriptive anchor text."
+ ].join("\n")+"\n";
+}
+function contentReviewTemplate(pages) {
+ return ["# Content quality review","",
+ "## Cross-page checks","",
+ "- [ ] Every page reflects approved positioning and audience.",
+ "- [ ] Voice and terminology are consistent.",
+ "- [ ] No generic repeated hero or duplicate sections.",
+ "- [ ] Material claims are sourced, approved or explicitly flagged.",
+ "- [ ] No fabricated proof, capabilities, pricing, metrics or guarantees.",
+ "- [ ] Each page has distinct purpose, search intent and next action.",
+ "- [ ] Internal links point to approved destinations.",
+ "- [ ] Metadata and heading hierarchy are unique and accurate.",
+ "- [ ] CTA destinations and forms are real.",
+ "- [ ] Copy is clear, inclusive, accessible and readable on mobile.","",
+ "## Page-by-page review","",
+ ...pages.map(page=>"### "+page.title+" ("+page.slug+")\n- [ ] Truth/evidence\n- [ ] Editorial/voice\n- [ ] SEO/internal links\n- [ ] Conversion/accessibility\n- [ ] Owner approval"),"",
+ "## Open evidence and owner decisions",
+ "- [ ] Record unresolved claims, missing information and final approver."
+ ].join("\n")+"\n";
+}
+function contentProductionReadme() {
+ return ["# Content production workspace","",
+ "- production-plan.md: approved page inventory and production sequence.",
+ "- brand-voice.md: shared writing rules.",
+ "- terminology-glossary.md: canonical product and brand language.",
+ "- claim-ledger.md: source-backed public claims.",
+ "- seo-topic-map.md: intent, topic and internal-link planning.",
+ "- content-drafts/: complete page copy, one Markdown file per approved page.",
+ "- content-review.md: factual, editorial, SEO, conversion and accessibility gates.","",
+ "The generator creates the content system and page assignments. The coding agent writes actual copy from approved research and evidence."
+ ].join("\n")+"\n";
+}
+
 function pageBrief(page) {
   return [
     "# "+page.title,"",
@@ -318,7 +417,17 @@ async function prepareProject(options) {
     const page=approvedPages[i];
     await writeText(resolve(briefs,safeSlug(page.slug,i)+".md"),pageBrief(page));
   }
-  manifest.state.implementation="briefs-prepared";
+  const contentRoot=resolve(root,"content-production");
+  await mkdir(resolve(contentRoot,"content-drafts"),{recursive:true});
+  await writeText(resolve(contentRoot,"production-plan.md"),contentProductionPlan(manifest,intel,approvedPages));
+  await writeText(resolve(contentRoot,"brand-voice.md"),brandVoiceTemplate(intel));
+  await writeText(resolve(contentRoot,"terminology-glossary.md"),glossaryTemplate(intel));
+  await writeText(resolve(contentRoot,"claim-ledger.md"),claimLedgerTemplate(intel));
+  await writeText(resolve(contentRoot,"seo-topic-map.md"),seoTopicMapTemplate(approvedPages));
+  await writeText(resolve(contentRoot,"content-review.md"),contentReviewTemplate(approvedPages));
+  await writeText(resolve(contentRoot,"README.md"),contentProductionReadme());
+  manifest.state.implementation="content-system-prepared";
+  manifest.files.contentProduction="content-production";
   manifest.preparedAt=new Date().toISOString();
   await saveManifest(root,manifest);
   console.log("Prepared implementation prompt and "+approvedPages.length+" approved page brief(s) in "+implementation);
