@@ -70,11 +70,11 @@ The scripts are wrappers around the existing Node entry points. They do not repl
 
 - **Phase 1 — Windows-first setup:** merged into `main`. The Node test workflow passed. Native Windows PowerShell validation remains an external acceptance check.
 - **Phase 2 — Guided research and provenance:** implemented in `main`. The dashboard now edits business facts, evidence records and competitor observations; source IDs can be linked to facts; the validator checks research structure; analysis reports evidence provenance; research changes invalidate prior approvals.
-- **Phase 3 — Optional AI provider setup:** next. Add an explicit user-controlled choice for deterministic-only, local AI and a supported API-compatible provider. No key or business data is to be stored or sent without consent.
+- **Phase 3 — Optional AI provider setup:** implemented on main. Projects default to deterministic mode; users can configure local Ollama or an OpenAI-compatible API. The dashboard and CLI require a distinct consent action before sending a bounded research subset. Keys are read from environment variables and not written to project files. AI output is explicitly unverified.
 - **Phase 4 — End-to-end workflow usability:** improve hand-offs, guidance and errors inside existing tools; do not create parallel product modules.
 - **Phase 5 — Compatibility and release readiness:** regression tests, generated project instructions, dashboard walkthrough video and release checks.
 
-## Phase 2 constraints and acceptance criteria
+## Compatibility and release acceptance criteria
 
 - Existing project folders created by earlier Unslop versions continue to work.
 - Existing CLI commands remain available.
