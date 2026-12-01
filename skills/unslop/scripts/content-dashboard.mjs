@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
 import { resolve, relative, dirname, sep, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { validateBusinessResearch } from "./business-intel.mjs";
+import { validateBusinessResearch, validateAiProviderConfig, generateAiResearchReview } from "./business-intel.mjs";
 
 const META_FILE = "content-dashboard.json";
 const MAP_FILE = ".unslop-content-map.json";
@@ -253,6 +253,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
   const claims = parseClaimLedger(claimLedger, evidence);
   for (const page of pages) page.potentialClaims = potentialClaims(page.hasDraft ? page.draft : "", claims);
   const intel = await readJson(resolve(root, manifest.files?.intelligence || "strategy/business-intelligence.json"), {});
+  const aiReview = await readText(resolve(root, "strategy/ai-review.md"), "");
   const competitors = intel.competitors?.length ? intel.competitors : (research.competitors ?? []);
   const evidenceIssues = claims.filter((claim) => !claim.verified);
   const stats = {
@@ -265,8 +266,8 @@ async function buildDashboardState(projectDir, siteDir = null) {
     evidenceIssues: evidenceIssues.length
   };
   return {
-    project: { name: manifest.name || root.split(sep).pop(), website: manifest.website || "", root, stage: manifest.state?.implementation || "not prepared" },
-    stats, pages, claims, evidence, evidenceIssues, competitors, research, researchQuality,
+    project: { name: manifest.name || root.split(sep).pop(), website: manifest.website || "", root, stage: manifest.state?.implementation || "not prepared", aiProvider: manifest.aiProvider || { provider: "deterministic" } },
+    stats, pages, claims, evidence, evidenceIssues, competitors, research, researchQuality, aiReview,
     siteConfigured: Boolean(siteDir && (await readJson(resolve(siteDir, MAP_FILE), null))?.schemaVersion === 1), siteMapPath: siteDir ? resolve(siteDir, MAP_FILE) : null,
     updatedAt: metadata.updatedAt || null
   };
@@ -377,6 +378,29 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         return;
       }
       const body = await readBody(req);
+      if (pathname === "/api/save-ai-provider") {
+        const config = validateAiProviderConfig(body.providerConfig);
+        const manifest = await readJson(resolve(root, "project.json"));
+        manifest.aiProvider = config;
+        manifest.updatedAt = new Date().toISOString();
+        await writeJson(resolve(root, "project.json"), manifest);
+        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        return;
+      }
+      if (pathname === "/api/generate-ai-review") {
+        if (body.consent !== true) throw new Error("Confirm that you agree to send the displayed business and competitor research to the selected provider.");
+        const manifest = await readJson(resolve(root, "project.json"));
+        const research = await readJson(safePath(root, manifest.files?.research || "business-research.json"), {});
+        const intel = await readJson(safePath(root, manifest.files?.intelligence || "strategy/business-intelligence.json"), {});
+        const review = await generateAiResearchReview({ providerConfig: manifest.aiProvider || { provider: "deterministic" }, research, intelligence: intel });
+        const destination = safePath(root, "strategy/ai-review.md");
+        await mkdir(dirname(destination), { recursive: true });
+        await writeFile(destination, review, "utf8");
+        manifest.aiReviewGeneratedAt = new Date().toISOString();
+        await writeJson(resolve(root, "project.json"), manifest);
+        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        return;
+      }
       if (pathname === "/api/save-research") {
         if (!body.research || typeof body.research !== "object" || Array.isArray(body.research)) throw new Error("Research must be a JSON object.");
         if (JSON.stringify(body.research).length > 200_000) throw new Error("Research file must be under 200 KB.");
