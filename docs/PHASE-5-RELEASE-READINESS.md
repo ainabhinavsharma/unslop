@@ -1,6 +1,6 @@
 # Phase 5 — Release readiness and validation
 
-**Status:** Automated Node.js and native Windows checks passed on main; dashboard walkthrough refresh is in progress.
+**Status:** Phases 1–5 implemented on main. Node.js 22 tests, native Windows PowerShell smoke test and refreshed dashboard video recording passed.
 
 ## Automated validation
 
@@ -16,15 +16,17 @@ https://github.com/ainabhinavsharma/unslop/actions/runs/46745473878
 
 ## Product walkthrough
 
-The repository includes a browser-recorded MP4 walkthrough generated from the shipped Content Intelligence Dashboard and a fictional test project. The refreshed recording is being generated after updates to the research editor, competitor-messaging comparison and AI provider controls.
+The repository includes a browser-recorded MP4 walkthrough generated from the shipped Content Intelligence Dashboard and a fictional test project. The refreshed recording now includes the guided research editor, the restored competitor-messaging comparison and the optional AI provider controls. The recording uses a fictional sample project.
 
 Recording workflow:
 
 https://github.com/ainabhinavsharma/unslop/actions/workflows/content-dashboard-demo.yml
 
-Video path:
+Video: [Content Intelligence Dashboard walkthrough (MP4)](demos/content-dashboard-walkthrough.mp4)
 
-docs/demos/content-dashboard-walkthrough.mp4
+The refreshed recording workflow completed successfully:
+
+https://github.com/ainabhinavsharma/unslop/actions/runs/46745358667
 
 ## External acceptance boundaries
 
