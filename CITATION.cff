@@ -7,13 +7,18 @@ authors:
     family-names: Sokolovsky
     alias: heydamir
     website: "https://heydamir.design"
-repository-code: "https://github.com/heydamir/unslop"
-url: "https://heydamir.design/unslop"
+repository-code: "https://github.com/ainabhinavsharma/unslop"
+url: "https://github.com/ainabhinavsharma/unslop"
 license: CC-BY-4.0
-abstract: "A Claude skill that turns vibecoded, AI-looking UI into a designed interface, from the creator of the Unslopping series on X."
+abstract: "An adaptation of the Unslop coding-agent skill that retains its visual redesign workflow and adds evidence-led marketing website strategy, content creation, SEO and conversion guidance. Original work by Damir Sokolovsky."
 keywords:
   - design
   - ui
   - claude
   - skill
   - unslop
+  - marketing
+  - content
+  - seo
+  - conversion
+  - ux
