@@ -109,7 +109,7 @@ test("validate command reports missing inputs and rejects malformed research",()
     writeFileSync(researchPath,JSON.stringify(research,null,2));
     const invalid=run(["validate","--project",root]);
     assert.equal(invalid.status,1);
-    assert.match(invalid.stderr,/needs correction/);
+    assert.match(invalid.stderr,/Fix the research errors/);
     assert.match(invalid.stdout,/business\.audiences must be an array/);
     const analyze=run(["analyze","--project",root]);
     assert.equal(analyze.status,1);
