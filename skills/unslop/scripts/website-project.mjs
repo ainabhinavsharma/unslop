@@ -156,8 +156,12 @@ async function approveProject(options) {
   const sitemap=options.flags.has("--sitemap");
   if(!positioning&&!sitemap) throw new Error("Choose --positioning and/or --sitemap.");
   if(manifest.state.intelligence!=="ready-for-review") throw new Error("Run analyze and review the strategy before approving.");
-  if(positioning) manifest.state.approvals.positioning={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.positioning))};
-  if(sitemap) manifest.state.approvals.sitemap={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.sitemap))};
+  const intel=await readJson(resolve(root,manifest.files.intelligence),"business intelligence");
+  if(positioning && intel.positioning.status==="insufficient-business-context") throw new Error("The business brief is incomplete. Add the offer, primary audience and a customer problem or desired outcome before approving positioning.");
+  const researchSha256=await digestFile(resolve(root,manifest.files.research));
+  const intelligenceSha256=await digestFile(resolve(root,manifest.files.intelligence));
+  if(positioning) manifest.state.approvals.positioning={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.positioning)),researchSha256,intelligenceSha256};
+  if(sitemap) manifest.state.approvals.sitemap={approvedAt:new Date().toISOString(),sha256:await digestFile(resolve(root,manifest.files.sitemap)),researchSha256,intelligenceSha256};
   await saveManifest(root,manifest);
   console.log("Approval recorded. If an approved strategy file changes, its approval becomes invalid.");
 }
@@ -243,6 +247,13 @@ async function prepareProject(options) {
   const sitemapPath=resolve(root,manifest.files.sitemap);
   if(await digestFile(positioningPath)!==approvals.positioning.sha256) throw new Error("Positioning changed after approval. Review and approve it again.");
   if(await digestFile(sitemapPath)!==approvals.sitemap.sha256) throw new Error("Sitemap changed after approval. Review and approve it again.");
+  const currentResearch=await digestFile(resolve(root,manifest.files.research));
+  const currentIntel=await digestFile(resolve(root,manifest.files.intelligence));
+  for(const stage of ["positioning","sitemap"]) {
+    if(approvals[stage].researchSha256!==currentResearch || approvals[stage].intelligenceSha256!==currentIntel) {
+      throw new Error("Business research or intelligence changed after approval. Re-run analyze, review the reports and approve again.");
+    }
+  }
   const intel=await readJson(resolve(root,manifest.files.intelligence),"business intelligence");
   const implementation=resolve(root,"implementation");
   const briefs=resolve(implementation,"page-briefs");
