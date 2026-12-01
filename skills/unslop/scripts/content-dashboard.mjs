@@ -381,6 +381,11 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
       if (pathname === "/api/save-ai-provider") {
         const config = validateAiProviderConfig(body.providerConfig);
         const manifest = await readJson(resolve(root, "project.json"));
+        const previous = manifest.aiProvider || { provider: "deterministic" };
+        if (JSON.stringify(previous) !== JSON.stringify(config)) {
+          await rm(resolve(root, "strategy", "ai-review.md"), { force: true });
+          manifest.aiReviewGeneratedAt = null;
+        }
         manifest.aiProvider = config;
         manifest.updatedAt = new Date().toISOString();
         await writeJson(resolve(root, "project.json"), manifest);
