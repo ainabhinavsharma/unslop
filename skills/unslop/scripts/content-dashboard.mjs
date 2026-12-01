@@ -384,14 +384,18 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         if (!report.valid) throw new Error("Research needs correction: " + report.errors.join("; "));
         const manifest = await readJson(resolve(root, "project.json"));
         const researchPath = safePath(root, manifest.files?.research || "business-research.json");
-        await writeJson(researchPath, body.research);
-        manifest.updatedAt = new Date().toISOString();
-        manifest.state ??= {};
-        manifest.state.research = body.research.business?.name || body.research.business?.offer ? "provided" : "needs-input";
-        manifest.state.intelligence = "stale";
-        manifest.state.approvals = { positioning: null, sitemap: null };
-        manifest.state.implementation = "not-prepared";
-        await writeJson(resolve(root, "project.json"), manifest);
+        const existingResearch = await readJson(researchPath, {});
+        const changed = JSON.stringify(existingResearch) !== JSON.stringify(body.research);
+        if (changed) {
+          await writeJson(researchPath, body.research);
+          manifest.updatedAt = new Date().toISOString();
+          manifest.state ??= {};
+          manifest.state.research = body.research.business?.name || body.research.business?.offer ? "provided" : "needs-input";
+          manifest.state.intelligence = "stale";
+          manifest.state.approvals = { positioning: null, sitemap: null };
+          manifest.state.implementation = "not-prepared";
+          await writeJson(resolve(root, "project.json"), manifest);
+        }
         sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite), validation: report });
         return;
       }
