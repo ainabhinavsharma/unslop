@@ -40,23 +40,117 @@ function evidenceIndex(research) {
 function evidenceRefs(ids, index) {
   return asArray(ids).map((id) => index.get(id)).filter(Boolean);
 }
+export function validateBusinessResearch(research = {}) {
+  const errors = [];
+  const warnings = [];
+  const missingInputs = [];
+  const addError = (message) => errors.push(message);
+  const addWarning = (message) => warnings.push(message);
+  const isObject = (value) => value && typeof value === "object" && !Array.isArray(value);
+  if (!isObject(research)) return { valid: false, errors: ["Research must be a JSON object."], warnings, missingInputs, counts: { evidence: 0, competitors: 0 } };
+  const business = isObject(research.business) ? research.business : {};
+  if (!isObject(research.business)) addError("The business section must be a JSON object.");
+  const listFields = ["audiences", "problems", "outcomes", "differentiators", "markets", "brandVoice", "proofAvailable"];
+  for (const key of listFields) {
+    if (business[key] !== undefined && (!Array.isArray(business[key]) || business[key].some((item) => typeof item !== "string"))) {
+      addError("business." + key + " must be an array of text values.");
+    }
+  }
+  for (const key of ["name", "website", "category", "offer", "mechanism", "conversionGoal", "pricingModel", "notes"]) {
+    if (business[key] !== undefined && typeof business[key] !== "string") addError("business." + key + " must be text.");
+  }
+  if (safeText(business.website)) {
+    try {
+      const url = new URL(business.website);
+      if (!["http:", "https:"].includes(url.protocol)) addError("business.website must use http or https.");
+    } catch { addError("business.website must be a valid http or https URL."); }
+  }
+  const evidence = Array.isArray(research.evidence) ? research.evidence : [];
+  if (research.evidence !== undefined && !Array.isArray(research.evidence)) addError("evidence must be an array.");
+  const ids = new Set();
+  for (const [i, item] of evidence.entries()) {
+    if (!isObject(item)) { addError("evidence[" + i + "] must be an object."); continue; }
+    const id = safeText(item.id);
+    if (!id) addError("evidence[" + i + "] needs a unique ID such as source-001.");
+    else if (ids.has(id)) addError("Evidence ID is duplicated: " + id + ".");
+    else ids.add(id);
+    if (item.status !== undefined && !STATUSES.has(item.status)) addError("Evidence " + (id || i) + " has an unsupported status.");
+    if (item.sourceUrl) {
+      try {
+        const url = new URL(item.sourceUrl);
+        if (!["http:", "https:"].includes(url.protocol)) addError("Evidence " + id + " source URL must use http or https.");
+      } catch { addError("Evidence " + id + " has an invalid source URL."); }
+    }
+    if (item.accessedAt && !/^\d{4}-\d{2}-\d{2}$/.test(item.accessedAt)) addWarning("Evidence " + id + " access date should use YYYY-MM-DD.");
+    if (item.status === "verified" && !safeText(item.sourceUrl) && !safeText(item.sourceTitle)) addWarning("Evidence " + id + " is marked verified but has no source title or URL.");
+    if (item.status === "verified" && !safeText(item.claim)) addWarning("Evidence " + id + " is marked verified but has no claim description.");
+  }
+  const evidenceRefs = isObject(business.evidenceRefs) ? business.evidenceRefs : {};
+  if (business.evidenceRefs !== undefined && !isObject(business.evidenceRefs)) addError("business.evidenceRefs must map business fields to arrays of evidence IDs.");
+  for (const [field, refs] of Object.entries(evidenceRefs)) {
+    if (!Array.isArray(refs) || refs.some((id) => typeof id !== "string")) addError("business.evidenceRefs." + field + " must be an array of evidence IDs.");
+    else for (const id of refs) if (!ids.has(id)) addWarning("Business field '" + field + "' references missing evidence ID: " + id + ".");
+  }
+  const competitors = Array.isArray(research.competitors) ? research.competitors : [];
+  if (research.competitors !== undefined && !Array.isArray(research.competitors)) addError("competitors must be an array.");
+  for (const [i, competitor] of competitors.entries()) {
+    if (!isObject(competitor)) { addError("competitors[" + i + "] must be an object."); continue; }
+    if (competitor.website) {
+      try {
+        const url = new URL(competitor.website);
+        if (!["http:", "https:"].includes(url.protocol)) addError("Competitor " + (competitor.name || i + 1) + " URL must use http or https.");
+      } catch { addError("Competitor " + (competitor.name || i + 1) + " has an invalid website URL."); }
+    } else addWarning("Competitor " + (competitor.name || i + 1) + " has no website. Add a public URL or remove the entry.");
+    for (const id of [...asArray(competitor.evidenceIds), ...((competitor.observations ?? []).flatMap((item) => asArray(item?.evidenceIds)))]) {
+      if (!ids.has(id)) addWarning("Competitor " + (competitor.name || i + 1) + " references missing evidence ID: " + id + ".");
+    }
+  }
+  if (!safeText(business.name)) missingInputs.push("Business name");
+  if (!safeText(business.offer)) missingInputs.push("What the business sells or provides");
+  if (!asArray(business.audiences).length) missingInputs.push("At least one target audience");
+  if (!asArray(business.problems).length && !asArray(business.outcomes).length) missingInputs.push("A real customer problem or desired outcome");
+  if (missingInputs.length) addWarning("Complete the minimum business context before approving positioning.");
+  if (!evidence.length) addWarning("No source records yet. Important business and competitor statements will remain user-provided or unverified.");
+  if (competitors.length && competitors.every((item) => !Array.isArray(item?.observations) || !item.observations.length)) {
+    addWarning("Competitors are listed without sourced observations. Add what you observed and link each observation to evidence IDs.");
+  }
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings: [...new Set(warnings)],
+    missingInputs,
+    counts: { evidence: evidence.length, competitors: competitors.length, businessEvidenceLinks: Object.values(evidenceRefs).reduce((n, refs) => n + (Array.isArray(refs) ? refs.length : 0), 0) }
+  };
+}
 function factRows(business, index) {
-  const fields = [
+  const refsFor = (key) => asArray(business.evidenceRefs?.[key]);
+  const statusFor = (ids) => {
+    if (!ids.length) return "user-provided";
+    const refs = ids.map((id) => index.get(id)).filter(Boolean);
+    if (refs.length !== ids.length || !refs.length) return "unknown";
+    const statuses = refs.map((item) => STATUSES.has(item.status) ? item.status : "unknown");
+    if (statuses.every((item) => item === "verified")) return "verified";
+    if (statuses.includes("hypothesis")) return "hypothesis";
+    if (statuses.includes("unknown")) return "unknown";
+    return "user-provided";
+  };
+  const rows = [];
+  const add = (label, key, value) => {
+    if (value) {
+      const evidence = refsFor(key);
+      rows.push({ label, value, status: statusFor(evidence), evidence });
+    }
+  };
+  for (const [label, key] of [
     ["Name", "name"], ["Category", "category"], ["Offer", "offer"], ["Mechanism", "mechanism"],
     ["Primary conversion", "conversionGoal"], ["Pricing model", "pricingModel"]
-  ];
-  const rows = [];
-  for (const [label, key] of fields) {
-    const value = safeText(business[key]);
-    if (value) rows.push({ label, value, status: "user-provided", evidence: [] });
-  }
-  const listFields = [
+  ]) add(label, key, safeText(business[key]));
+  for (const [label, key] of [
     ["Target audiences", "audiences"], ["Customer problems", "problems"], ["Desired outcomes", "outcomes"],
     ["Differentiators", "differentiators"], ["Markets", "markets"], ["Brand voice", "brandVoice"],
     ["Available proof", "proofAvailable"]
-  ];
-  for (const [label, key] of listFields) {
-    for (const value of asArray(business[key])) rows.push({ label, value, status: "user-provided", evidence: [] });
+  ]) {
+    for (const value of asArray(business[key])) add(label, key, value);
   }
   for (const item of index.values()) {
     rows.push({
@@ -258,9 +352,14 @@ export function buildBusinessIntelligence({ siteInventory = {}, research = {}, c
       if (!index.has(id)) referencedIds.add("MISSING:" + id);
     }
   }
+  for (const refs of Object.values(business.evidenceRefs ?? {})) {
+    for (const id of asArray(refs)) if (!index.has(id)) referencedIds.add("MISSING:" + id);
+  }
   const invalidEvidence = [...referencedIds].filter((id) => id.startsWith("MISSING:"));
+  const researchQuality = validateBusinessResearch(research);
   return {
     generatedAt: new Date().toISOString(),
+    researchQuality,
     business: {
       name: safeText(business.name) || siteInventory.startUrl || "Business not identified",
       website: safeText(business.website) || siteInventory.startUrl || "",
@@ -329,6 +428,12 @@ export function renderBusinessBrief(intel) {
     "", "## Brand and proof", "", "- **Brand voice:** " + (b.brandVoice.join(", ") || "Not established."),
     "- **Available proof supplied:** " + (b.proofAvailable.join("; ") || "None supplied."),
     "- **Pricing model:** " + (b.pricingModel || "Not supplied."),
+    "", "## Research readiness", "",
+    "- **Minimum context:** " + (intel.researchQuality.missingInputs.length ? "Needs more information" : "Available for review"),
+    ...(intel.researchQuality.missingInputs.map((item) => "- **Missing:** " + item)),
+    ...intel.researchQuality.warnings.map((item) => "- **Review note:** " + item),
+    "", "## Business fact provenance", "",
+    markdownTable(["Fact area","Supplied information","Status","Evidence IDs"], intel.factLedger.filter((row) => !row.label.includes("first party") && !row.label.includes("competitor observation")).map((row) => [row.label, row.value, row.status, row.evidence.join(", ") || "No linked source"])),
     "", "## Evidence ledger", "",
     markdownTable(["ID","Status","Claim","Source"], intel.evidence.map((item) => [item.id, item.status, item.claim || "(no claim summary)", item.sourceTitle || item.sourceUrl || "No source supplied"])),
     "", "## Site inventory", "", "- Pages crawled: " + intel.site.pagesCrawled,
@@ -404,7 +509,7 @@ export function renderResearchTemplate() {
     business: {
       name: "", website: "", category: "", offer: "", audiences: [], problems: [], outcomes: [],
       mechanism: "", differentiators: [], conversionGoal: "", markets: [], brandVoice: [],
-      proofAvailable: [], pricingModel: "", notes: ""
+      proofAvailable: [], pricingModel: "", notes: "", evidenceRefs: {}
     },
     evidence: [
       {
@@ -434,7 +539,7 @@ export function renderBlankResearchTemplate({ name = "", website = "" } = {}) {
     business: {
       name, website, category: "", offer: "", audiences: [], problems: [], outcomes: [],
       mechanism: "", differentiators: [], conversionGoal: "", markets: [], brandVoice: [],
-      proofAvailable: [], pricingModel: "", notes: ""
+      proofAvailable: [], pricingModel: "", notes: "", evidenceRefs: {}
     },
     evidence: [],
     competitors: []
