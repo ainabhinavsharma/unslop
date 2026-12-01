@@ -181,3 +181,12 @@ test("dashboard browser script is syntactically valid JavaScript", async () => {
   assert.equal(scripts.length, 1, "dashboard should contain one inline application script");
   assert.doesNotThrow(() => new Script(scripts[0][1], { filename: "dashboard/index.html" }));
 });
+
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+test("dashboard demo recorder script passes Node syntax checking", () => {
+  const recorder = fileURLToPath(new URL("../scripts/record-content-dashboard-demo.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, ["--check", recorder], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+});

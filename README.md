@@ -1,207 +1,503 @@
 # Unslop
 
-**Create websites with a clear message, a distinctive design and a useful user experience.**
+**A practical toolkit for planning, writing, reviewing and building better websites.**
 
-Unslop is a coding-agent skill for auditing, improving and creating websites. This fork preserves the original Unslop visual-design workflow and adds a marketing-website content workflow: understand the business, clarify positioning, plan pages, write specific and supportable copy, and bring that content into a coherent website experience.
+Unslop is a coding-agent skill and a set of local tools. It helps a team understand a business, plan a website, compare competitor messaging, write useful page content, review evidence, improve the interface and publish approved copy into a real website codebase.
 
-This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). The original project, license and attribution are retained. This fork adds marketing website strategy, business and competitor intelligence, and a coordinated content-production workflow while preserving the upstream visual-design principles and tools.
+This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). It preserves the original visual-design workflow, license and attribution. This fork adds business and competitor intelligence, a connected website-project workflow, content production and the Content Intelligence Dashboard.
 
-**Project development:** This Unslop upgrade is developed as a project under the [DBERT Internship Program](https://dbert.in/).
+**Project development:** This Unslop upgrade is developed under the [DBERT Internship Program](https://dbert.in/).
 
-## What Unslop does
+---
 
-Unslop works with an existing codebase or, where the agent can access it, a live website. It is designed for developers using coding agents and for founders, marketers and agencies who can describe the outcome they need.
+## Start here
 
-### Four ways to use it
+This guide is written for interns, marketers, founders and developers who are new to Unslop. You do not need to understand every script before starting. Follow the stages in order.
 
-- **Audit** — inspect a page or website and report design, content, UX, SEO and accessibility issues without editing files.
-- **Polish** — improve an existing interface while preserving the product, its approved content and its existing brand identity.
-- **Create content** — develop a marketing brief, messaging, sitemap and page copy from the information available about a business.
-- **Create or improve a website** — combine content strategy, page architecture, visual direction, implementation and quality checks across the agreed scope.
+> **What is Unslop?**
+>
+> Unslop is not a hosted website builder or a website you sign into. It is a set of instructions and tools that you use with a coding agent (such as Claude Code, Codex or Google Antigravity). The agent works with your website's code. The Unslop scripts create project files, research reports and a local Content Intelligence Dashboard to help people review the work.
 
-Use natural language. Examples:
+### The complete workflow
 
-```text
-/unslop audit this website. Do not change any files.
-/unslop improve the homepage hero, but keep the approved copy unchanged.
-/unslop create the marketing content for this SaaS homepage from the product docs.
-/unslop plan a five-page marketing website for this business, then show me the sitemap and messaging before implementation.
-/unslop review the whole site for content gaps, confusing navigation and weak conversion paths.
-```
+1. **Install and open Unslop** — put the skill in your coding agent and open the website project you are working on.
+2. **Create a website project** — provide the website URL or start with a business name.
+3. **Add real business information** — describe the offer, audience, problems, outcomes and supporting evidence.
+4. **Research and plan** — crawl the website, compare competitors and create strategy reports.
+5. **Approve the plan** — select a positioning direction and approve the sitemap before broad implementation.
+6. **Create the website** — let the coding agent use the approved briefs to write content and implement the pages.
+7. **Review content in the dashboard** — edit drafts, compare variations, approve sections and inspect evidence and SEO checks.
+8. **Publish and test** — write approved copy into mapped content files, inspect the Git diff and run the website's tests/build.
 
-The agent should identify which mode fits the request. A UI-only request stays UI-focused; a marketing request uses the content workflow. For larger projects, Unslop proposes a plan and waits for approval before broad changes unless the user explicitly asks it to proceed autonomously.
+The website owner or designated reviewer should make the business, positioning, sitemap and publishing decisions. Interns can prepare research and drafts, but must not mark an unverified claim as verified just to clear a warning.
 
-## Marketing website workflow
+## 1. Install the tools
 
-The new marketing workflow is evidence-led. It does not start by inventing a clever headline. It starts by understanding what the business actually offers and what a visitor needs to know.
+### You need
 
-1. **Business understanding** — inspect the repository, existing site, product documentation and user-provided material. Record facts, assumptions and unanswered questions separately.
-2. **Audience and positioning** — identify the intended audience, problem, alternatives, differentiators, value proposition and reasons to believe. Research competitors or search demand only when tools and permission allow it.
-3. **Information architecture** — propose the sitemap, page purpose, audience intent, primary action and internal links for each page.
-4. **Messaging** — define the core promise, supporting pillars, proof points, objections, terminology and brand voice.
-5. **Page content** — create page-specific headlines, sections, feature explanations, CTAs, FAQs, metadata and supporting content.
-6. **Design and implementation** — select a product-specific visual direction and design sections around the message, evidence and visitor action.
-7. **Quality assurance** — review clarity, factual support, consistency, search intent, conversion paths, accessibility, mobile behaviour and implementation quality.
+- **Node.js 22 or newer** for the project and dashboard scripts. The repository's automated tests run on Node 22.
+- **Git** to clone this repository and manage website changes.
+- A coding agent that can read and edit the website project, for example Claude Code, Codex or Google Antigravity.
+- Access to the website's code repository if you intend to implement or publish website changes.
 
-The initial focus is **marketing websites**: SaaS and B2B homepages, product and service pages, pricing, about, case studies, integrations, lead-generation pages and campaign landing pages. The documentation is structured so additional content types can be added later without changing the core visual workflow.
+The dashboard server uses Node.js built-in modules. It does not need a database or a separate frontend build step.
 
-See [the marketing workflow](skills/unslop/workflows/marketing-website.md), [content audit workflow](skills/unslop/workflows/content-audit.md), [content guidelines](skills/unslop/references/marketing-content.md), [SEO guidance](skills/unslop/references/marketing-seo.md) and [conversion guidance](skills/unslop/references/marketing-conversion.md).
-
-## Content production engine
-
-After strategy and sitemap approval, the project generator now prepares a shared content-production workspace alongside page briefs:
-
-- `content-production/production-plan.md` — approved positioning, page scope and production sequence.
-- `brand-voice.md` — operational voice rules for consistent writing.
-- `terminology-glossary.md` — canonical product and brand language.
-- `claim-ledger.md` — source-backed claims, allowed wording and verification state.
-- `seo-topic-map.md` — page intent, topics and internal-link planning.
-- `content-drafts/` — destination for complete, page-specific marketing copy.
-- `content-review.md` — factual, editorial, SEO, conversion and accessibility review gates.
-
-The page briefs instruct the coding agent to write complete copy—not merely headings or wireframes. The generator creates the shared production system and assignments; the agent completes drafts from approved research and evidence. Review [the content production workflow](skills/unslop/workflows/content-production.md).
-
-## One-stop website project workflow
-
-For a new website or substantial site-wide improvement, use one command entry point that connects crawling, business research, competitor intelligence, strategy approval, page briefs and implementation handoff.
+Check your versions:
 
 ```bash
-# Existing website: initialize and crawl
-node skills/unslop/scripts/website-project.mjs init https://example.com --name "Example" --out unslop-project
-
-# New website: start from a business brief (no existing URL)
-node skills/unslop/scripts/website-project.mjs init --name "Example" --out unslop-project
-
-# Fill unslop-project/business-research.json with actual business facts and sourced competitor observations.
-node skills/unslop/scripts/website-project.mjs analyze --project unslop-project --crawl-competitors
-
-# Review strategy/*.md, then explicitly approve
-node skills/unslop/scripts/website-project.mjs approve --project unslop-project --positioning --positioning-choice "Outcome-led" --sitemap
-
-# Generate agent implementation prompt and page briefs
-node skills/unslop/scripts/website-project.mjs prepare --project unslop-project
+node --version
+git --version
 ```
 
-The project workspace keeps the inventory, research, strategy, approvals, content-production system and implementation briefs together. The approved sitemap is saved separately and is the exact source used to generate page briefs. The script does not replace research or write final site copy; it prepares a traceable handoff for the coding agent to complete after the user approves the strategy. It also supports `refresh` and `status`. Read the [one-stop workflow](skills/unslop/workflows/one-stop-website-project.md).
+### Get the Unslop repository
 
-## Existing visual-design workflow
+Open a terminal (PowerShell on Windows, Terminal on macOS, or your Linux terminal) and run:
 
-The original Unslop design approach remains part of this fork:
+```bash
+git clone https://github.com/ainabhinavsharma/unslop.git
+cd unslop
+```
 
-- **Audit** the visible interface and identify concrete design problems.
-- **Direction** derives a character, visual world, signature and a small number of moments from the actual product.
-- **Nine ordered passes** cover spacing, color, icons, copy, typography, layout, details, visuals and motion.
-- **Real visuals** should explain or represent the product, not act as generic decoration. Image generation is optional and paid generation requires user approval.
-- **Story video** can show a short before-and-after transformation when requested. It requires Playwright, Chromium and ffmpeg.
+Keep this folder available. The commands in this guide assume that your terminal is opened at the Unslop repository root.
 
-The visual rules are references, not a mandate to make every brand look the same. Preserve intentional brand characteristics; remove accidental visual noise. A polished screen should still look like it belongs to its product.
+### Install Unslop in your coding agent
 
-## Install
+Choose the instructions for the tool you use.
 
-### Claude Code
-
-Add this fork as a marketplace and install the plugin:
+**Claude Code**
 
 ```bash
 claude plugin marketplace add ainabhinavsharma/unslop
 claude plugin install unslop@unslop-community
 ```
 
-Start a new Claude Code session or run `/reload-plugins` in an existing session. To install for one project, use the appropriate `--scope local` or `--scope project` option supported by your Claude Code version.
+Start a new Claude Code session or run /reload-plugins in an existing session.
 
-### Codex
+**OpenAI Codex**
 
-Install the skill from this repository:
+Use the skill installer:
 
 ```text
 $skill-installer install https://github.com/ainabhinavsharma/unslop/tree/main/skills/unslop
 ```
 
-Or copy `skills/unslop` into `~/.agents/skills/unslop/` for a user-level installation, or `.agents/skills/unslop/` in a project.
+Alternatively, copy the skills/unslop folder into ~/.agents/skills/unslop/ for your user, or .agents/skills/unslop/ inside a project.
 
-### Google Antigravity
+**Google Antigravity**
 
-Copy `skills/unslop` into `~/.gemini/config/skills/unslop/`, or into the project's supported skills directory.
+Copy the skills/unslop folder into ~/.gemini/config/skills/unslop/, or into the project's supported skills directory.
 
-### Live-site snapshots and story videos
+**Check that it is available**
 
-For the existing snapshot/story utilities, install Playwright and Chromium from the project where the skill runs:
+Open your website project in the coding agent and ask:
 
-```bash
-npm install -D playwright
-npx playwright install chromium
-```
+> Use the Unslop skill. Explain which Unslop workflows are available and when you would use them. Do not edit any files yet.
 
-Story videos also require `ffmpeg` on your PATH. A live-site workflow depends on the coding agent's browser/network access and the site's access rules; a URL alone does not grant access to protected content.
+The agent should identify the audit, visual-design, marketing-content, one-stop website and dashboard workflows. If it cannot, check that the skill is installed in the correct folder and restart/reload the agent.
 
-### Website intelligence (first-pass crawler)
+## 2. Create your first website project
 
-Inventory a permitted public website and generate a page audit, discovered URL map and per-page content review plan:
+Run the commands from the root of the Unslop repository. The generated project folder can live beside this repository; it does not have to be inside it.
 
-```bash
-node <skill folder>/scripts/site-crawl.mjs https://example.com --out unslop-site-audit --max-pages 30 --delay 1000
-```
+### Option A — improve an existing website
 
-The output folder contains `site-inventory.json`, `site-audit.md`, `site-map.md` and `content-plan.md`. The crawler is same-origin, bounded, rate-limited and robots-aware. It does not execute JavaScript or bypass access controls. Private/local targets are blocked unless the user explicitly authorizes the opt-in `--allow-private` flag. Read [website intelligence guidance](skills/unslop/references/website-intelligence.md) before using it.
-
-### Business & competitor intelligence
-
-Turn the website inventory and sourced business research into a strategy package:
+Replace the example URL and name with the website you are authorised to review:
 
 ```bash
-# Create a structured research template
-node <skill folder>/scripts/business-intel.mjs --template business-research.json
-
-# Generate a business and competitor intelligence package
-node <skill folder>/scripts/business-intel.mjs \
-  --site unslop-site-audit/site-inventory.json \
-  --research business-research.json \
-  --out unslop-business-intel
+node skills/unslop/scripts/website-project.mjs init https://example.com --name "Example Business" --out ../example-project
 ```
 
-Optionally add bounded public competitor crawls with `--crawl-competitors --max-pages 12 --delay 1200`. Outputs include a business brief, competitor landscape, evidence ledger, positioning hypotheses, opportunity map and recommended sitemap. Competitor research itself must be sourced; the script does not invent market facts or scrape behind access controls. Read [business and competitor intelligence guidance](skills/unslop/references/business-competitor-intelligence.md).
+This creates a project folder and crawls a bounded set of public pages on the supplied website. It saves the discovered pages, a site audit, a site map and a content plan.
 
-## Project structure
+### Option B — plan a new website
+
+When the business does not have a website yet:
+
+```bash
+node skills/unslop/scripts/website-project.mjs init --name "Example Business" --out ../example-project
+```
+
+This creates a project folder without running a website crawl.
+
+### What was created?
+
+Open the generated folder (for example, ../example-project). You should see files similar to:
 
 ```text
-.claude-plugin/          Claude Code plugin and marketplace metadata
-skills/unslop/
-  SKILL.md               Main skill and mode selection
-  dashboard/             Local Content Intelligence Dashboard UI
-  workflows/             Focused task workflows, including content production and dashboard
-  references/             Design, content, SEO and conversion guidance
-  scripts/                Website project, crawler, dashboard and story utilities
-examples/                 UI and marketing-content examples
-test/                     Automated checks
+example-project/
+  project.json
+  README.md
+  business-research.json
+  site/
+    site-inventory.json       # only when an existing URL was supplied
+    site-audit.md
+    site-map.md
+    content-plan.md
 ```
 
-## Principles and safeguards
+Do not delete project.json. It is the manifest that connects the workflow stages.
 
-- **Keep facts grounded.** Never invent product capabilities, customer names, testimonials, review scores, certifications, statistics, guarantees or performance claims.
-- **Separate facts from hypotheses.** Label assumptions, inferred audience needs and research findings. Ask for missing high-impact facts rather than silently filling them in.
-- **Use evidence.** Link claims to source material where possible. Flag unsupported claims for review; do not turn placeholders into apparent proof.
-- **Write for people first.** Use specific language, explain outcomes and trade-offs, and avoid keyword stuffing or generic AI hype.
-- **Keep brand voice coherent.** Reuse an approved brief and terminology across pages. Do not flatten every brand into one tone or visual template.
-- **Preserve user control.** Audit-only means no edits. Present sitemap, positioning and broad design direction for approval before large implementations unless instructed otherwise.
-- **Respect privacy and access.** Do not bypass authentication, robots rules, rate limits or other site restrictions while crawling or researching.
-- **Preserve attribution.** This fork adapts work licensed under CC BY 4.0. Retain attribution to Damir Sokolovsky and link to the upstream project when redistributing the adapted material.
+## 3. Add business information and evidence
 
-## Examples
+Open business-research.json in VS Code or another text editor. The init command creates a starter template. Replace the empty/sample fields with information supplied by the business owner or found in reliable source material.
 
-- [Marketing brief example](examples/marketing/saas-brief.md)
-- [Homepage content example](examples/marketing/homepage-content.md)
-- [Existing UI examples](examples/)
+Record the following in plain, specific language:
 
-The marketing examples are fictional and are provided to demonstrate structure, not to make claims about a real product.
+| Field | What to write |
+|---|---|
+| Business name and website | The real name and official URL |
+| Category | What kind of business/product it is |
+| Offer | What the business actually provides |
+| Audiences | The people or organisations it serves |
+| Problems | The real problems those audiences have |
+| Outcomes | What customers are trying to achieve |
+| Mechanism | How the product/service works |
+| Differentiators | What is genuinely different, with evidence |
+| Conversion goal | The desired next step: enquiry, demo, purchase, etc. |
+| Brand voice | Existing writing characteristics, if known |
+| Proof | Documents, customer-approved stories, data or other evidence |
 
-## Contributing
+### Evidence matters
 
-Keep workflows focused and composable. Prefer adding a reference or a dedicated workflow over making `SKILL.md` an unstructured catalogue of rules. Add tests when introducing required files or cross-document links. Test changes with the repository's existing Node test files and the new marketing documentation test:
+Every important public-facing claim should be traceable to a source. Evidence records in the research file should include an ID, status, claim, source title and source URL or location, and the date it was checked.
+
+Example shape (use your own real information and sources):
+
+```json
+{
+  "evidence": [
+    {
+      "id": "evidence-001",
+      "kind": "first-party",
+      "status": "user-provided",
+      "claim": "The business provides project onboarding services.",
+      "sourceTitle": "Approved service description",
+      "sourceUrl": "https://example.com/services",
+      "publishedAt": "",
+      "accessedAt": "2026-12-02",
+      "notes": "Supplied by the business owner; not independently verified yet."
+    }
+  ]
+}
+```
+
+Use user-provided when the owner has supplied the information but it has not been independently checked. Use verified only when the source actually supports the claim. Do not create invented testimonials, customer logos, prices, certifications, statistics or results.
+
+Add competitor websites and observations in the competitors section. Keep each observation connected to evidence IDs. Competitor research is for comparison and learning; do not copy their language or assets.
+
+**Intern tip:** ask the business owner for missing facts. Do not guess just to make the JSON look complete. A small amount of correct research is more useful than a large amount of invented information.
+
+## 4. Generate business and competitor intelligence
+
+After you complete the research file, return to the Unslop repository root and run:
+
+```bash
+node skills/unslop/scripts/website-project.mjs analyze --project ../example-project
+```
+
+For a permitted public competitor-site crawl, use:
+
+```bash
+node skills/unslop/scripts/website-project.mjs analyze --project ../example-project --crawl-competitors --max-pages 12 --delay 1200
+```
+
+The analysis creates a strategy folder containing reports such as:
+
+- business-brief.md — what the business does, who it serves and what evidence is available.
+- competitor-landscape.md — supplied competitor observations and public-page patterns.
+- positioning-options.md — possible ways to explain the business.
+- opportunity-map.md — content and website opportunities to investigate.
+- recommended-sitemap.md — proposed pages and the purpose of each page.
+- business-intelligence.json — structured data used by later workflow stages.
+
+Read these reports. Correct inaccurate information and record missing evidence. A competitor crawl is a snapshot of public pages, not proof of market share, customer sentiment or product quality.
+
+For an existing website that has changed, refresh the inventory with:
+
+```bash
+node skills/unslop/scripts/website-project.mjs refresh --project ../example-project
+```
+
+Refreshing the site marks downstream strategy approvals as stale, so analyse and review the strategy again before continuing.
+
+## 5. Approve the positioning and sitemap
+
+This is the most important human review stage. Do not skip it.
+
+1. Read strategy/business-brief.md.
+2. Read strategy/competitor-landscape.md and check the sources and dates.
+3. Read strategy/positioning-options.md. Choose the direction that accurately represents the business.
+4. Read strategy/recommended-sitemap.md. Add, remove or edit page rows as appropriate.
+5. Ask the business owner or supervisor to approve the direction and page list.
+
+Then record the decisions. The example below uses Outcome-led; use the exact option name that appears in your positioning report:
+
+```bash
+node skills/unslop/scripts/website-project.mjs approve --project ../example-project --positioning --positioning-choice "Outcome-led" --sitemap
+```
+
+The approval is attached to the reviewed research and strategy files. If those files change later, the old approval becomes invalid and must be recorded again. This is intentional: the agent should not silently build from a strategy that has changed since it was approved.
+
+## 6. Prepare the website implementation
+
+Run:
+
+```bash
+node skills/unslop/scripts/website-project.mjs prepare --project ../example-project
+```
+
+This generates:
+
+```text
+example-project/
+  implementation/
+    implementation-prompt.md
+    page-briefs/
+      homepage.md
+      about.md
+      services.md
+  content-production/
+    README.md
+    production-plan.md
+    brand-voice.md
+    terminology-glossary.md
+    claim-ledger.md
+    seo-topic-map.md
+    content-review.md
+    content-drafts/
+```
+
+The page briefs explain the purpose, audience, evidence needed and editorial assignment for each approved page. The content-production folder holds shared rules so that all pages use consistent terminology, voice and claim standards.
+
+### Ask your coding agent to implement the approved work
+
+Open the actual website codebase in your coding agent. Then give it a prompt like this (replace the project path if yours is different):
+
+> Read the Unslop project at ../example-project. Start with implementation/implementation-prompt.md, all files in implementation/page-briefs/, the approved sitemap and the content-production guidance. Inspect this website's existing framework, routes, styles, components and tests. Implement only the approved pages and positioning. Write complete page-specific copy into content-production/content-drafts/ first. Keep factual claims connected to the evidence ledger. Do not invent customer proof, pricing, features or results. Preserve the website's existing working features. Run the available checks and report what passed and what could not be tested.
+
+Review the agent's plan and changes. You are responsible for confirming the result matches the approved scope. Unslop prepares the handoff; the coding agent performs the actual website code implementation.
+
+## 7. Open the Content Intelligence Dashboard
+
+The dashboard is the visual workspace for reviewing content across the whole project. It reads the site inventory, approved sitemap, page briefs, drafts, claim ledger and competitor research.
+
+From the Unslop repository root run:
+
+```bash
+node skills/unslop/scripts/content-dashboard.mjs --project ../example-project
+```
+
+Open **http://127.0.0.1:4173** in your browser. Keep the terminal window open while using the dashboard. To stop it, return to the terminal and press **Ctrl+C**.
+
+To use a different port:
+
+```bash
+node skills/unslop/scripts/content-dashboard.mjs --project ../example-project --port 4174
+```
+
+Then open http://127.0.0.1:4174.
+
+### Dashboard guide
+
+**Overview**
+
+See the number of website pages, drafts, approved pages and evidence flags. The inventory is assembled from the approved sitemap, discovered website pages and generated page briefs.
+
+**Content pages**
+
+Select a page to open its Markdown editor. You can write or update the draft, then choose **Save draft**. New pages may start with a suggested outline; that starter is not finished website copy.
+
+**Compare variations**
+
+Open the **Variations** tab. Save alternative headlines or section copy. Compare the current wording with a variation, then select **Use this version** to move it into the draft. The original wording is not silently replaced before you promote a variation.
+
+**Approve sections**
+
+Review each section separately. Choose **Approve** when the section is accurate and ready, or **Request changes** when it needs work. A decision is tied to the exact text reviewed. Editing the text invalidates that section's previous approval, so review it again.
+
+**Claims & evidence**
+
+Review claims recorded in content-production/claim-ledger.md and the linked source records in business-research.json. The dashboard flags some potentially material wording (such as absolute claims and numeric results) for human review. These checks are heuristics: they can miss unsupported statements and can flag harmless wording. A person still needs to check the sources.
+
+**SEO quality**
+
+The page checklist looks at the information available in the project, including page title/H1, meta description, headings, basic content depth, internal links and crawler image-alt findings. It is a content-quality checklist, not an SEO ranking score. It does not measure traffic, Core Web Vitals or search-engine indexing.
+
+**Competitor messaging**
+
+See the competitor information and public-page observations supplied during research. Use this to understand how businesses communicate their offer. Do not copy competitor wording or treat a crawl as proof of market share or product quality.
+
+Dashboard edits and review decisions are saved in content-dashboard.json and content-production/content-drafts/ inside your Unslop project folder.
+
+## 8. Publish approved content into the website
+
+Publishing is optional and is deliberately protected. Without a configured website folder and content map, the dashboard remains a local editing and review workspace.
+
+### Prepare the website repository
+
+Start the dashboard with --site-dir pointing to the local website codebase. For example, if the website folder is beside the Unslop repository:
+
+```bash
+node skills/unslop/scripts/content-dashboard.mjs --project ../example-project --site-dir ../example-website
+```
+
+Create a file named .unslop-content-map.json in the root of the website repository. It connects an approved page path to an **existing Markdown or MDX content file**:
+
+```json
+{
+  "schemaVersion": 1,
+  "pages": [
+    {
+      "slug": "/",
+      "file": "src/content/homepage.mdx"
+    },
+    {
+      "slug": "/services",
+      "file": "src/content/services.mdx"
+    }
+  ]
+}
+```
+
+The file names above are examples. Check the actual website's structure and map the correct existing content files. Do not map a route to a JavaScript/TypeScript component file. The mapped file must accept the Markdown/MDX content that the dashboard writes.
+
+### Add the content markers
+
+In each mapped content file, add one unique and ordered marker pair around the area that Unslop is allowed to manage. For the homepage:
+
+```md
+<!-- UNSLOP:START / -->
+This is the section of content that Unslop may replace.
+<!-- UNSLOP:END / -->
+```
+
+For the /services page, use:
+
+```md
+<!-- UNSLOP:START /services -->
+This is the managed services-page content area.
+<!-- UNSLOP:END /services -->
+```
+
+The dashboard replaces only the content between the markers. It will not guess a file or overwrite the full page.
+
+### Publish checklist
+
+Before publishing, make sure:
+
+- The final draft is saved.
+- Every current section has been reviewed and approved.
+- Starter placeholders such as [Write a headline] have been replaced with complete copy.
+- Potential material-claim warnings have been resolved or supported by a matching claim-ledger record and an evidence item marked verified, approved or current.
+- The correct page-to-file mapping and markers are in place.
+
+Select **Publish approved copy** on the page. The first publish creates a .unslop.bak copy beside the target file. Later publishing updates the managed content area; Git history should be used to review and roll back subsequent changes.
+
+**Important:** publishing writes files only. It does not commit Git changes, push a branch, run the target website build, deploy the website or purge a cache. After publishing, inspect git diff, run the website's normal tests/build and ask the website owner to review before deployment.
+
+## 9. Useful commands and troubleshooting
+
+Run these from the Unslop repository root:
+
+| Task | Command |
+|---|---|
+| Show project status | node skills/unslop/scripts/website-project.mjs status --project ../example-project |
+| Re-crawl an existing site | node skills/unslop/scripts/website-project.mjs refresh --project ../example-project |
+| Rebuild strategy reports | node skills/unslop/scripts/website-project.mjs analyze --project ../example-project |
+| Prepare briefs after valid approval | node skills/unslop/scripts/website-project.mjs prepare --project ../example-project |
+| Start the dashboard | node skills/unslop/scripts/content-dashboard.mjs --project ../example-project |
+
+**Common problems**
+
+- **"Cannot read project manifest"** — the --project value must point to the folder created by the init command. Check spelling and relative paths.
+- **"Business brief is incomplete"** — fill in the real offer, at least one audience and a customer problem or desired outcome, then run analyze again.
+- **"Both positioning and sitemap need explicit approval"** — read the strategy reports and run the approve command before prepare.
+- **"Research or intelligence changed after approval"** — rerun analyze, review the updated reports and approve the positioning/sitemap again.
+- **No pages in the dashboard** — make sure the project contains project.json and the site inventory, approved sitemap or page briefs generated by Unslop.
+- **Publish button is unavailable** — start with --site-dir, add a valid .unslop-content-map.json, save a draft and complete the review/evidence checks.
+- **A website page was not crawled** — the crawler is bounded, same-origin and robots-aware. Some sites block automated requests or render important content only with JavaScript. Review crawl warnings; do not bypass site restrictions.
+
+### Safety and privacy
+
+The dashboard is intended for local, single-user use. It has no login or role system and must not be exposed to the public internet or a shared network. Only crawl websites you are authorised to inspect. Do not put passwords, private customer data or API keys in the research file. Keep the website's Git repository as the source of truth.
+
+## 10. Product walkthrough videos
+
+A real browser walkthrough is recorded from the working dashboard using a fictional sample project. It demonstrates the editor, copy variations, section approvals, claims/evidence, competitor messaging and the controlled publishing flow.
+
+**Watch the recorded walkthrough:** [Content Intelligence Dashboard — MP4](docs/demos/content-dashboard-walkthrough.mp4)
+
+The video is generated by [the demo recorder](scripts/record-content-dashboard-demo.mjs) and [GitHub Actions workflow](.github/workflows/content-dashboard-demo.yml). The recording uses the shipped dashboard UI and a temporary sample website; it does not show a real customer's data. GitHub Actions refreshes the video when the dashboard or recorder changes. You can also open the workflow in the repository's **Actions** tab and run it manually.
+
+The recording workflow requires Playwright/Chromium and ffmpeg. It is separate from normal dashboard use; interns do not need those extra tools to run the dashboard.
+
+## 11. Other ways to use Unslop
+
+Unslop can also be used without the full project lifecycle. Ask your coding agent to choose the narrowest workflow:
+
+```text
+/unslop audit this website. Do not change any files.
+/unslop improve the homepage hero, but keep the approved copy unchanged.
+/unslop write a clear services page from the approved business brief.
+/unslop review the whole website for content gaps, confusing navigation and weak conversion paths.
+```
+
+The original visual-design approach remains available: audit the interface, choose a product-specific design direction and improve spacing, colour, icons, copy, typography, layout, detail, visuals and motion. Read [the marketing website workflow](skills/unslop/workflows/marketing-website.md) and [the original skill guide](skills/unslop/SKILL.md).
+
+## 12. Project structure
+
+```text
+unslop/
+  .github/workflows/
+    node-tests.yml
+    content-dashboard-demo.yml
+  scripts/
+    record-content-dashboard-demo.mjs
+  docs/demos/
+    content-dashboard-walkthrough.mp4   # generated by the demo workflow
+  skills/unslop/
+    SKILL.md
+    dashboard/
+      index.html
+    scripts/
+      website-project.mjs
+      content-dashboard.mjs
+      site-crawl.mjs
+      business-intel.mjs
+    workflows/
+      one-stop-website-project.md
+      content-production.md
+      content-dashboard.md
+    references/
+      marketing-content.md
+      marketing-seo.md
+      business-competitor-intelligence.md
+  test/
+```
+
+## 13. For interns and contributors
+
+A good internship deliverable is not just a working page. It should include the research, decisions and evidence that explain why the page is the right page.
+
+Before handing work to a supervisor, confirm that:
+
+- The business research is complete enough to support the work.
+- Competitor observations have sources and access dates.
+- Positioning and sitemap approvals are recorded.
+- Every approved page has a complete, distinctive draft.
+- Material claims are supported or clearly listed as unresolved.
+- Section reviews are current and reflect the latest text.
+- The website still builds and its existing behaviour works.
+- The handoff explains what changed, what was tested and what still needs an owner decision.
+
+Use the existing automated tests when changing Unslop itself:
 
 ```bash
 node --test test/*.test.mjs
 ```
 
+Keep workflows focused and composable. Add or update tests when scripts or documentation requirements change. Preserve upstream attribution whenever redistributing this adaptation.
+
 ## Attribution and license
 
-This repository is an adaptation of [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). The original license and attribution requirements are retained. The adapted material is distributed under [CC BY 4.0](LICENSE). When sharing this fork or an adaptation, credit the original creator, link to the upstream project and indicate that changes were made.
+This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). The original license and attribution requirements are retained. Adapted material is distributed under [CC BY 4.0](LICENSE). When sharing this fork or a further adaptation, credit the original creator, link to the upstream project and indicate that changes were made.

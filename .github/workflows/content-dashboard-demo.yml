@@ -1,0 +1,54 @@
+name: Record Content Intelligence Dashboard demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/content-dashboard-demo.yml"
+      - "scripts/record-content-dashboard-demo.mjs"
+      - "skills/unslop/dashboard/**"
+      - "skills/unslop/scripts/content-dashboard.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: content-dashboard-demo
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser recorder
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Record the working dashboard
+        run: node scripts/record-content-dashboard-demo.mjs
+
+      - name: Commit the refreshed MP4 demo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/demos/content-dashboard-walkthrough.mp4
+          if git diff --cached --quiet; then
+            echo "The recorded demo is unchanged."
+          else
+            git commit -m "docs: refresh Content Intelligence Dashboard demo video"
+            git push origin HEAD:main
+          fi
