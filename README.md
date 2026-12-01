@@ -45,6 +45,29 @@ The initial focus is **marketing websites**: SaaS and B2B homepages, product and
 
 See [the marketing workflow](skills/unslop/workflows/marketing-website.md), [content audit workflow](skills/unslop/workflows/content-audit.md), [content guidelines](skills/unslop/references/marketing-content.md), [SEO guidance](skills/unslop/references/marketing-seo.md) and [conversion guidance](skills/unslop/references/marketing-conversion.md).
 
+## One-stop website project workflow
+
+For a new website or substantial site-wide improvement, use one command entry point that connects crawling, business research, competitor intelligence, strategy approval, page briefs and implementation handoff.
+
+```bash
+# Existing website: initialize and crawl
+node skills/unslop/scripts/website-project.mjs init https://example.com --name "Example" --out unslop-project
+
+# New website: start from a business brief (no existing URL)
+node skills/unslop/scripts/website-project.mjs init --name "Example" --out unslop-project
+
+# Fill unslop-project/business-research.json with actual business facts and sourced competitor observations.
+node skills/unslop/scripts/website-project.mjs analyze --project unslop-project --crawl-competitors
+
+# Review strategy/*.md, then explicitly approve
+node skills/unslop/scripts/website-project.mjs approve --project unslop-project --positioning --sitemap
+
+# Generate agent implementation prompt and page briefs
+node skills/unslop/scripts/website-project.mjs prepare --project unslop-project
+```
+
+The project workspace keeps the inventory, research, strategy, approvals and implementation briefs together. The script does not replace research or write final site copy; it prepares a traceable handoff for the coding agent to complete after the user approves the strategy. It also supports `refresh` and `status`. Read the [one-stop workflow](skills/unslop/workflows/one-stop-website-project.md).
+
 ## Existing visual-design workflow
 
 The original Unslop design approach remains part of this fork:
