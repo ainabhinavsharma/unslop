@@ -23,6 +23,24 @@ Use this workflow when the user asks to create a marketing website, plan several
 
 The crawler has a strict same-origin boundary, a page/byte/timeout cap, request pacing, robots handling and a private-host block. Read the limitations in the website intelligence reference; use `--allow-private` only for a site the user owns or is explicitly authorized to inspect.
 
+## Phase 1A: business and competitor intelligence
+
+After the first-party site inventory exists, create a research template and populate it using approved business materials and relevant public sources:
+
+```bash
+node <skill folder>/scripts/business-intel.mjs --template business-research.json
+```
+
+Read [references/business-competitor-intelligence.md](../references/business-competitor-intelligence.md). Record source URLs, source titles, publication dates where available and the date accessed. Distinguish verified facts, user-provided statements, hypotheses and unknowns. Competitor observations should cover only relevant buying criteria—offer, audience, workflow, public positioning, published pricing/limits and proof. Do not infer product capability from marketing headlines or claim a competitor is weaker without comparable evidence.
+
+Generate the package:
+
+```bash
+node <skill folder>/scripts/business-intel.mjs --site unslop-site-audit/site-inventory.json --research business-research.json --out unslop-business-intel
+```
+
+Optional `--crawl-competitors` snapshots the listed public competitor sites within strict limits; read the safety guidance first. Review all generated files, fix missing evidence references and validate positioning hypotheses. Treat competitor page-type differences as questions to investigate, not proof that the same pages are necessary. Present the brief, competitor landscape, positioning options, opportunity map and proposed sitemap for approval before substantial implementation.
+
 ## Phase 2: position and plan
 
 1. Draft the core value proposition and 3–5 distinct messaging pillars.
