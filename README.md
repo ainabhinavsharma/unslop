@@ -105,6 +105,23 @@ node <skill folder>/scripts/site-crawl.mjs https://example.com --out unslop-site
 
 The output folder contains `site-inventory.json`, `site-audit.md`, `site-map.md` and `content-plan.md`. The crawler is same-origin, bounded, rate-limited and robots-aware. It does not execute JavaScript or bypass access controls. Private/local targets are blocked unless the user explicitly authorizes the opt-in `--allow-private` flag. Read [website intelligence guidance](skills/unslop/references/website-intelligence.md) before using it.
 
+### Business & competitor intelligence
+
+Turn the website inventory and sourced business research into a strategy package:
+
+```bash
+# Create a structured research template
+node <skill folder>/scripts/business-intel.mjs --template business-research.json
+
+# Generate a business and competitor intelligence package
+node <skill folder>/scripts/business-intel.mjs \
+  --site unslop-site-audit/site-inventory.json \
+  --research business-research.json \
+  --out unslop-business-intel
+```
+
+Optionally add bounded public competitor crawls with `--crawl-competitors --max-pages 12 --delay 1200`. Outputs include a business brief, competitor landscape, evidence ledger, positioning hypotheses, opportunity map and recommended sitemap. Competitor research itself must be sourced; the script does not invent market facts or scrape behind access controls. Read [business and competitor intelligence guidance](skills/unslop/references/business-competitor-intelligence.md).
+
 ## Project structure
 
 ```text
