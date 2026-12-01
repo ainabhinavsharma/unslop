@@ -60,7 +60,7 @@ node skills/unslop/scripts/website-project.mjs init --name "Example" --out unslo
 node skills/unslop/scripts/website-project.mjs analyze --project unslop-project --crawl-competitors
 
 # Review strategy/*.md, then explicitly approve
-node skills/unslop/scripts/website-project.mjs approve --project unslop-project --positioning --sitemap
+node skills/unslop/scripts/website-project.mjs approve --project unslop-project --positioning --positioning-choice "Outcome-led" --sitemap
 
 # Generate agent implementation prompt and page briefs
 node skills/unslop/scripts/website-project.mjs prepare --project unslop-project
