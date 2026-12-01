@@ -25,3 +25,11 @@
 - Generate a business brief, evidence ledger, competitor landscape, positioning hypotheses, opportunity map and recommended sitemap.
 - Add a reusable structured research example, evidence standards and strategy workflow integration.
 - Add tests for evidence traceability, missing inputs, competitor comparisons, positioning caveats and sitemap recommendations.
+
+## Unreleased — one-stop website project workflow
+
+- Add a project orchestrator that initializes an existing-site or new-business workspace and connects site crawling, business research, competitor intelligence, strategy outputs, approvals and implementation briefs.
+- Add explicit positioning and sitemap approvals tied to strategy and research hashes; stale inputs invalidate approvals.
+- Generate per-page briefs and a coding-agent implementation prompt from the approved recommended sitemap.
+- Add project status and site-refresh commands with downstream approval invalidation.
+- Add lifecycle integration guidance, CLI documentation and end-to-end tests for approvals and implementation preparation.
