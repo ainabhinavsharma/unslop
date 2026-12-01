@@ -286,3 +286,12 @@ test("dashboard provider settings default to deterministic and never persist cre
     await f.cleanup();
   }
 });
+
+
+test("dashboard keeps the original competitor messaging view alongside the guided research editor", async () => {
+  const html = await readFile(new URL("../skills/unslop/dashboard/index.html", import.meta.url), "utf8");
+  assert.match(html, /data-research-tab="research">Business research editor/);
+  assert.match(html, /data-research-tab="landscape">Competitor messaging/);
+  assert.match(html, /Compare visible positioning without copying competitor language/);
+  assert.match(html, /S\.researchTab==="landscape"/);
+});
