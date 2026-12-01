@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: content-dashboard-demo
+  group: content-dashboard-demo-recorder-v2
   cancel-in-progress: true
 
 jobs:
@@ -32,10 +32,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install browser recorder
+      - name: Install Playwright
+        run: npm install --no-save --package-lock=false playwright
+
+      - name: Install Chromium and its system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Check video encoder
         run: |
-          npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
           if ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update -qq
             sudo apt-get install -y ffmpeg
