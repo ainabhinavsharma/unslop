@@ -236,6 +236,24 @@ node skills/unslop/scripts/website-project.mjs analyze --project ../example-proj
 
 Run validate first. It checks the research structure, source IDs and URLs, and lists business information still missing. Structural errors must be fixed. Warnings are review prompts, not a claim that the research is complete.
 
+### Optional AI review (not required)
+
+New projects use **deterministic analysis only** by default. You can configure an optional reviewer after the business research is ready:
+
+    node skills/unslop/scripts/website-project.mjs configure-ai --project ../example-project
+
+Choose one of these modes:
+- **Deterministic only:** no model, no AI service and no external transfer.
+- **Ollama:** use a model installed in your local/private Ollama service, for example --ai-provider ollama --ai-model qwen3.
+- **OpenAI-compatible API:** use your own endpoint and model, for example --ai-provider openai-compatible --ai-model MODEL --ai-base-url https://api.openai.com/v1.
+
+For API providers, set the environment variable named during setup (default OPENAI_API_KEY) before running the review. In PowerShell, use $env:OPENAI_API_KEY = "your-key"; never paste the key into project.json, source code or a shared research file. Remote endpoints must use HTTPS.
+
+The provider choice is saved in project.json; the secret is not. Analysis stays deterministic unless you explicitly add --ai-enrich:
+
+    node skills/unslop/scripts/website-project.mjs analyze --project ../example-project --ai-enrich
+
+This sends the business facts, evidence source metadata and competitor observations (not private business/evidence notes) to the selected provider for an interpretation. Do not include confidential information unless your organisation has approved the destination. The AI report is marked unverified, cannot alter evidence status and must be checked by a person. Existing deterministic reports remain available if the optional provider is unavailable.
 The analysis creates a strategy folder containing reports such as:
 
 - business-brief.md — what the business does, who it serves and what evidence is available.
