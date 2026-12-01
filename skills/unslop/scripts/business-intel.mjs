@@ -429,7 +429,18 @@ export function renderResearchTemplate() {
     ]
   };
 }
-function parseArgs(argv) {
+export function renderBlankResearchTemplate({ name = "", website = "" } = {}) {
+  return {
+    business: {
+      name, website, category: "", offer: "", audiences: [], problems: [], outcomes: [],
+      mechanism: "", differentiators: [], conversionGoal: "", markets: [], brandVoice: [],
+      proofAvailable: [], pricingModel: "", notes: ""
+    },
+    evidence: [],
+    competitors: []
+  };
+}
+\nfunction parseArgs(argv) {
   const args = { positional: [], out: "unslop-business-intel", crawlCompetitors: false, maxPages: 12, delay: 1200, timeout: 15000 };
   for (let index = 0; index < argv.length; index++) {
     const item = argv[index];
