@@ -2,6 +2,8 @@
 
 Use this workflow when the user asks to create a marketing website, plan several marketing pages, rewrite site-wide content, improve positioning or combine content and design work. For a narrow UI-only request, keep using the existing screen-redesign process.
 
+For a full new-site or substantial full-site engagement, prefer the [one-stop website project workflow](one-stop-website-project.md) and `scripts/website-project.mjs`. The orchestrator holds the workspace and stage state. This file remains the detailed strategy, content, design and QA playbook for each stage. Use the focused steps below for smaller tasks or when the project is already in progress.
+
 ## Working contract
 
 - Confirm the requested scope: one section, one page or the full site.
