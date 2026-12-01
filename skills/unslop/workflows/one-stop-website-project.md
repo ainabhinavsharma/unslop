@@ -62,7 +62,7 @@ Only after that review, record approval:
 node <skill folder>/scripts/website-project.mjs approve --project unslop-project --positioning --sitemap
 ```
 
-Approvals are tied to hashes of the approved files and the underlying research/intelligence. If the research or strategy changes, the approval is invalidated and must be recorded again. Positioning approval is blocked if the minimum business context is missing.
+Approvals record the selected positioning angle and are tied to hashes of the approved files and the underlying research/intelligence. If the research or strategy changes, the approval is invalidated and must be recorded again. Positioning approval is blocked if the minimum business context is missing.
 
 ### Stage 5 — Prepare page briefs and build prompt
 
