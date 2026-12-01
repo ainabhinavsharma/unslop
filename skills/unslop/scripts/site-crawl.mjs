@@ -355,7 +355,9 @@ export async function crawlSite(startValue, config = {}) {
   return {
     generatedAt: new Date().toISOString(), startUrl: start.href, origin,
     limits: options, robots: { delayMs: robots.parser.delay, sitemapCount: robots.parser.sitemaps.length },
-    pages, failures, warnings, analysis: analyzePages(pages)
+    pages, failures, warnings, analysis: analyzePages(pages),
+    siteMap: buildSiteMap(pages),
+    contentPlan: buildContentPlan(pages)
   };
 }
 
@@ -392,6 +394,103 @@ export function analyzePages(pages) {
   const rank = { high: 0, medium: 1, low: 2 };
   findings.sort((a, b) => rank[a.severity] - rank[b.severity] || a.url.localeCompare(b.url));
   return { pagesCrawled: htmlPages.length, findings };
+}
+
+
+export function buildSiteMap(pages) {
+  const records = pages.filter((page) => page.data).map((page) => ({
+    url: page.url,
+    path: new URL(page.url).pathname,
+    depth: page.depth ?? 0,
+    title: page.data.title,
+    h1: page.data.h1,
+    status: page.status,
+    inboundLinks: pages.filter((candidate) => (candidate.links ?? []).includes(page.url)).map((candidate) => candidate.url),
+    outgoingLinks: (page.links ?? []).length
+  }));
+  const byUrl = new Map(records.map((record) => [record.url, record]));
+  const sections = new Map();
+  for (const record of records) {
+    const segments = record.path.split("/").filter(Boolean);
+    const section = segments.length ? "/" + segments[0] : "/";
+    if (!sections.has(section)) sections.set(section, []);
+    sections.get(section).push(record);
+  }
+  return {
+    pageCount: records.length,
+    sections: [...sections.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([path, items]) => ({
+      path,
+      pages: items.sort((a, b) => a.path.localeCompare(b.path))
+    })),
+    pages: records,
+    orphanPages: records.filter((record) => record.path !== "/" && record.inboundLinks.length === 0).map((record) => record.url),
+    unvisitedInternalLinks: [...new Set(pages.flatMap((page) => page.links ?? []))].filter((url) => !byUrl.has(url))
+  };
+}
+
+function inferredPageType(pathname, title, headings) {
+  const value = (pathname + " " + title + " " + headings.join(" ")).toLowerCase();
+  if (pathname === "/") return "homepage";
+  if (/pricing|plans|packages/.test(value)) return "pricing";
+  if (/about|team|company|story/.test(value)) return "about";
+  if (/contact|book|demo|request/.test(value)) return "contact-or-conversion";
+  if (/case-study|case_study|customer-story|customers/.test(value)) return "case-study-or-customer";
+  if (/integration|connectors/.test(value)) return "integrations";
+  if (/blog|article|insight|resource|guide/.test(value)) return "content-or-resource";
+  if (/product|platform|feature|solution|service/.test(value)) return "product-or-service";
+  return "unclassified";
+}
+
+export function buildContentPlan(pages) {
+  return pages.filter((page) => page.data).map((page) => {
+    const data = page.data;
+    const pageType = inferredPageType(new URL(page.url).pathname, data.title, data.headings.map((item) => item.text));
+    const prompts = [];
+    if (!data.title) prompts.push("Confirm page purpose and write a unique, descriptive title.");
+    if (!data.description) prompts.push("Write a concise meta description that accurately reflects this page.");
+    if (!data.h1.length) prompts.push("Identify the page's main promise and add a clear primary heading.");
+    if (!data.ctas.length) prompts.push("Review the intended visitor action; add a CTA only if it serves the page goal.");
+    if (data.wordCount < 100) prompts.push("Review whether the page answers the visitor's key questions; short content may be appropriate for utility pages.");
+    if (data.imagesMissingAlt) prompts.push("Review image purpose and add meaningful alt text to informative images; keep decorative images empty.");
+    if (pageType === "unclassified") prompts.push("Confirm the page's audience, purpose, search intent and place in the site architecture.");
+    return {
+      url: page.url,
+      pageType,
+      currentTitle: data.title,
+      currentH1: data.h1,
+      wordCount: data.wordCount,
+      currentCtas: data.ctas,
+      suggestedReviewPrompts: prompts
+    };
+  });
+}
+
+export function renderSiteMap(siteMap) {
+  const lines = ["# Existing website structure", "", "This is a URL/path inventory inferred from the bounded crawl, not a verified navigation diagram.", ""];
+  for (const section of siteMap.sections) {
+    lines.push("## " + section.path, "");
+    for (const page of section.pages) {
+      lines.push("- [" + (page.title || page.h1[0] || page.path) + "](" + page.url + ") — HTTP " + page.status + "; " + page.outgoingLinks + " outgoing internal links; " + page.inboundLinks.length + " discovered inbound links");
+    }
+    lines.push("");
+  }
+  if (siteMap.orphanPages.length) {
+    lines.push("## Possible orphan pages", "", ...siteMap.orphanPages.map((url) => "- " + url), "");
+  }
+  if (siteMap.unvisitedInternalLinks.length) {
+    lines.push("## Discovered links not crawled", "", ...siteMap.unvisitedInternalLinks.map((url) => "- " + url), "");
+  }
+  return lines.join("\n") + "\n";
+}
+
+export function renderContentPlan(plan) {
+  const lines = ["# Page-by-page content review plan", "", "This is a rule-based first-pass inventory. It does not infer customer research, keyword demand, factual proof or conversion performance.", ""];
+  for (const page of plan) {
+    lines.push("## " + (page.currentTitle || page.currentH1[0] || page.url), "", "- **URL:** " + page.url, "- **Heuristic page type:** " + page.pageType, "- **Extracted words:** " + page.wordCount, "- **Current H1:** " + (page.currentH1.join(" / ") || "Not detected"), "- **Detected CTAs:** " + (page.currentCtas.join(" / ") || "None detected"), "");
+    if (page.suggestedReviewPrompts.length) lines.push("**Review prompts**", "", ...page.suggestedReviewPrompts.map((prompt) => "- " + prompt), "");
+    else lines.push("No basic metadata/content-structure prompts detected. Human review is still required.", "");
+  }
+  return lines.join("\n") + "\n";
 }
 
 export function renderReport(result) {
@@ -454,9 +553,13 @@ async function main() {
   await mkdir(directory, { recursive: true });
   await writeFile(resolve(directory, "site-inventory.json"), JSON.stringify(result, null, 2) + "\n");
   await writeFile(resolve(directory, "site-audit.md"), renderReport(result));
+  await writeFile(resolve(directory, "site-map.md"), renderSiteMap(result.siteMap));
+  await writeFile(resolve(directory, "content-plan.md"), renderContentPlan(result.contentPlan));
   console.log("Crawled " + result.analysis.pagesCrawled + " HTML page(s).");
   console.log("Wrote " + resolve(directory, "site-inventory.json"));
   console.log("Wrote " + resolve(directory, "site-audit.md"));
+  console.log("Wrote " + resolve(directory, "site-map.md"));
+  console.log("Wrote " + resolve(directory, "content-plan.md"));
   console.log(result.analysis.findings.length + " finding(s); " + result.warnings.length + " warning(s).");
 }
 
