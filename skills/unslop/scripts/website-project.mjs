@@ -88,7 +88,7 @@ function validateWebsiteUrl(value) {
   if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) {
     throw new Error("Website URL must start with http:// or https://.");
   }
-  return parsed.toString().replace(/\\/$/, "");
+  return parsed.toString().replace(/\/$/, "");
 }
 
 async function collectProjectDetails(options) {
