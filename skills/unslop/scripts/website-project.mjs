@@ -568,6 +568,8 @@ async function statusProject(options) {
   console.log("Positioning: "+(manifest.state.approvals?.positioning?"approved":"pending"));
   console.log("Sitemap: "+(manifest.state.approvals?.sitemap?"approved":"pending"));
   console.log("Implementation: "+manifest.state.implementation);
+  const ai=manifest.aiProvider??{provider:"deterministic"};
+  console.log("AI assistance: "+(ai.provider==="deterministic"?"Deterministic only":ai.provider+(ai.model?" · "+ai.model:"")));
 }
 
 function usage() {
