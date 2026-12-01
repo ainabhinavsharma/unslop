@@ -262,7 +262,7 @@ The provider choice is saved in project.json; the secret is not. Analysis stays 
 
     node skills/unslop/scripts/website-project.mjs analyze --project ../example-project --ai-enrich
 
-This sends the business facts, evidence source metadata and competitor observations (not private business/evidence notes) to the selected provider for an interpretation. Do not include confidential information unless your organisation has approved the destination. The AI report is marked unverified, cannot alter evidence status and must be checked by a person. Existing deterministic reports remain available if the optional provider is unavailable.
+This sends selected business facts and evidence-ID links, evidence source metadata, competitor observations, limited site findings, strategy opportunities and recommended page structure (not private business/evidence notes) to the selected provider for an interpretation. Do not include confidential information unless your organisation has approved the destination. The AI report is marked unverified, cannot alter evidence status and must be checked by a person. Existing deterministic reports remain available if the optional provider is unavailable.
 
 The analysis creates a strategy folder containing reports such as:
 
