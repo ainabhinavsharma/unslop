@@ -50,5 +50,9 @@ jobs:
             echo "The recorded demo is unchanged."
           else
             git commit -m "docs: refresh Content Intelligence Dashboard demo video"
+            # The README or other files may have changed while Chromium was recording.
+            # Rebase the generated MP4 commit on the latest main before pushing.
+            git fetch origin main
+            git rebase FETCH_HEAD
             git push origin HEAD:main
           fi
