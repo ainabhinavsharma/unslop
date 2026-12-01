@@ -316,7 +316,7 @@ export async function crawlSite(startValue, config = {}) {
   const pages = [];
   const enqueue = (value, depth) => {
     const url = normalizeUrl(value, start.href);
-    if (!url || !sameSite(url, origin) || !likelyHtmlUrl(url) || queued.has(url.href) || !robots.parser.allowed(url.pathname)) return;
+    if (!url || !sameSite(url, origin) || !likelyHtmlUrl(url) || queued.has(url.href) || queued.size >= options.maxPages || !robots.parser.allowed(url.pathname)) return;
     queued.add(url.href);
     queue.push({ url, depth });
   };
@@ -330,8 +330,10 @@ export async function crawlSite(startValue, config = {}) {
   }
   const failures = [];
   let lastRequest = 0;
-  while (queue.length && pages.length < options.maxPages) {
+  let attempts = 0;
+  while (queue.length && attempts < options.maxPages) {
     const item = queue.shift();
+    attempts++;
     const wait = Math.max(options.delay, robots.parser.delay) - (Date.now() - lastRequest);
     if (lastRequest && wait > 0) await new Promise((done) => setTimeout(done, wait));
     lastRequest = Date.now();
