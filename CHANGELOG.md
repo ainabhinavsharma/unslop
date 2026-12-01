@@ -35,3 +35,11 @@
 - Add lifecycle integration guidance, CLI documentation and end-to-end tests for approvals and implementation preparation.
 
 - Persist the selected positioning option and the exact user-approved sitemap; generate page briefs from the approved page list, not the initial sitemap recommendation.
+
+## Unreleased — content production engine and DBERT internship project
+
+- Add a shared content-production workspace generated from the approved sitemap and selected positioning.
+- Add brand voice, terminology glossary, evidence-backed claim ledger, SEO topic map, content draft destination and cross-page review checklist.
+- Expand page briefs into complete copywriting assignments with CTA, proof, FAQ, metadata, internal-link and accessibility requirements.
+- Add a dedicated end-to-end content production workflow and route full-site projects through it.
+- Document the Unslop upgrade as a project developed under the DBERT Internship Program.
