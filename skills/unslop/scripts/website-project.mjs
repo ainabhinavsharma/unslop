@@ -57,6 +57,7 @@ async function digestFile(file) {
   return createHash("sha256").update(await readFile(file)).digest("hex");
 }
 function safeSlug(value, index) {
+  if (String(value ?? "").trim() === "/") return "homepage";
   const slug = String(value ?? "").toLowerCase().replace(/^https?:\/\/[^/]+/,"")
     .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70);
   return slug || "page-" + String(index + 1).padStart(2,"0");
