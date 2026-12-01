@@ -1,7 +1,10 @@
 {
   "name": "unslop",
-  "description": "Turns vibecoded, AI-looking UI into a designed interface with its own character",
-  "author": { "name": "Damir Sokolovsky", "url": "https://github.com/heydamir" },
-  "homepage": "https://github.com/heydamir/unslop",
+  "description": "Audit, create and improve marketing websites with evidence-led content, distinctive visual design and thoughtful user experiences",
+  "author": {
+    "name": "Damir Sokolovsky",
+    "url": "https://github.com/heydamir"
+  },
+  "homepage": "https://github.com/ainabhinavsharma/unslop",
   "license": "CC-BY-4.0"
 }
