@@ -8,6 +8,15 @@ This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), cr
 
 **Project development:** This Unslop upgrade is developed under the [DBERT Internship Program](https://dbert.in/).
 
+### Development phases and hand-off notes
+
+This repository's development is tracked phase by phase on the main branch:
+- [Phase 1 — Windows setup and implementation hand-off](docs/PHASE-1-IMPLEMENTATION-HANDOFF.md)
+- [Phase 2 — Guided business research and evidence provenance](docs/PHASE-2-RESEARCH-INTAKE.md)
+- [Phase 3 — Optional AI providers and consent](docs/PHASE-3-OPTIONAL-AI.md)
+- [Phase 4 — End-to-end workflow usability](docs/PHASE-4-WORKFLOW-USABILITY.md)
+
+
 ---
 
 ## Start here
@@ -254,6 +263,7 @@ The provider choice is saved in project.json; the secret is not. Analysis stays 
     node skills/unslop/scripts/website-project.mjs analyze --project ../example-project --ai-enrich
 
 This sends the business facts, evidence source metadata and competitor observations (not private business/evidence notes) to the selected provider for an interpretation. Do not include confidential information unless your organisation has approved the destination. The AI report is marked unverified, cannot alter evidence status and must be checked by a person. Existing deterministic reports remain available if the optional provider is unavailable.
+
 The analysis creates a strategy folder containing reports such as:
 
 - business-brief.md — what the business does, who it serves and what evidence is available.
