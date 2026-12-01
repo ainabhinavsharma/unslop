@@ -17,3 +17,11 @@
 - Add configurable crawl limits, pacing, timeouts, response-size limits, redirect limits and private-network protection.
 - Add deterministic tests for URL handling, robots rules, extraction, analysis and crawler behaviour.
 - Document crawler usage, authorization requirements and analysis limitations.
+
+## Unreleased — business and competitor intelligence
+
+- Add a research compiler that combines first-party site inventory, structured business context, evidence records and supplied competitor observations.
+- Add optional bounded public competitor snapshots using the same-origin, robots-aware website crawler.
+- Generate a business brief, evidence ledger, competitor landscape, positioning hypotheses, opportunity map and recommended sitemap.
+- Add a reusable structured research example, evidence standards and strategy workflow integration.
+- Add tests for evidence traceability, missing inputs, competitor comparisons, positioning caveats and sitemap recommendations.
