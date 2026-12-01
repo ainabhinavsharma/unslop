@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createInterface } from "node:readline/promises";
 import { crawlSite, renderReport, renderSiteMap, renderContentPlan } from "./site-crawl.mjs";
 import {
   buildBusinessIntelligence, renderBlankResearchTemplate, renderBusinessBrief, validateBusinessResearch,
+  generateAiResearchReview, validateAiProviderConfig,
   renderCompetitorLandscape, renderPositioning, renderOpportunityMap, renderRecommendedSitemap
 } from "./business-intel.mjs";
 
 const VERSION = 1;
 const PROJECT_FILE = "project.json";
-const VALUE_FLAGS = new Set(["--url","--name","--out","--project","--max-pages","--delay","--timeout","--positioning-choice"]);
+const VALUE_FLAGS = new Set(["--url","--name","--out","--project","--max-pages","--delay","--timeout","--positioning-choice","--ai-provider","--ai-base-url","--ai-model","--ai-key-env"]);
 
 function parseOptions(argv) {
   const result = { positional: [], flags: new Set(), values: {} };
@@ -84,6 +86,7 @@ async function initProject(options) {
   const manifest = {
     schemaVersion: VERSION, name: name || url, website: url,
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    aiProvider: { provider: "deterministic" },
     state: { siteInventory: "not-started", research: "needs-input", intelligence: "not-started", approvals: { positioning: null, sitemap: null }, implementation: "not-prepared" },
     files: { research: "business-research.json", siteInventory: url ? "site/site-inventory.json" : null,
       intelligence: "strategy/business-intelligence.json", positioning: "strategy/positioning-options.md",
@@ -167,6 +170,16 @@ async function analyzeProject(options) {
   await writeText(resolve(strategy,"positioning-options.md"),renderPositioning(intel));
   await writeText(resolve(strategy,"opportunity-map.md"),renderOpportunityMap(intel));
   await writeText(resolve(strategy,"recommended-sitemap.md"),renderRecommendedSitemap(intel));
+  await rm(resolve(strategy,"ai-review.md"),{force:true});
+  if(options.flags.has("--ai-enrich")) {
+    try {
+      const review=await generateAiResearchReview({providerConfig:manifest.aiProvider||{provider:"deterministic"},research,intelligence:intel});
+      await writeText(resolve(strategy,"ai-review.md"),review);
+      console.log("Optional AI review saved to "+resolve(strategy,"ai-review.md"));
+    } catch(error) {
+      console.error("Optional AI review was not generated. Deterministic strategy reports are still available: "+error.message);
+    }
+  }
   if(competitorInventories.length) await writeJson(resolve(strategy,"competitor-crawls.json"),competitorInventories);
   manifest.state.research=research.business?.name||research.business?.offer?"provided":"needs-input";
   manifest.state.intelligence="ready-for-review";
@@ -479,6 +492,41 @@ async function refreshProject(options) {
   console.log("Site refreshed. Existing strategy and approvals are now stale.");
 }
 
+async function configureAiProvider(options) {
+  const root=projectPath(options);
+  const manifest=await readManifest(root);
+  let provider=options.values.aiProvider;
+  let rl=null;
+  if(!provider && process.stdin.isTTY) {
+    rl=createInterface({input:process.stdin,output:process.stdout});
+    console.log("Choose how Unslop may assist with the optional AI review:");
+    console.log("  1. deterministic — no AI service, no external data transfer (recommended default)");
+    console.log("  2. ollama — a model running on your own machine or private server");
+    console.log("  3. openai-compatible — OpenAI API or a compatible endpoint you configure");
+    const choice=(await rl.question("Select 1, 2 or 3 [1]: ")).trim()||"1";
+    provider=({1:"deterministic",2:"ollama",3:"openai-compatible"})[choice]||choice;
+  }
+  if(!provider) throw new Error("Choose --ai-provider deterministic|ollama|openai-compatible. Run this command without --ai-provider in an interactive terminal to use the setup prompt.");
+  let model=options.values.aiModel||"";
+  let baseUrl=options.values.aiBaseUrl||"";
+  const apiKeyEnv=options.values.aiKeyEnv||"OPENAI_API_KEY";
+  try {
+    if(!["deterministic","ollama","openai-compatible"].includes(provider)) throw new Error("Choose deterministic, ollama or openai-compatible.");
+    if(provider!=="deterministic" && !model && rl) model=(await rl.question("Enter the model name (for example, a model already installed in Ollama): ")).trim();
+    if(provider==="ollama" && !baseUrl) baseUrl="http://127.0.0.1:11434";
+    if(provider==="openai-compatible" && !baseUrl) baseUrl="https://api.openai.com/v1";
+    const config=validateAiProviderConfig({provider,baseUrl,model,apiKeyEnv});
+    manifest.aiProvider=config;
+    manifest.updatedAt=new Date().toISOString();
+    await saveManifest(root,manifest);
+    console.log("AI provider saved: "+config.provider+(config.model?" · "+config.model:""));
+    if(config.provider==="openai-compatible") console.log("Credentials are not stored in project.json. Set the "+apiKeyEnv+" environment variable before starting Unslop.");
+    console.log("No business data is sent to the provider unless you explicitly request an AI review.");
+  } finally {
+    if(rl) rl.close();
+  }
+}
+
 async function validateProject(options) {
   const root=projectPath(options);
   const manifest=await readManifest(root);
@@ -520,9 +568,12 @@ function usage() {
     "Unslop one-stop website workflow","",
     "  init [url] --name Business --out unslop-project",
     "      Create a project workspace; crawl the first-party site when a URL is supplied.",
+    "  configure-ai --project unslop-project [--ai-provider deterministic|ollama|openai-compatible] [--ai-model MODEL] [--ai-base-url URL] [--ai-key-env ENV_NAME]",
+    "      Choose an optional AI provider. Credentials are read from the environment and never saved.",
     "  validate --project unslop-project",
     "      Check research structure, evidence links and missing business information.",
-    "  analyze --project unslop-project [--crawl-competitors]",
+    "  analyze --project unslop-project [--crawl-competitors] [--ai-enrich]",
+    "      --ai-enrich explicitly sends the business research subset to your configured provider.",
     "      Compile site inventory and sourced business research into strategy reports.",
     "  approve --project unslop-project --positioning --positioning-choice \"Outcome-led\" --sitemap",
     "      Record explicit approval of the reviewed strategy files.",
@@ -547,6 +598,7 @@ async function main() {
   if(!command||command==="help"||command==="--help") { console.log(usage()); return; }
   const options=parseOptions(argv);
   if(command==="init") return initProject(options);
+  if(command==="configure-ai") return configureAiProvider(options);
   if(command==="validate") return validateProject(options);
   if(command==="analyze") return analyzeProject(options);
   if(command==="approve") return approveProject(options);
