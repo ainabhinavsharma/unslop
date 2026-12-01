@@ -26,11 +26,35 @@ Inspect the generated inventory and crawl warnings. It is a source snapshot, not
 
 ### Stage 2 — Complete the business research file
 
-Fill in `unslop-project/business-research.json`. Record the real offer, audience, problem, outcome, mechanism, differentiators, conversion goal, market, voice and proof. Add competitor names, public URLs and relevant observations. Every meaningful research observation should reference an evidence ID; each evidence record should contain its source title/URL and access date.
+The recommended route is the existing Content Intelligence Dashboard. Start it from the Unslop repository root:
+
+```powershell
+.\scripts\windows\Start-Dashboard.ps1 -Project ..\unslop-project
+```
+
+Or run the existing Node entry point on any platform:
+
+```bash
+node skills/unslop/scripts/content-dashboard.mjs --project ../unslop-project
+```
+
+Open **Business & competitors**. Record the real offer, audience, problem, outcome, mechanism, differentiators, conversion goal, market, voice and proof. Add source records with unique IDs, titles/URLs and access dates, then link important business facts to the IDs that support them. Add competitors and directly observed public-page messaging. Select **Save business research**.
+
+The dashboard edits the existing `business-research.json`; it does not create a separate database. Direct JSON editing remains supported for bulk changes and automation. Older research files without `business.evidenceRefs` remain valid.
 
 Research standards and field definitions are in [business and competitor intelligence](../references/business-competitor-intelligence.md). Never leave fictional example claims in a real project. Do not invent facts to make the brief look complete.
 
-### Stage 3 — Compile business and competitor intelligence
+### Stage 3 — Validate and compile business and competitor intelligence
+
+First check the research structure, evidence references and missing inputs:
+
+```bash
+node <skill folder>/scripts/website-project.mjs validate --project unslop-project
+```
+
+Fix structural errors before analysis. Warnings identify missing evidence or context that a human should review; they are not a substitute for checking the sources.
+
+Then compile the intelligence:
 
 ```bash
 node <skill folder>/scripts/website-project.mjs analyze --project unslop-project
