@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, appendFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,7 +31,11 @@ test("one-stop workflow initializes, analyzes, requires approval and prepares pa
     const analyze=run(["analyze","--project",root]);
     assert.equal(analyze.status,0,analyze.stderr);
     assert.ok(readFileSync(join(root,"strategy","business-brief.md"),"utf8").includes("Example SaaS"));
-    assert.ok(readFileSync(join(root,"strategy","recommended-sitemap.md"),"utf8").includes("Recommended sitemap"));
+    const sitemapPath=join(root,"strategy","recommended-sitemap.md");
+    let sitemap=readFileSync(sitemapPath,"utf8");
+    sitemap=sitemap.replace("|---|---|---|---|","|---|---|---|---|\n| /features | Features | Explain verified product capabilities. | approved |");
+    writeFileSync(sitemapPath,sitemap);
+    assert.ok(readFileSync(sitemapPath,"utf8").includes("/features"));
     const earlyPrepare=run(["prepare","--project",root]);
     assert.equal(earlyPrepare.status,1);
     assert.match(earlyPrepare.stderr,/Both positioning and sitemap/);
@@ -41,6 +45,9 @@ test("one-stop workflow initializes, analyzes, requires approval and prepares pa
     assert.equal(prepare.status,0,prepare.stderr);
     assert.ok(readFileSync(join(root,"implementation","implementation-prompt.md"),"utf8").includes("Evidence safeguards"));
     assert.ok(readFileSync(join(root,"implementation","page-briefs","homepage.md"),"utf8").includes("Page brief"));
+    assert.ok(existsSync(join(root,"implementation","page-briefs","features.md")),"user-added sitemap page should become a page brief");
+    assert.ok(JSON.parse(readFileSync(join(root,"strategy","approved-sitemap.json"),"utf8")).some((page)=>page.slug==="/features"));
+    assert.ok(readFileSync(join(root,"implementation","implementation-prompt.md"),"utf8").includes("Outcome-led"));
     assert.match(run(["status","--project",root]).stdout,/Implementation: briefs-prepared/);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
