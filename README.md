@@ -66,7 +66,7 @@ node skills/unslop/scripts/website-project.mjs approve --project unslop-project 
 node skills/unslop/scripts/website-project.mjs prepare --project unslop-project
 ```
 
-The project workspace keeps the inventory, research, strategy, approvals and implementation briefs together. The script does not replace research or write final site copy; it prepares a traceable handoff for the coding agent to complete after the user approves the strategy. It also supports `refresh` and `status`. Read the [one-stop workflow](skills/unslop/workflows/one-stop-website-project.md).
+The project workspace keeps the inventory, research, strategy, approvals and implementation briefs together. The approved sitemap is saved separately and is the exact source used to generate page briefs. The script does not replace research or write final site copy; it prepares a traceable handoff for the coding agent to complete after the user approves the strategy. It also supports `refresh` and `status`. Read the [one-stop workflow](skills/unslop/workflows/one-stop-website-project.md).
 
 ## Existing visual-design workflow
 
