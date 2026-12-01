@@ -194,3 +194,59 @@ test("dashboard demo recorder script passes Node syntax checking", () => {
   const result = spawnSync(process.execPath, ["--check", recorder], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });
+
+
+test("dashboard saves guided research, returns validation and invalidates prior approvals", async () => {
+  const f = await fixture();
+  try {
+    const manifestPath = join(f.project, "project.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.state.approvals = {
+      positioning: { approvedAt: "2026-01-01T00:00:00.000Z" },
+      sitemap: { approvedAt: "2026-01-01T00:00:00.000Z" }
+    };
+    manifest.state.intelligence = "ready-for-review";
+    manifest.state.implementation = "content-system-prepared";
+    await writeFile(manifestPath, JSON.stringify(manifest));
+
+    const research = {
+      business: {
+        name: "Example Services",
+        website: "https://example.test",
+        offer: "A supported service for operations teams",
+        audiences: ["Operations managers"],
+        problems: ["Requests are difficult to track"],
+        evidenceRefs: { offer: ["source-001"] }
+      },
+      evidence: [{
+        id: "source-001", kind: "first-party", status: "user-provided",
+        claim: "The service supports request tracking",
+        sourceTitle: "Approved service overview",
+        sourceUrl: "https://example.test/services",
+        accessedAt: "2026-12-02"
+      }],
+      competitors: []
+    };
+    const saved = await post(f.base, "/api/save-research", { research });
+    assert.equal(saved.response.status, 200, saved.data.error);
+    assert.equal(saved.data.state.research.business.offer, research.business.offer);
+    assert.equal(saved.data.state.researchQuality.valid, true);
+    assert.equal(saved.data.state.researchQuality.counts.businessEvidenceLinks, 1);
+
+    const updated = JSON.parse(await readFile(manifestPath, "utf8"));
+    assert.equal(updated.state.intelligence, "stale");
+    assert.equal(updated.state.implementation, "not-prepared");
+    assert.equal(updated.state.approvals.positioning, null);
+    assert.equal(updated.state.approvals.sitemap, null);
+    assert.deepEqual(JSON.parse(await readFile(join(f.project, "business-research.json"), "utf8")), research);
+
+    const invalid = structuredClone(research);
+    invalid.business.audiences = "not-an-array";
+    const rejected = await post(f.base, "/api/save-research", { research: invalid });
+    assert.equal(rejected.response.status, 400);
+    assert.match(rejected.data.error, /business\.audiences/);
+    assert.deepEqual(JSON.parse(await readFile(join(f.project, "business-research.json"), "utf8")), research);
+  } finally {
+    await f.cleanup();
+  }
+});
