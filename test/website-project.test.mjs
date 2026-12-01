@@ -39,6 +39,9 @@ test("one-stop workflow initializes, analyzes, requires approval and prepares pa
     const earlyPrepare=run(["prepare","--project",root]);
     assert.equal(earlyPrepare.status,1);
     assert.match(earlyPrepare.stderr,/Both positioning and sitemap/);
+    const missingChoice=run(["approve","--project",root,"--positioning","--sitemap"]);
+    assert.equal(missingChoice.status,1);
+    assert.match(missingChoice.stderr,/Choose one positioning direction/);
     const approve=run(["approve","--project",root,"--positioning","--positioning-choice","Outcome-led","--sitemap"]);
     assert.equal(approve.status,0,approve.stderr);
     const prepare=run(["prepare","--project",root]);
