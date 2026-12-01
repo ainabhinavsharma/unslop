@@ -1,96 +1,140 @@
-# unslop
+# Unslop
 
-Created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), who started the [Unslopping series](https://x.com/heydamir/status/2115063463063998736) on X.
+**Create websites with a clear message, a distinctive design and a useful user experience.**
 
-![A vibecoded dashboard unslopping itself, frame by frame](skills/unslop/references/refs/story-dashboard-frames.webp)
+Unslop is a coding-agent skill for auditing, improving and creating websites. This fork preserves the original Unslop visual-design workflow and adds a marketing-website content workflow: understand the business, clarify positioning, plan pages, write specific and supportable copy, and bring that content into a coherent website experience.
 
-unslop is a skill for Claude Code, Codex and Google Antigravity that turns vibecoded, AI-looking UI into a designed interface with its own character. It finds the slop first, the purple gradients, glows, emoji labels, shouty copy and uneven spacing, then sets a direction from your product and fixes the screen pass by pass like a designer doing a redline review. It works in whatever your screen is built with, like Next.js, React, Vue, Svelte, Tailwind or plain HTML and CSS, on dashboards, apps and landing pages, and even on a live site when all you have is a link.
+This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). The original project, license and attribution are retained. This fork adds marketing website strategy and content creation while preserving the upstream visual-design principles and tools.
+
+## What Unslop does
+
+Unslop works with an existing codebase or, where the agent can access it, a live website. It is designed for developers using coding agents and for founders, marketers and agencies who can describe the outcome they need.
+
+### Four ways to use it
+
+- **Audit** — inspect a page or website and report design, content, UX, SEO and accessibility issues without editing files.
+- **Polish** — improve an existing interface while preserving the product, its approved content and its existing brand identity.
+- **Create content** — develop a marketing brief, messaging, sitemap and page copy from the information available about a business.
+- **Create or improve a website** — combine content strategy, page architecture, visual direction, implementation and quality checks across the agreed scope.
+
+Use natural language. Examples:
+
+```text
+/unslop audit this website. Do not change any files.
+/unslop improve the homepage hero, but keep the approved copy unchanged.
+/unslop create the marketing content for this SaaS homepage from the product docs.
+/unslop plan a five-page marketing website for this business, then show me the sitemap and messaging before implementation.
+/unslop review the whole site for content gaps, confusing navigation and weak conversion paths.
+```
+
+The agent should identify which mode fits the request. A UI-only request stays UI-focused; a marketing request uses the content workflow. For larger projects, Unslop proposes a plan and waits for approval before broad changes unless the user explicitly asks it to proceed autonomously.
+
+## Marketing website workflow
+
+The new marketing workflow is evidence-led. It does not start by inventing a clever headline. It starts by understanding what the business actually offers and what a visitor needs to know.
+
+1. **Business understanding** — inspect the repository, existing site, product documentation and user-provided material. Record facts, assumptions and unanswered questions separately.
+2. **Audience and positioning** — identify the intended audience, problem, alternatives, differentiators, value proposition and reasons to believe. Research competitors or search demand only when tools and permission allow it.
+3. **Information architecture** — propose the sitemap, page purpose, audience intent, primary action and internal links for each page.
+4. **Messaging** — define the core promise, supporting pillars, proof points, objections, terminology and brand voice.
+5. **Page content** — create page-specific headlines, sections, feature explanations, CTAs, FAQs, metadata and supporting content.
+6. **Design and implementation** — select a product-specific visual direction and design sections around the message, evidence and visitor action.
+7. **Quality assurance** — review clarity, factual support, consistency, search intent, conversion paths, accessibility, mobile behaviour and implementation quality.
+
+The initial focus is **marketing websites**: SaaS and B2B homepages, product and service pages, pricing, about, case studies, integrations, lead-generation pages and campaign landing pages. The documentation is structured so additional content types can be added later without changing the core visual workflow.
+
+See [the marketing workflow](skills/unslop/workflows/marketing-website.md), [content audit workflow](skills/unslop/workflows/content-audit.md), [content guidelines](skills/unslop/references/marketing-content.md), [SEO guidance](skills/unslop/references/marketing-seo.md) and [conversion guidance](skills/unslop/references/marketing-conversion.md).
+
+## Existing visual-design workflow
+
+The original Unslop design approach remains part of this fork:
+
+- **Audit** the visible interface and identify concrete design problems.
+- **Direction** derives a character, visual world, signature and a small number of moments from the actual product.
+- **Nine ordered passes** cover spacing, color, icons, copy, typography, layout, details, visuals and motion.
+- **Real visuals** should explain or represent the product, not act as generic decoration. Image generation is optional and paid generation requires user approval.
+- **Story video** can show a short before-and-after transformation when requested. It requires Playwright, Chromium and ffmpeg.
+
+The visual rules are references, not a mandate to make every brand look the same. Preserve intentional brand characteristics; remove accidental visual noise. A polished screen should still look like it belongs to its product.
 
 ## Install
 
-For Claude Code, install it as a plugin. Run this in a terminal to get it in every project:
+### Claude Code
+
+Add this fork as a marketplace and install the plugin:
 
 ```bash
-claude plugin install unslop --marketplace heydamir/unslop
+claude plugin marketplace add ainabhinavsharma/unslop
+claude plugin install unslop@unslop-community
 ```
 
-On an older Claude Code without `--marketplace`, the same in two steps:
+Start a new Claude Code session or run `/reload-plugins` in an existing session. To install for one project, use the appropriate `--scope local` or `--scope project` option supported by your Claude Code version.
 
-```bash
-claude plugin marketplace add heydamir/unslop
-claude plugin install unslop@heydamir
+### Codex
+
+Install the skill from this repository:
+
+```text
+$skill-installer install https://github.com/ainabhinavsharma/unslop/tree/main/skills/unslop
 ```
 
-To get it in a single project only, run the install from that project's root folder, the one you start Claude Code in, and add `--scope local`. To turn it on for everyone who works in the project, add `--scope project` instead and commit `.claude/settings.json`. Each teammate then runs this once in their own copy of the project:
+Or copy `skills/unslop` into `~/.agents/skills/unslop/` for a user-level installation, or `.agents/skills/unslop/` in a project.
 
-```bash
-claude plugin marketplace add heydamir/unslop
-claude plugin install unslop@heydamir --scope project
-```
+### Google Antigravity
 
-Then start a new Claude Code session, or run `/reload-plugins` in one that is already open.
+Copy `skills/unslop` into `~/.gemini/config/skills/unslop/`, or into the project's supported skills directory.
 
-To update, run `claude plugin update unslop@heydamir`, or turn on auto-update for the heydamir marketplace under Marketplaces in `/plugin`.
+### Live-site snapshots and story videos
 
-If you copied unslop into `~/.claude/skills/` or a project's `.claude/skills/` before, delete that copy, or `/unslop` keeps running it instead of the plugin.
-
-For Codex, ask it to install the skill straight from this repo.
-
-```
-$skill-installer install https://github.com/heydamir/unslop/tree/main/skills/unslop
-```
-
-Or copy it by hand into `~/.agents/skills/`, or into `.agents/skills/` inside a single project.
-
-```bash
-git clone https://github.com/heydamir/unslop
-mkdir -p ~/.agents/skills && cp -r unslop/skills/unslop ~/.agents/skills/
-```
-
-For Google Antigravity, copy the skill into your skills folder.
-
-```bash
-git clone https://github.com/heydamir/unslop
-mkdir -p ~/.gemini/config/skills && cp -r unslop/skills/unslop ~/.gemini/config/skills/
-```
-
-For a single project, copy it into `.agents/skills/` inside that project instead.
-
-To snapshot a live site or create a story video, install Playwright and its Chromium browser from the project directory where you run the skill:
+For the existing snapshot/story utilities, install Playwright and Chromium from the project where the skill runs:
 
 ```bash
 npm install -D playwright
 npx playwright install chromium
 ```
 
-Story videos also require ffmpeg installed and available on your PATH.
+Story videos also require `ffmpeg` on your PATH. A live-site workflow depends on the coding agent's browser/network access and the site's access rules; a URL alone does not grant access to protected content.
 
-## Use
+## Project structure
 
-In Claude Code, type `/unslop` with what you want, or `/unslop:unslop` if another skill already has that name. In Codex, type `$unslop` the same way. Or just ask in your own words and the agent picks the skill up by itself.
-
+```text
+.claude-plugin/          Claude Code plugin and marketplace metadata
+skills/unslop/
+  SKILL.md               Main skill and mode selection
+  workflows/             Focused task workflows
+  references/             Design, content, SEO and conversion guidance
+  scripts/                Snapshot and story utilities
+examples/                 UI and marketing-content examples
+test/                     Automated checks
 ```
-/unslop this dashboard
-/unslop the hero of https://example.com
-/unslop my landing page and make the story video so I can post it
+
+## Principles and safeguards
+
+- **Keep facts grounded.** Never invent product capabilities, customer names, testimonials, review scores, certifications, statistics, guarantees or performance claims.
+- **Separate facts from hypotheses.** Label assumptions, inferred audience needs and research findings. Ask for missing high-impact facts rather than silently filling them in.
+- **Use evidence.** Link claims to source material where possible. Flag unsupported claims for review; do not turn placeholders into apparent proof.
+- **Write for people first.** Use specific language, explain outcomes and trade-offs, and avoid keyword stuffing or generic AI hype.
+- **Keep brand voice coherent.** Reuse an approved brief and terminology across pages. Do not flatten every brand into one tone or visual template.
+- **Preserve user control.** Audit-only means no edits. Present sitemap, positioning and broad design direction for approval before large implementations unless instructed otherwise.
+- **Respect privacy and access.** Do not bypass authentication, robots rules, rate limits or other site restrictions while crawling or researching.
+- **Preserve attribution.** This fork adapts work licensed under CC BY 4.0. Retain attribution to Damir Sokolovsky and link to the upstream project when redistributing the adapted material.
+
+## Examples
+
+- [Marketing brief example](examples/marketing/saas-brief.md)
+- [Homepage content example](examples/marketing/homepage-content.md)
+- [Existing UI examples](examples/)
+
+The marketing examples are fictional and are provided to demonstrate structure, not to make claims about a real product.
+
+## Contributing
+
+Keep workflows focused and composable. Prefer adding a reference or a dedicated workflow over making `SKILL.md` an unstructured catalogue of rules. Add tests when introducing required files or cross-document links. Test changes with the repository's existing Node test files and the new marketing documentation test:
+
+```bash
+node --test test/*.test.mjs
 ```
 
-It audits the screen and proposes a direction before it edits anything, so you can steer it early. If the screen is already good, it tells you so and suggests a few small refinements instead of redesigning it.
+## Attribution and license
 
-## What it does
-
-- **Audit.** Lists every sign of slop with where it lives.
-- **Direction.** Character, world, the one or two moments that carry the color, and a signature detail, all taken from your product.
-- **Passes.** Spacing, color, icons, copy, type, layout, details, visuals and motion, in that order.
-- **Visuals.** Shows your product instead of a glossy blob. When a hero needs a scene or an object, it can generate one through an image service like fal, Replicate, OpenAI images or Higgsfield. If none is connected, it offers to connect one as an MCP server, and it shows the prompt and asks before every paid generation. Dashboards and apps rarely need one.
-- **Story video.** A square video under 10 seconds of your screen unslopping itself, ready to post. It needs Playwright and ffmpeg.
-
-Try it on the two vibecoded screens in [examples](examples).
-
-## Hire the unslopper
-
-Would rather have a designer do it? Damir unslops one key screen in 3 days, built in your stack, at [heydamir.design/unslop](https://heydamir.design/unslop).
-
-## License
-
-[CC BY 4.0](LICENSE). Use it, change it and share it, including commercially, as long as you credit Damir Sokolovsky ([@heydamir](https://x.com/heydamir)) and link back to this repository.
+This repository is an adaptation of [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). The original license and attribution requirements are retained. The adapted material is distributed under [CC BY 4.0](LICENSE). When sharing this fork or an adaptation, credit the original creator, link to the upstream project and indicate that changes were made.
