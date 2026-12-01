@@ -29,10 +29,10 @@ The current repository already contains:
 ### Gaps confirmed in the baseline
 
 - First-time project setup creates a starter `README.md` that is much shorter than the repository guide and does not explain each stage in enough detail.
-- Users need to edit `business-research.json` manually; a guided, validated research-entry experience remains a future improvement.
+- The original workflow had required manual research-file editing. Phase 2 now adds a guided Business & competitors editor in the existing dashboard, while retaining `business-research.json` as the canonical format.
 - Windows users currently need to remember the long Node command to start the dashboard.
 - There is no root or skill-level `package.json` at the paths checked. Setup must not introduce a package-manager requirement.
-- The current intelligence workflow is deterministic/rule-based. A configurable AI provider is not yet implemented; the agreed provider-choice preference is a Phase 2 design requirement, not a Phase 1 claim.
+- The current intelligence engine remains deterministic/rule-based. A configurable AI provider is the next planned phase; no provider is selected or required by default.
 
 ## Phase 1 changes
 
@@ -66,16 +66,13 @@ The dashboard remains bound to localhost. Keep the PowerShell window open while 
 
 The scripts are wrappers around the existing Node entry points. They do not replace the CLI, change the project schema, add dependencies, or weaken approval and publishing gates.
 
-## Phase 2 resume plan
+## Development status and remaining phases
 
-Resume in this order, auditing current code before each change:
-
-1. **Guided business research input:** make the existing `init` and research workflow easier for non-technical users; validate required fields and explain missing information. Keep `business-research.json` as the canonical, backward-compatible format.
-2. **Intelligence quality:** improve evidence provenance, confidence labels, competitor comparisons and prioritisation within the existing intelligence outputs. Distinguish verified facts, user-provided information, hypotheses and unknowns.
-3. **Provider choice:** offer an explicit setup choice between deterministic-only mode, local AI (for example Ollama), and a user-configured API provider if supported. Explain privacy, prerequisites and cost before use. Deterministic analysis must remain available as a fallback.
-4. **Dashboard usability:** improve the existing dashboard's guidance, explanations, validation and error messages. Do not create a second dashboard or remove existing tabs.
-5. **Regression and compatibility tests:** cover legacy project fixtures, CLI commands, approval invalidation, dashboard review hashes and publishing guards.
-6. **Documentation and demos:** update the main and generated project guides; add truthful walkthroughs that match the shipped interface.
+- **Phase 1 — Windows-first setup:** merged into `main`. The Node test workflow passed. Native Windows PowerShell validation remains an external acceptance check.
+- **Phase 2 — Guided research and provenance:** implemented in `main`. The dashboard now edits business facts, evidence records and competitor observations; source IDs can be linked to facts; the validator checks research structure; analysis reports evidence provenance; research changes invalidate prior approvals.
+- **Phase 3 — Optional AI provider setup:** next. Add an explicit user-controlled choice for deterministic-only, local AI and a supported API-compatible provider. No key or business data is to be stored or sent without consent.
+- **Phase 4 — End-to-end workflow usability:** improve hand-offs, guidance and errors inside existing tools; do not create parallel product modules.
+- **Phase 5 — Compatibility and release readiness:** regression tests, generated project instructions, dashboard walkthrough video and release checks.
 
 ## Phase 2 constraints and acceptance criteria
 
