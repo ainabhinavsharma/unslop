@@ -74,6 +74,6 @@ test("positioning cannot be approved without minimum business context",()=>{
     assert.equal(run(["analyze","--project",root]).status,0);
     const approve=run(["approve","--project",root,"--positioning"]);
     assert.equal(approve.status,1);
-    assert.match(approve.stderr,/minimum business context is missing/);
+    assert.match(approve.stderr,/business brief is incomplete/);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
