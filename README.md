@@ -15,6 +15,7 @@ This repository's development is tracked phase by phase on the main branch:
 - [Phase 2 — Guided business research and evidence provenance](docs/PHASE-2-RESEARCH-INTAKE.md)
 - [Phase 3 — Optional AI providers and consent](docs/PHASE-3-OPTIONAL-AI.md)
 - [Phase 4 — End-to-end workflow usability](docs/PHASE-4-WORKFLOW-USABILITY.md)
+- [Phase 5 — Release readiness and validation](docs/PHASE-5-RELEASE-READINESS.md)
 
 
 ---
