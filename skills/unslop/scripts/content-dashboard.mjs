@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
 import { resolve, relative, dirname, sep, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
+import { validateBusinessResearch } from "./business-intel.mjs";
 
 const META_FILE = "content-dashboard.json";
 const MAP_FILE = ".unslop-content-map.json";
@@ -246,6 +247,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
     pages.push(page);
   }
   const research = await readJson(resolve(root, manifest.files?.research || "business-research.json"), {});
+  const researchQuality = validateBusinessResearch(research);
   const evidence = research.evidence ?? [];
   const claimLedger = await readText(resolve(root, "content-production/claim-ledger.md"));
   const claims = parseClaimLedger(claimLedger, evidence);
@@ -264,7 +266,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
   };
   return {
     project: { name: manifest.name || root.split(sep).pop(), website: manifest.website || "", root, stage: manifest.state?.implementation || "not prepared" },
-    stats, pages, claims, evidence, evidenceIssues, competitors,
+    stats, pages, claims, evidence, evidenceIssues, competitors, research, researchQuality,
     siteConfigured: Boolean(siteDir && (await readJson(resolve(siteDir, MAP_FILE), null))?.schemaVersion === 1), siteMapPath: siteDir ? resolve(siteDir, MAP_FILE) : null,
     updatedAt: metadata.updatedAt || null
   };
@@ -375,6 +377,24 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         return;
       }
       const body = await readBody(req);
+      if (pathname === "/api/save-research") {
+        if (!body.research || typeof body.research !== "object" || Array.isArray(body.research)) throw new Error("Research must be a JSON object.");
+        if (JSON.stringify(body.research).length > 200_000) throw new Error("Research file must be under 200 KB.");
+        const report = validateBusinessResearch(body.research);
+        if (!report.valid) throw new Error("Research needs correction: " + report.errors.join("; "));
+        const manifest = await readJson(resolve(root, "project.json"));
+        const researchPath = safePath(root, manifest.files?.research || "business-research.json");
+        await writeJson(researchPath, body.research);
+        manifest.updatedAt = new Date().toISOString();
+        manifest.state ??= {};
+        manifest.state.research = body.research.business?.name || body.research.business?.offer ? "provided" : "needs-input";
+        manifest.state.intelligence = "stale";
+        manifest.state.approvals = { positioning: null, sitemap: null };
+        manifest.state.implementation = "not-prepared";
+        await writeJson(resolve(root, "project.json"), manifest);
+        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite), validation: report });
+        return;
+      }
       if (pathname === "/api/save-draft") {
         const { state, page } = await pageFromState(root, targetSite, body.slug);
         if (typeof body.content !== "string" || body.content.length > 200_000) throw new Error("Draft content must be text under 200 KB.");
