@@ -138,7 +138,8 @@ try {
       name: "Northstar Studio", website: "https://northstar.example",
       offer: "Project onboarding and workflow design",
       audiences: ["Operations teams", "Project leads"],
-      conversionGoal: "Start a conversation"
+      conversionGoal: "Start a conversation",
+      evidenceRefs: { offer: ["evidence-001"] }
     },
     evidence: [{
       id: "evidence-001", kind: "first-party", status: "verified",
@@ -147,6 +148,13 @@ try {
       sourceUrl: "https://northstar.example/brief",
       accessedAt: "2026-12-02",
       notes: "Fictional sample evidence used only for this recorded demonstration."
+    }, {
+      id: "evidence-002", kind: "competitor", status: "user-provided",
+      claim: "The visible competitor homepage emphasises shared delivery and project visibility.",
+      sourceTitle: "Fictional competitor homepage sample",
+      sourceUrl: "https://fieldnote.example/",
+      accessedAt: "2026-12-02",
+      notes: "Fictional sample observation used only for this recorded demonstration."
     }],
     competitors: [{
       name: "Fieldnote Works", website: "https://fieldnote.example",
@@ -244,7 +252,13 @@ try {
   await page.locator(".side [data-view='claims']").click();
   await pause(page, 1200);
   await page.locator(".side [data-view='competitors']").click();
-  await pause(page, 1200);
+  await page.locator("[data-research-tab='research']").waitFor({ state: "visible" });
+  await pause(page, 1400);
+  await page.locator("[data-research-tab='landscape']").click();
+  await pause(page, 1400);
+  await page.locator("[data-research-tab='research']").click();
+  await page.locator("#ai-provider").scrollIntoViewIfNeeded();
+  await pause(page, 1600);
   await page.locator(".side [data-view='overview']").click();
   await pause(page, 1000);
 
