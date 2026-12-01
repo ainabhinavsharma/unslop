@@ -66,6 +66,19 @@ Optionally crawl the public competitor pages listed in the research file:
 node <skill folder>/scripts/website-project.mjs analyze --project unslop-project --crawl-competitors --max-pages 12 --delay 1200
 ```
 
+### Optional AI review
+
+Deterministic analysis is the default. To configure a reviewer, run:
+
+    node <skill folder>/scripts/website-project.mjs configure-ai --project unslop-project
+
+Choose deterministic-only, Ollama or an OpenAI-compatible API. For a model-backed provider, configure the model name; remote endpoints must use HTTPS. API credentials are read from an environment variable (default OPENAI_API_KEY) and never saved to the project manifest.
+
+Only use an AI review when the business owner has approved the data destination. After that choice, request it explicitly:
+
+    node <skill folder>/scripts/website-project.mjs analyze --project unslop-project --ai-enrich
+
+This sends a bounded subset of business facts, evidence source metadata and competitor observations. Private business and evidence notes are excluded. The generated review is interpretation, not new evidence; it cannot upgrade source statuses and requires human checking. Deterministic reports are always created, including when the optional AI review fails.
 This generates the strategy package under `strategy/`:
 
 - Business brief and fact/evidence ledger.
