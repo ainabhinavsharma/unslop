@@ -15,11 +15,12 @@ permissions:
 
 concurrency:
   group: content-dashboard-demo
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   record:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -35,8 +36,11 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version
 
       - name: Record the working dashboard
         run: node scripts/record-content-dashboard-demo.mjs
