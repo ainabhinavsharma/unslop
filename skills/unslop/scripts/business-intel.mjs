@@ -101,7 +101,20 @@ export function validateBusinessResearch(research = {}) {
         if (!["http:", "https:"].includes(url.protocol)) addError("Competitor " + (competitor.name || i + 1) + " URL must use http or https.");
       } catch { addError("Competitor " + (competitor.name || i + 1) + " has an invalid website URL."); }
     } else addWarning("Competitor " + (competitor.name || i + 1) + " has no website. Add a public URL or remove the entry.");
-    for (const id of [...asArray(competitor.evidenceIds), ...((competitor.observations ?? []).flatMap((item) => asArray(item?.evidenceIds)))]) {
+    if (competitor.evidenceIds !== undefined && (!Array.isArray(competitor.evidenceIds) || competitor.evidenceIds.some((id) => typeof id !== "string"))) {
+      addError("Competitor " + (competitor.name || i + 1) + " evidenceIds must be an array of IDs.");
+    }
+    if (competitor.observations !== undefined && !Array.isArray(competitor.observations)) {
+      addError("Competitor " + (competitor.name || i + 1) + " observations must be an array.");
+    }
+    const observations = Array.isArray(competitor.observations) ? competitor.observations : [];
+    for (const [j, observation] of observations.entries()) {
+      if (!isObject(observation)) { addError("Competitor " + (competitor.name || i + 1) + " observation " + (j + 1) + " must be an object."); continue; }
+      if (observation.evidenceIds !== undefined && (!Array.isArray(observation.evidenceIds) || observation.evidenceIds.some((id) => typeof id !== "string"))) {
+        addError("Competitor " + (competitor.name || i + 1) + " observation " + (j + 1) + " evidenceIds must be an array of IDs.");
+      }
+    }
+    for (const id of [...asArray(competitor.evidenceIds), ...observations.flatMap((item) => asArray(item?.evidenceIds))]) {
       if (!ids.has(id)) addWarning("Competitor " + (competitor.name || i + 1) + " references missing evidence ID: " + id + ".");
     }
   }
@@ -434,6 +447,12 @@ export function renderBusinessBrief(intel) {
     ...intel.researchQuality.warnings.map((item) => "- **Review note:** " + item),
     "", "## Business fact provenance", "",
     markdownTable(["Fact area","Supplied information","Status","Evidence IDs"], intel.factLedger.filter((row) => !row.label.includes("first party") && !row.label.includes("competitor observation")).map((row) => [row.label, row.value, row.status, row.evidence.join(", ") || "No linked source"])),
+    "", "## Research readiness", "",
+    "- **Minimum context:** " + (intel.researchQuality.missingInputs.length ? "Needs more information" : "Available for review"),
+    ...intel.researchQuality.missingInputs.map((item) => "- **Missing:** " + item),
+    ...intel.researchQuality.warnings.map((item) => "- **Review note:** " + item),
+    "", "## Business fact provenance", "",
+    markdownTable(["Fact area","Supplied information","Status","Evidence IDs"], intel.factLedger.filter((row) => !["first party","competitor observation"].includes(row.label)).map((row) => [row.label, row.value, row.status, row.evidence.join(", ") || "No linked source"])),
     "", "## Evidence ledger", "",
     markdownTable(["ID","Status","Claim","Source"], intel.evidence.map((item) => [item.id, item.status, item.claim || "(no claim summary)", item.sourceTitle || item.sourceUrl || "No source supplied"])),
     "", "## Site inventory", "", "- Pages crawled: " + intel.site.pagesCrawled,
