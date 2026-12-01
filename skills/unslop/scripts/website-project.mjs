@@ -161,12 +161,12 @@ async function approveProject(options) {
   if(positioning && intel.positioning.status==="insufficient-business-context") throw new Error("The business brief is incomplete. Add the offer, primary audience and a customer problem or desired outcome before approving positioning.");
   let selectedPositioning=null;
   if(positioning) {
-    const options=intel.positioning.options??[];
-    const requested=options.values?.positioningChoice;
-    if(requested) selectedPositioning=options.find((item)=>item.angle.toLowerCase()===requested.toLowerCase())??null;
-    else if(options.length===1) selectedPositioning=options[0];
-    else throw new Error("Choose one positioning direction with --positioning-choice. Available options: "+options.map((item)=>item.angle).join(", "));
-    if(!selectedPositioning) throw new Error("Unknown positioning choice. Available options: "+options.map((item)=>item.angle).join(", "));
+    const positionOptions=intel.positioning.options??[];
+    const requested=options.values.positioningChoice;
+    if(requested) selectedPositioning=positionOptions.find((item)=>item.angle.toLowerCase()===requested.toLowerCase())??null;
+    else if(positionOptions.length===1) selectedPositioning=positionOptions[0];
+    else throw new Error("Choose one positioning direction with --positioning-choice. Available options: "+positionOptions.map((item)=>item.angle).join(", "));
+    if(!selectedPositioning) throw new Error("Unknown positioning choice. Available options: "+positionOptions.map((item)=>item.angle).join(", "));
   }
   if(options.values.positioningChoice && !positioning) throw new Error("--positioning-choice requires --positioning.");
   const researchSha256=await digestFile(resolve(root,manifest.files.research));
