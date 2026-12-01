@@ -51,6 +51,13 @@ test("one-stop workflow initializes, analyzes, requires approval and prepares pa
     assert.ok(existsSync(join(root,"implementation","page-briefs","features.md")),"user-added sitemap page should become a page brief");
     assert.ok(JSON.parse(readFileSync(join(root,"strategy","approved-sitemap.json"),"utf8")).some((page)=>page.slug==="/features"));
     assert.ok(readFileSync(join(root,"implementation","implementation-prompt.md"),"utf8").includes("Outcome-led"));
+    assert.ok(existsSync(join(root,"content-production","production-plan.md")));
+    assert.ok(existsSync(join(root,"content-production","brand-voice.md")));
+    assert.ok(existsSync(join(root,"content-production","terminology-glossary.md")));
+    assert.ok(existsSync(join(root,"content-production","claim-ledger.md")));
+    assert.ok(existsSync(join(root,"content-production","seo-topic-map.md")));
+    assert.ok(existsSync(join(root,"content-production","content-review.md")));
+    assert.match(readFileSync(join(root,"implementation","page-briefs","homepage.md"),"utf8"),/publication-ready page copy/);
     assert.match(run(["status","--project",root]).stdout,/Implementation: briefs-prepared/);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
