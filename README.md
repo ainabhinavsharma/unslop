@@ -1,21 +1,80 @@
 # Unslop
 
-**A practical toolkit for planning, writing, reviewing and building better websites.**
+**An AI-assisted website strategy, content and design toolkit for founders, marketers, interns and developers.**
 
-Unslop is a coding-agent skill and a set of local tools. It helps a team understand a business, plan a website, compare competitor messaging, write useful page content, review evidence, improve the interface and publish approved copy into a real website codebase.
+Unslop helps a team move from an unclear website brief to a researched, planned, written, reviewed and implementation-ready website. It combines an AI coding-agent skill with local Node.js tools and a browser-based Content Intelligence Dashboard.
 
-This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). It preserves the original visual-design workflow, license and attribution. This fork adds business and competitor intelligence, a connected website-project workflow, content production and the Content Intelligence Dashboard.
+Use it to:
+- Audit an existing website's content, user experience, visual design, SEO basics and conversion journey.
+- Understand a business, its audience, offer, positioning and supporting evidence.
+- Research competitor messaging and identify opportunities without copying competitors.
+- Plan website pages, sitemap, content briefs and a consistent brand voice.
+- Draft and review complete page content, compare variations and approve sections.
+- Track claims and evidence, check basic content quality and prepare approved copy for a website codebase.
+- Improve an interface with a product-specific visual direction instead of generic AI-generated styling.
 
-**Project development:** This Unslop upgrade is developed under the [DBERT Internship Program](https://dbert.in/).
+> **What Unslop is — and is not**
+>
+> Unslop is a toolkit used inside a coding agent such as Claude Code, OpenAI Codex or Google Antigravity. It is not a hosted website builder, a public SaaS dashboard or an automatic deployment service. Your coding agent works with your website code; Unslop provides the workflow, research files, review controls and local dashboard.
 
-### Development phases and hand-off notes
+## See Unslop in action
 
-This repository's development is tracked phase by phase on the main branch:
-- [Phase 1 — Windows setup and implementation hand-off](docs/PHASE-1-IMPLEMENTATION-HANDOFF.md)
-- [Phase 2 — Guided business research and evidence provenance](docs/PHASE-2-RESEARCH-INTAKE.md)
-- [Phase 3 — Optional AI providers and consent](docs/PHASE-3-OPTIONAL-AI.md)
-- [Phase 4 — End-to-end workflow usability](docs/PHASE-4-WORKFLOW-USABILITY.md)
-- [Phase 5 — Release readiness and validation](docs/PHASE-5-RELEASE-READINESS.md)
+The repository includes real visual reference assets and a browser-recorded walkthrough of the shipped Content Intelligence Dashboard.
+
+| Dashboard visual example | Website hero visual example |
+|---|---|
+| ![Unslop dashboard visual example](skills/unslop/references/refs/unslop-dashboard-after.webp) | ![Unslop website hero visual example](skills/unslop/references/refs/unslop-hero-after.webp) |
+
+**[Watch the Content Intelligence Dashboard walkthrough (MP4)](docs/demos/content-dashboard-walkthrough.mp4)**
+
+The walkthrough uses a fictional sample project to demonstrate the actual dashboard interface. The two still images above are visual-design reference examples included in the repository; they are not customer case studies. A verified before-and-after pair from a real startup website is not currently included, so this README does not label unrelated images as a before-and-after result.
+
+## Who should use it?
+
+- **Startup founders:** clarify the offer, audience, differentiation and conversion goal before investing in a website redesign or new marketing pages.
+- **Startup and growth teams:** create evidence-led landing pages, service pages, product messaging and competitor comparisons.
+- **Marketing and content teams:** produce consistent page drafts, review claims and maintain content quality.
+- **Designers and developers:** audit and improve existing interfaces while preserving working features and the site's technical conventions.
+- **Interns and mentors:** follow a repeatable process, document research, link claims to evidence and submit work that can be reviewed.
+
+## How the complete workflow fits together
+
+1. **Audit** — understand the existing site, its content, structure and user journey.
+2. **Research** — record business facts, audiences, customer problems, outcomes, evidence and competitor observations.
+3. **Plan** — generate a business brief, positioning options, opportunity map and recommended sitemap.
+4. **Approve** — have the business owner or supervisor review the positioning and page plan.
+5. **Create** — prepare page briefs and content guidance, then use your coding agent to implement the approved work.
+6. **Review** — use the dashboard to edit drafts, compare variations, approve sections and inspect evidence and SEO checks.
+7. **Publish safely** — map approved content to existing website files, inspect the Git diff, run the site's tests/build and deploy through the site's normal process.
+
+Human review remains essential. Unslop does not invent proof, decide business strategy on behalf of a founder or silently publish unapproved claims.
+
+## What a startup can get out of it
+
+For startups supported through DBERT startup programmes, Unslop can provide a practical, repeatable website and go-to-market content workflow:
+
+- A clearer articulation of the startup's product, customer, problem and value proposition.
+- A documented view of competitor messaging and potential market-positioning gaps.
+- A prioritised website structure instead of disconnected pages written without a strategy.
+- More consistent landing-page and product content, with claims linked to source material.
+- A reviewable handoff between founders, interns, designers and developers.
+- A local content workspace that helps a small team manage drafts and approvals without introducing a separate hosted content platform.
+
+These are workflow benefits, not guaranteed business outcomes. Unslop does not promise traffic, search rankings, leads, funding, sales or product-market fit. Those outcomes depend on the startup, its market, execution and measurement.
+
+## Scope and limitations
+
+**Included:** website and content audits; visual-design guidance; business and competitor intelligence; site crawling of permitted public pages; positioning and sitemap planning; content briefs and drafts; evidence and claim review; local dashboard editing and approvals; controlled publishing to explicitly mapped Markdown/MDX content areas.
+
+**Not included:** a hosted CMS; user accounts or team permissions; a replacement for a human researcher, designer or legal reviewer; guaranteed market research accuracy; production AI access without your own approved provider and credentials; automatic deployment, analytics, ranking measurement or conversion tracking.
+
+The dashboard is a local, single-user tool without authentication. Keep it on localhost. Use only websites and information you are authorised to process. Review AI-provider data handling before sending business information to an external endpoint.
+
+## Developed under the DBERT Internship Program
+
+This upgraded and extended Unslop project is developed under the **[DBERT Internship Program](https://dbert.in/)**. It is intended to be useful as both a practical tool and a structured learning project: interns can practise business research, competitor analysis, website strategy, content development, evidence handling, design critique, implementation handoffs and quality assurance using one connected workflow.
+
+DBERT startup-programme teams may use the workflow to help participating startups organise website and marketing work. The startup remains responsible for its business decisions, factual claims, approvals and production deployment.
 
 
 ---
@@ -566,4 +625,8 @@ Keep workflows focused and composable. Add or update tests when scripts or docum
 
 ## Attribution and license
 
-This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). The original license and attribution requirements are retained. Adapted material is distributed under [CC BY 4.0](LICENSE). When sharing this fork or a further adaptation, credit the original creator, link to the upstream project and indicate that changes were made.
+This repository adapts [heydamir/unslop](https://github.com/heydamir/unslop). The original license and attribution requirements are retained. Adapted material is distributed under [CC BY 4.0](LICENSE). When sharing this adaptation, retain the upstream credit, link to the original project and indicate that changes were made.
+
+Original creator: **Damir Sokolovsky** — [@heydamir](https://x.com/heydamir) — [original Unslop project](https://github.com/heydamir/unslop).
+
+Adapted and extended version: **Abhinav Sharma** — [GitHub](https://github.com/ainabhinavsharma) — developed under the [DBERT Internship Program](https://dbert.in/).
