@@ -189,7 +189,7 @@ test("interactive setup rejects an invalid website URL before creating project f
     const input=["Invalid Example","javascript:alert(1)","","","","","","","","",""].join("\n")+"\n";
     const result=spawnSync(process.execPath,[script,"init","--interactive","--out",root],{encoding:"utf8",input,timeout:15000});
     assert.equal(result.status,1);
-    assert.match(result.stderr,/Website URL must be/);
+    assert.match(result.stderr,/Website URL must (be|start)/);
     assert.equal(existsSync(join(root,"project.json")),false);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
