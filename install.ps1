@@ -5,7 +5,7 @@ param(
     [ValidateSet("user", "project")]
     [string]$Scope = "user",
     [string]$ProjectDir,
-    [string]$Home
+    [string]$HomeDirectory
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,6 +20,6 @@ if ($version -notmatch '^v?(\d+)\.' -or [int]$Matches[1] -lt 22) {
 $installer = Join-Path $PSScriptRoot "install.mjs"
 $argsList = @($installer, "--agent", $Agent, "--scope", $Scope)
 if ($ProjectDir) { $argsList += @("--project-dir", $ProjectDir) }
-if ($Home) { $argsList += @("--home", $Home) }
+if ($HomeDirectory) { $argsList += @("--home", $HomeDirectory) }
 & node @argsList
 if ($LASTEXITCODE -ne 0) { throw "Unslop installer exited with code $LASTEXITCODE." }
