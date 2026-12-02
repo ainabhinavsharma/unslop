@@ -2,7 +2,7 @@
 
 ## One-click install for Codex and Google Antigravity
 
-Unslop now includes a shared installer for both agents. Install Node.js 22+ and Git, clone this repository, then run one command:
+Unslop now includes a shared installer for both agents. Install Node.js 22+ and Git, clone this repository, then run a single command:
 
 **Windows (PowerShell):**
 ```powershell
