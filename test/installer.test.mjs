@@ -17,7 +17,7 @@ test("installer copies the complete skill to both agent global locations", async
     const codexSkill = join(home, ".agents", "skills", "unslop");
     const antigravitySkill = join(home, ".gemini", "config", "skills", "unslop");
     for (const path of [codexSkill, antigravitySkill]) {
-      assert.match(await readFile(join(path, "SKILL.md"), "utf8"), /^---\nname: unslop/m);
+      assert.match(await readFile(join(path, "SKILL.md"), "utf8"), /^---\r?\nname: unslop/m);
       await readFile(join(path, "scripts", "website-project.mjs"), "utf8");
       await readFile(join(path, "workflows", "one-stop-website-project.md"), "utf8");
       await readFile(join(path, "references", "business-competitor-intelligence.md"), "utf8");

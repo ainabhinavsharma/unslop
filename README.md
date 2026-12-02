@@ -187,30 +187,16 @@ Keep this folder available. The commands in this guide assume that your terminal
 
 ### Install Unslop in your coding agent
 
-Choose the instructions for the tool you use.
+**Codex and Google Antigravity:** use the one-command installer at the top of this README or follow the [agent quick-start](docs/AGENT-QUICKSTART.md). The installer detects supported agent locations and installs the same skill payload. You can also select `--agent codex`, `--agent antigravity` or `--agent both`.
 
-**Claude Code**
+**Claude Code:** install the repository's plugin:
 
 ```bash
 claude plugin marketplace add ainabhinavsharma/unslop
 claude plugin install unslop@unslop-community
 ```
 
-Start a new Claude Code session or run /reload-plugins in an existing session.
-
-**OpenAI Codex**
-
-Use the skill installer:
-
-```text
-$skill-installer install https://github.com/ainabhinavsharma/unslop/tree/main/skills/unslop
-```
-
-Alternatively, copy the skills/unslop folder into ~/.agents/skills/unslop/ for your user, or .agents/skills/unslop/ inside a project.
-
-**Google Antigravity**
-
-Copy the skills/unslop folder into ~/.gemini/config/skills/unslop/, or into the project's supported skills directory.
+Start a new Claude Code session or run `/reload-plugins` in an existing session.
 
 **Check that it is available**
 
@@ -223,6 +209,16 @@ The agent should identify the audit, visual-design, marketing-content, one-stop 
 ## 2. Create your first website project
 
 Run the commands from the root of the Unslop repository. The generated project folder can live beside this repository; it does not have to be inside it.
+
+### Beginner option: guided project setup
+
+If you are unsure what information to enter, let the CLI ask you step by step:
+
+```bash
+node skills/unslop/scripts/website-project.mjs init --interactive --out ../example-project
+```
+
+The prompts cover the business name, website, category, offer, audiences, customer problems, outcomes, mechanism, differentiators, conversion goal and brand voice. Press Enter to skip anything you do not know. The wizard pre-fills the canonical `business-research.json`; add source records and evidence links in the dashboard before analysis. This does not replace the guided Business & competitors dashboard or the existing non-interactive CLI.
 
 ### Option A — improve an existing website
 

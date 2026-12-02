@@ -60,6 +60,16 @@ The project location is shared by both. The installer deliberately uses Antigrav
 
 The installed folder must contain `SKILL.md`, `scripts/`, `workflows/` and `references/`. If the skill is missing, run `node install.mjs --agent both` again.
 
+## Guided project setup for beginners
+
+From the Unslop repository root, run:
+
+```bash
+node skills/unslop/scripts/website-project.mjs init --interactive --out ../example-project
+```
+
+Answer the questions you know; press Enter to skip unknown details. Separate multiple audiences, problems, outcomes, differentiators or voice traits with semicolons. The wizard creates the normal project manifest and pre-fills the existing `business-research.json` structure. It does not invent sources or competitor facts: add evidence records and competitor observations in the dashboard before analysis. Existing non-interactive `init` commands remain supported.
+
 ## Common workflow available in either agent
 
 Once installed, open the website repository in the agent and use the skill. The agent reads the same `SKILL.md` and supporting files regardless of which product launched it.

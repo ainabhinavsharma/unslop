@@ -32,6 +32,18 @@ jobs:
       - name: Run tests
         run: node --test test/*.test.mjs
 
+  windows-cli-tests:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test guided project setup and installer on Windows
+        run: node --test test/website-project.test.mjs test/installer.test.mjs
+
   windows-powershell-smoke:
     runs-on: windows-latest
     timeout-minutes: 8
