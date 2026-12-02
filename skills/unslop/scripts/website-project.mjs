@@ -95,9 +95,21 @@ function validateWebsiteUrl(value) {
 
 async function collectProjectDetails(options) {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const buffered = [];
+  const waiting = [];
+  rl.on("line", (line) => {
+    const next = waiting.shift();
+    if (next) next(line);
+    else buffered.push(line);
+  });
+  rl.on("close", () => {
+    while (waiting.length) waiting.shift()("");
+  });
   const ask = async (label, fallback = "") => {
     const suffix = fallback ? " [" + fallback + "]" : "";
-    const answer = (await rl.question(label + suffix + ": ")).trim();
+    process.stdout.write(label + suffix + ": ");
+    const raw = buffered.length ? buffered.shift() : await new Promise((resolveAnswer) => waiting.push(resolveAnswer));
+    const answer = String(raw ?? "").trim();
     return answer || fallback;
   };
   try {
