@@ -298,3 +298,12 @@ When creating or changing marketing pages, add these checks to the existing visu
 - [ ] Any SEO, accessibility, performance or conversion checks not actually run are reported as not run
 
 Use the dedicated marketing workflow and references linked above; do not force these checks onto a UI-only request.
+
+
+## Agent compatibility and shared entry point
+
+This skill is agent-neutral. Codex and Google Antigravity receive the same `SKILL.md`, scripts, workflows and references; do not fork instructions by agent. The installer at the repository root handles global Codex (`~/.agents/skills/unslop` or `$CODEX_HOME/skills/unslop`) and Antigravity (`~/.gemini/config/skills/unslop`) destinations, or the shared project path `.agents/skills/unslop`.
+
+When invoked, identify the user's goal and select the narrowest matching workflow above. All features remain available from either agent: UI/visual design, website/content audit, business and competitor intelligence, one-stop website planning, content production, dashboard setup/review, and QA. Read the linked workflow/reference before using a feature. For script-driven work, inspect the relevant script's `--help` output before running it, use the project paths the user supplied, and explain any prerequisite.
+
+The agent does not replace the local Node.js runtime. Dashboard and project scripts run in the user's local workspace; do not imply that installing the skill installs Node.js, grants browser access, configures an AI provider, or automatically deploys a website. Ask before destructive changes or publishing, preserve existing features, and report checks truthfully.

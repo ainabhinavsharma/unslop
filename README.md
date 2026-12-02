@@ -1,5 +1,37 @@
 # Unslop
 
+## One-click install for Codex and Google Antigravity
+
+Unslop now includes a shared installer for both agents. Install Node.js 22+ and Git, clone this repository, then run a single command:
+
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/ainabhinavsharma/unslop.git
+cd unslop
+.\install.ps1
+```
+
+**macOS / Linux:**
+```bash
+git clone https://github.com/ainabhinavsharma/unslop.git
+cd unslop
+bash ./install.sh
+```
+
+The installer checks the Node.js version, detects available Codex and Antigravity installations, selects their supported skill folders, copies the complete Unslop skill, and backs up an existing Unslop folder before replacing it. If detection is inconclusive, it installs to both standard global locations. It does not install the agent applications or grant credentials/permissions.
+
+- Codex global: `~/.agents/skills/unslop/` (or `$CODEX_HOME/skills/unslop/`)
+- Antigravity App / IDE / CLI global: `~/.gemini/config/skills/unslop/`
+- Shared project install: `.agents/skills/unslop/` in the website repository (use `node /path/to/unslop/install.mjs --scope project --project-dir .`)
+
+To select an agent explicitly: `node install.mjs --agent codex`, `--agent antigravity` or `--agent both`. Restart/reload the agent after a global install. Antigravity CLI can run `/skills reload`; Antigravity App/IDE discovers the skill on the next turn. Codex may require a new session.
+
+**Use the same workflows in either agent:** ask for a website audit, visual redesign, business/competitor intelligence, one-stop website strategy, content production, dashboard review or final QA. The prompts and exact feature-by-feature examples are in [the Codex + Antigravity quick-start](docs/AGENT-QUICKSTART.md).
+
+**Compatibility status:** installer destinations, copied files and the shared skill payload are automated in CI. The hosted CI runners do not launch proprietary Codex or Antigravity desktop applications, so manual app-level invocation remains a release checklist item—not a claimed automated test. See [the compatibility checklist](docs/AGENT-QUICKSTART.md#feature-and-compatibility-checklist).
+
+---
+
 **An AI-assisted website strategy, content and design toolkit for founders, marketers, interns and developers.**
 
 Unslop helps a team move from an unclear website brief to a researched, planned, written, reviewed and implementation-ready website. It combines an AI coding-agent skill with local Node.js tools and a browser-based Content Intelligence Dashboard.
