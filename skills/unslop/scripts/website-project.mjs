@@ -25,7 +25,7 @@ function parseOptions(argv) {
       const key = token.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
       result.values[key] = ["maxPages","delay","timeout"].includes(key) ? Number(value) : value;
     } else if (token.startsWith("--")) {
-      if (!["--crawl-competitors","--allow-private","--positioning","--sitemap","--ai-enrich"].includes(token)) throw new Error("Unknown option: " + token);
+      if (!["--crawl-competitors","--allow-private","--positioning","--sitemap","--ai-enrich","--interactive"].includes(token)) throw new Error("Unknown option: " + token);
       result.flags.add(token);
     } else result.positional.push(token);
   }
@@ -78,10 +78,51 @@ async function runCrawl(url, root, options) {
   return inventory;
 }
 
+function splitPromptList(value) {
+  return String(value ?? "").split(";").map((item) => item.trim()).filter(Boolean);
+}
+
+function validateWebsiteUrl(value) {
+  if (!value) return "";
+  let parsed;
+  try { parsed = new URL(value); }
+  catch { throw new Error("Website URL must be a complete address, for example https://example.com."); }
+  if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) {
+    throw new Error("Website URL must start with http:// or https://.");
+  }
+  return parsed.toString().replace(/\/$/, "");
+}
+
+async function collectProjectDetails(options) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const ask = async (label, fallback = "") => {
+    const suffix = fallback ? " [" + fallback + "]" : "";
+    const answer = (await rl.question(label + suffix + ": ")).trim();
+    return answer || fallback;
+  };
+  try {
+    console.log("\nGuided Unslop setup — answer what you know; press Enter to skip unknown details.");
+    console.log("For list questions, separate multiple answers with semicolons. You can add sources and evidence in the dashboard later.\n");
+    const name = await ask("Business or project name", options.values.name ?? "");
+    const website = await ask("Website URL (optional)", options.values.url ?? options.positional[0] ?? "");
+    const category = await ask("Business category (optional)");
+    const offer = await ask("What does the business offer? (optional)");
+    const audiences = await ask("Who does it serve? (separate audiences with ;)");
+    const problems = await ask("What problems does it solve? (separate with ;)");
+    const outcomes = await ask("What outcomes do customers want? (separate with ;)");
+    const mechanism = await ask("How does the product or service work? (optional)");
+    const differentiators = await ask("What makes it different? (separate with ;)");
+    const conversionGoal = await ask("What should a visitor do next? (optional)");
+    const brandVoice = await ask("How should the brand sound? (separate with ;)");
+    return { name, website: validateWebsiteUrl(website), category, offer, audiences: splitPromptList(audiences), problems: splitPromptList(problems), outcomes: splitPromptList(outcomes), mechanism, differentiators: splitPromptList(differentiators), conversionGoal, brandVoice: splitPromptList(brandVoice) };
+  } finally { rl.close(); }
+}
+
 async function initProject(options) {
+  const guided = options.flags.has("--interactive") ? await collectProjectDetails(options) : null;
   const root = projectPath(options);
-  const url = options.values.url ?? options.positional[0] ?? "";
-  const name = options.values.name ?? "";
+  const url = guided?.website ?? validateWebsiteUrl(options.values.url ?? options.positional[0] ?? "");
+  const name = guided?.name ?? options.values.name ?? "";
   if (!url && !name) throw new Error("Provide a website URL or a project name.");
   const manifest = {
     schemaVersion: VERSION, name: name || url, website: url,
@@ -94,7 +135,9 @@ async function initProject(options) {
   };
   await mkdir(root,{recursive:true});
   await writeJson(resolve(root,PROJECT_FILE),manifest);
-  await writeJson(resolve(root,"business-research.json"),renderBlankResearchTemplate({name,website:url}));
+  const research = renderBlankResearchTemplate({name,website:url});
+  if (guided) Object.assign(research.business, { category: guided.category, offer: guided.offer, audiences: guided.audiences, problems: guided.problems, outcomes: guided.outcomes, mechanism: guided.mechanism, differentiators: guided.differentiators, conversionGoal: guided.conversionGoal, brandVoice: guided.brandVoice });
+  await writeJson(resolve(root,"business-research.json"),research);
   await writeText(resolve(root,"README.md"),[
     "# " + manifest.name + " — Unslop website project","",
     "This folder contains the working files for one website project. Keep project.json; it connects all workflow stages.","",
@@ -575,7 +618,8 @@ async function statusProject(options) {
 function usage() {
   return [
     "Unslop one-stop website workflow","",
-    "  init [url] --name Business --out unslop-project",
+    "  init [url] --name Business --out unslop-project [--interactive]",
+    "      Add --interactive for a beginner-friendly guided business setup; skip unknown answers with Enter.",
     "      Create a project workspace; crawl the first-party site when a URL is supplied.",
     "  configure-ai --project unslop-project [--ai-provider deterministic|ollama|openai-compatible] [--ai-model MODEL] [--ai-base-url URL] [--ai-key-env ENV_NAME]",
     "      Choose an optional AI provider. Credentials are read from the environment and never saved.",
@@ -594,6 +638,7 @@ function usage() {
     "      Show project stage and approval state.","",
     "Example:",
     "  node website-project.mjs init https://example.com --name Example",
+    "  node website-project.mjs init --interactive --out unslop-project",
     "  # Fill business-research.json with sourced business and competitor facts",
     "  node website-project.mjs analyze --project unslop-project --crawl-competitors",
     "  # Review strategy reports, then approve",
