@@ -141,6 +141,15 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Not run:** Nuxt/SvelteKit build or runtime verification, route aliases/middleware/authentication, browser checks, or React Router/Angular route extraction. Inventory is source-based and remains incomplete.
 - **Checkpoint:** pending commit and PR CI.
 
+## Windows route-regression CI coverage
+
+- **Status:** `PASS` locally for the exact deterministic Windows CI lane; the hosted run remains pending/unverified.
+- **Files:** `.github/workflows/node-tests.yml`, `CHANGELOG.md`, `docs/implementation/TEST-MATRIX.md`.
+- **Behavior:** Adds `test/audit-engine.test.mjs` to the Windows deterministic job so SvelteKit/Nuxt route discovery receives Windows coverage.
+- **Tests:** Exact workflow command on Windows: 62 pass, 0 fail, 0 skipped. `git diff --check` passes.
+- **Not run:** Hosted PR job result, macOS full suite, and updated Antigravity app run.
+- **Checkpoint:** pending commit and PR CI.
+
 ## Latest full local verification
 
 - **Command:** `node --test` on the current feature branch.
