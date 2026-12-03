@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: 22
       - name: Test guided project setup and installer on Windows
-        run: node --test test/website-project.test.mjs test/installer.test.mjs test/content-dashboard.test.mjs test/page-intelligence.test.mjs test/specialists.test.mjs test/design-concepts.test.mjs test/implementation-planner.test.mjs test/quality-gate.test.mjs test/doctor.test.mjs
+        run: node --test test/website-project.test.mjs test/installer.test.mjs test/content-dashboard.test.mjs test/page-intelligence.test.mjs test/specialists.test.mjs test/design-concepts.test.mjs test/implementation-planner.test.mjs test/quality-gate.test.mjs test/doctor.test.mjs test/skill-compatibility.test.mjs
 
   macos-cli-tests:
     runs-on: macos-latest

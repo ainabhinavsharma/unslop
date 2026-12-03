@@ -33,6 +33,8 @@ There is no installed global `unslop` executable. Do not document one until it e
 - Website publishing: explicit `.unslop-content-map.json` schema v1, existing Markdown/MDX files only, unique ordered markers, approval/evidence checks and backup.
 - Agent installation: Codex global `~/.agents/skills/unslop` or `$CODEX_HOME/skills/unslop`; Antigravity global `~/.gemini/config/skills/unslop`; shared project `.agents/skills/unslop`.
 
+Antigravity documents a 24,000-byte preloaded skill-body limit and recommends progressive disclosure for longer guidance ([official skill documentation](https://antigravity.google/docs/skills)). Keep the shared `SKILL.md` below 24,000 total bytes; detailed UI redesign instructions live in linked references. `test/skill-compatibility.test.mjs` enforces the size and local-link contract.
+
 ## Dashboard API currently present
 
 `GET /`, `GET /api/state`, `GET /api/design-studio`; POST `/api/save-ai-provider`, `/api/generate-ai-review`, `/api/save-research`, `/api/save-draft`, `/api/review`, `/api/variant`, `/api/promote-variant`, `/api/publish`, `/api/recover-transaction` and `/api/design-selection` (13 routes total). Design selection requires an idempotency key, is persisted locally, and always remains `NOT_APPROVED`; it does not apply project code. Errors retain the `error` field and add stable `code`, `status`, `runId`, and redacted `details`.
