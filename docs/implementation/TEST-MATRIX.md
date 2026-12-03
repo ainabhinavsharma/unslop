@@ -1,0 +1,35 @@
+# Baseline test and capability matrix
+
+**Baseline commit:** `a58cb6c4fe3b9d2040ac498cef3ed4dfaaf73b06`
+**Local environment:** Node `v22.16.0`; Git `2.53.0.windows.1`; Windows PowerShell `5.1`; PowerShell `7.6.9`.
+
+| Area | Baseline evidence | Result/status |
+|---|---|---|
+| Main-branch full Node suite | GitHub Actions run [46837173359](https://github.com/ainabhinavsharma/unslop/actions/runs/46837173359) on baseline commit | `PASS` (recorded CI result) |
+| Local complete Node suite | `node --test test/*.test.mjs` on Windows, with the CI-style temporary FFmpeg stub | `PARTIAL`: 74 pass, 9 fail, 4 skipped. All 9 failures are `story-path.test.mjs` symlink fixtures; Windows rejected symlink creation with `EPERM`. This is an environment limitation, not evidence those assertions fail on supported CI. |
+| Windows project CLI + installer lane | `node --test test/website-project.test.mjs test/installer.test.mjs` | `PASS`: 10 tests, 0 failures/skips. |
+| PowerShell setup check | Native Windows PowerShell 5.1: `scripts/windows/Setup-Unslop.ps1 -CheckOnly` | `PASS`; Node 22, Git and required files detected; check-only made no changes. |
+| PowerShell dashboard launcher smoke | Native Windows PowerShell 5.1 started a temporary initialized project with a mapped site directory; `GET /api/state` | `PASS`; HTTP 200. Temporary project was not retained. |
+| Browser screenshot/rendering | `snapshot.mjs`, `story.mjs` optional Playwright/Chromium/FFmpeg | `NOT_RUN`; missing browser stack is not assumed installed. |
+| Providers/MCP/analytics | Optional integration paths | `NOT_RUN`; no live provider credentials, MCP servers or analytics access supplied. |
+| Proprietary Codex/Antigravity runtime | Real desktop/IDE/CLI invocation | `NOT_RUN`; do not claim app-level verification. |
+| Framework/device matrix | Static HTML and major framework fixtures plus responsive browsers | `NOT_RUN` in Phase 0. |
+
+## Reproduction commands
+
+```powershell
+node --test test/*.test.mjs
+node --test test/website-project.test.mjs test/installer.test.mjs
+.\scripts\windows\Setup-Unslop.ps1 -CheckOnly
+```
+
+The full suite's CI workflow provides a no-op `ffmpeg` executable for story argument validation. On this Windows account, symlink fixture creation is denied; the CI workflow currently runs the complete suite on Ubuntu. Preserve the distinction between that local limitation and the successful main-branch CI result.
+
+## Existing compatibility regression coverage
+
+- `test/website-project.test.mjs`: initialization, approval digest invalidation, validation, optional provider setup, guided setup and malformed URL rejection.
+- `test/content-dashboard.test.mjs`: drafts, hash-bound approvals, evidence checks, variants, publish guards, provider consent and dashboard views.
+- `test/business-intel.test.mjs`: business/evidence schema, provenance, competitor records, deterministic mode and optional provider request behavior.
+- `test/installer.test.mjs`: agent destinations, shared project installation and invalid agent names.
+- `test/site-crawl.test.mjs`, `test/snapshot.test.mjs`, `test/story-path.test.mjs`, `test/story.test.mjs`, `test/marketing-workflow.test.mjs`: crawler, snapshot/story, path containment, marketing workflow.
+- `docs/implementation/fixtures/project-v1.json`: synthetic schema v1 manifest. Phase 1 must add explicit fixture-based read/write and unknown-field preservation regression coverage before migrations are introduced.
