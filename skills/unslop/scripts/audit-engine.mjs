@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, relative, resolve, sep } from "node:path";
+import { analyzePages } from "./page-intelligence.mjs";
 
 export const AUDIT_SCHEMA_VERSION = 1;
 const MAX_FILES = 10_000;
@@ -296,6 +297,8 @@ export async function auditProject(rootPath, { maxFiles = MAX_FILES, maxBytes = 
     }
   }
   const categories = ["source-code", "design-system", "content", "markup", "rendered-visual", "interaction", "technical", "seo", "accessibility"];
+  const pageInputs = candidates.filter((file) => file.extension === ".html" && contentByPath.has(file.path)).map((file) => ({ path: file.path, html: contentByPath.get(file.path) }));
+  const pageIntelligence = analyzePages(pageInputs, { routes: [...routeInventory] });
   const categoryStatus = Object.fromEntries(categories.map((category) => [category, {
     status: ["rendered-visual", "interaction"].includes(category) || candidates.length === 0 ? "NOT_RUN" : scanErrors.length || skippedTargets.length ? "PARTIAL" : "PASS",
     inspectedFiles: candidates.length,
@@ -308,6 +311,7 @@ export async function auditProject(rootPath, { maxFiles = MAX_FILES, maxBytes = 
     schemaVersion: AUDIT_SCHEMA_VERSION,
     run: { runId: "audit-" + randomUUID(), status: "PARTIAL", startedAt, finishedAt: now, durationMs: Math.max(0, Date.parse(now) - Date.parse(startedAt)) },
     project: { root, frameworks, buildScripts, filesDiscovered: discovery.files.length, filesInspected: contentByPath.size, excludedFiles, excludedDirectories: discovery.excludedDirectories, routeInventory: [...routeInventory].sort() },
+    pageIntelligence,
     coverage: { status: "PARTIAL", categories: categoryStatus, files: { expected: supportedFiles.length, inspected: contentByPath.size, failed: scanErrors.filter((item) => item.status === "FAILED").length, skipped: [...skippedTargets, ...scanErrors.filter((item) => item.status === "SKIPPED")] } },
     designTokens: tokenInventory,
     findings: orderedFindings,
@@ -328,6 +332,9 @@ export function renderAuditMarkdown(report) {
     `- **Run ID:** ${report.run.runId}`,
     `- **Files:** ${report.project.filesInspected}/${report.project.filesDiscovered} inspected`,
     `- **Routes discovered:** ${report.project.routeInventory.length}`,
+    `- **Static pages classified:** ${report.pageIntelligence.pages.length}`,
+    `- **Pages unknown:** ${report.pageIntelligence.pages.filter((page) => page.type === "unknown").length}`,
+    `- **CTAs found:** ${report.pageIntelligence.pages.reduce((count, page) => count + page.ctas.length, 0)} (functionality is not inferred from source alone)`,
     `- **Findings:** ${report.summary.findings}`,
     "",
     "## Category coverage",

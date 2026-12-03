@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { analyzePages } from "../skills/unslop/scripts/page-intelligence.mjs";
+
+test("page classification uses route, heading and JSON-LD signals and leaves ambiguous pages unknown", () => {
+  const report = analyzePages([
+    { path: "/plans.html", html: '<html><head><title>Plans</title></head><body><main><h1>Plans for teams</h1></main></body></html>' },
+    { path: "/article.html", html: '<html><head><script type="application/ld+json">{"@type":"Article"}</script></head><body><h1>Studio journal</h1></body></html>' },
+    { path: "/mystery.html", html: '<html><body><h1>Northstar</h1></body></html>' }
+  ]);
+  assert.equal(report.pages[0].type, "pricing");
+  assert.equal(report.pages[1].type, "article");
+  assert.equal(report.pages[2].type, "unknown");
+  assert.ok(report.pages[0].confidence > 0.5);
+  assert.ok(report.pages[2].unknowns.length);
+});
+
+test("section and CTA inventory records nested structure and never infers functionality from a label", () => {
+  const report = analyzePages([{ path: "/", html: '<header><nav><a href="/plans">Plans</a></nav></header><main><section><h1>Welcome</h1><button>Get started</button><a href="mailto:team@example.test">Contact</a><a href="javascript:doThing()">Open</a></section></main><footer>Legal</footer>' }], { routes: ["/plans"] });
+  const page = report.pages[0];
+  assert.ok(page.sections.some((section) => section.role === "site-header"));
+  assert.ok(page.sections.some((section) => section.role === "hero-intro"));
+  assert.ok(page.sections.some((section) => section.parent));
+  assert.equal(page.ctas.find((cta) => cta.label === "Plans").destinationStatus, "internal-route-found");
+  assert.equal(page.ctas.find((cta) => cta.label === "Contact").destinationStatus, "action-scheme");
+  assert.equal(page.ctas.find((cta) => cta.label === "Open").destinationStatus, "unsafe-action");
+  assert.equal(page.ctas.find((cta) => cta.label === "Get started").functionalCheck.status, "NOT_RUN");
+  assert.equal(report.journey.edges.length, 1);
+  assert.equal(report.status, "PARTIAL");
+});
+
+test("static anchors report missing routes without pretending route discovery is complete", () => {
+  const report = analyzePages([{ path: "/index.html", html: '<a href="/private">Private area</a><button aria-label="Menu"></button>' }], { routes: [] });
+  assert.equal(report.pages[0].ctas[0].destinationStatus, "internal-route-unknown");
+  assert.match(report.journey.note, /No CTA is declared functional/);
+});
