@@ -287,6 +287,16 @@ export async function auditProject(rootPath, { maxFiles = MAX_FILES, maxBytes = 
   const frameworks = detectFramework(candidates, contentByPath);
   for (const file of candidates) {
     const text = contentByPath.get(file.path) || "";
+    const svelteRoute = /^(?:src\/)?routes(?:\/(.*))?\/\+page\.(?:svelte|js|ts)$/.exec(file.path);
+    if (svelteRoute) {
+      const route = (svelteRoute[1] || "").split("/").filter((segment) => segment && !/^\(.*\)$/.test(segment)).map((segment) => segment.replace(/^\[\.\.\.([^\]]+)\]$/, ":$1*").replace(/^\[\[([^\]]+)\]\]$/, ":$1?").replace(/^\[([^\]]+)\]$/, ":$1"));
+      routeInventory.add("/" + route.join("/"));
+    }
+    const nuxtRoute = /^(?:src\/)?pages\/(.+)\.vue$/.exec(file.path);
+    if (nuxtRoute) {
+      const route = nuxtRoute[1].split("/").filter((segment) => segment && segment !== "index").map((segment) => segment.replace(/^\[\.\.\.([^\]]+)\]$/, ":$1*").replace(/^\[\[([^\]]+)\]\]$/, ":$1?").replace(/^\[([^\]]+)\]$/, ":$1"));
+      routeInventory.add("/" + route.join("/"));
+    }
     if (/(?:src\/app|app)\/.*\/page\.(?:js|jsx|ts|tsx)$/.test(file.path)) routeInventory.add("/" + file.path.replace(/^(?:src\/)?app\//, "").replace(/\/page\.[^.]+$/, "").replace(/\[[^/]+\]/g, ":param"));
     if (/(?:src\/pages|pages)\/.+\.(?:js|jsx|ts|tsx)$/.test(file.path) && !/\/_(?:app|document)\./.test(file.path)) routeInventory.add("/" + file.path.replace(/^(?:src\/)?pages\//, "").replace(/\.(?:js|jsx|ts|tsx)$/, "").replace(/index$/, "").replace(/\[\.\.\.([^\]]+)\]/g, ":$1*").replace(/\[([^\]]+)\]/g, ":$1"));
     if (file.extension === ".html") {

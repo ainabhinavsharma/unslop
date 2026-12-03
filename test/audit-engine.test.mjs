@@ -63,6 +63,20 @@ test("project discovery reports frameworks, build scripts and dynamic route temp
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test("file based SvelteKit and Nuxt route templates include roots, groups, indexes and parameters", async () => {
+  const root = await fixture();
+  try {
+    await mkdir(join(root, "src", "routes", "(marketing)", "products", "[id]"), { recursive: true });
+    await writeFile(join(root, "src", "routes", "+page.svelte"), "<h1>Home</h1>");
+    await writeFile(join(root, "src", "routes", "(marketing)", "products", "[id]", "+page.svelte"), "<h1>Product</h1>");
+    await mkdir(join(root, "pages", "catalog"), { recursive: true });
+    await writeFile(join(root, "pages", "index.vue"), "<template><h1>Home</h1></template>");
+    await writeFile(join(root, "pages", "catalog", "[...slug].vue"), "<template><h1>Catalog</h1></template>");
+    const report = await auditProject(root);
+    for (const route of ["/", "/products/:id", "/catalog/:slug*"]) assert.ok(report.project.routeInventory.includes(route), route);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("static HTML routes and links are inventoried relative to their source pages", async () => {
   const root = await fixture();
   try {
