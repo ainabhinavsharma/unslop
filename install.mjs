@@ -73,31 +73,6 @@ async function installTo(source, destination) {
   return backedUp ? backup : null;
 }
 
-export async function installTargetsAtomically(source, targets, { install = installTo } = {}) {
-  const completed = [];
-  try {
-    for (const target of targets) {
-      const backup = await install(source, target.path);
-      completed.push({ ...target, backup });
-    }
-    return completed;
-  } catch (cause) {
-    const recoveryErrors = [];
-    for (const target of completed.reverse()) {
-      try {
-        await rm(target.path, { recursive: true, force: true });
-        if (target.backup) await rename(target.backup, target.path);
-      } catch (error) { recoveryErrors.push({ path: target.path, message: error.message }); }
-    }
-    if (recoveryErrors.length) {
-      const error = new Error("Multi-target installation failed and rollback was incomplete. Completed destinations: " + completed.map((target) => target.path).join(", ") + ". Recovery errors: " + JSON.stringify(recoveryErrors), { cause });
-      error.code = "INSTALL_RECOVERY_REQUIRED";
-      throw error;
-    }
-    throw new Error("Multi-target installation failed; all earlier destinations were rolled back: " + cause.message, { cause });
-  }
-}
-
 export async function runInstaller(options) {
   const major = Number(process.versions.node.split(".")[0]);
   if (major < 22) throw new Error("Node.js 22 or newer is required. Found " + process.version + ".");
@@ -115,9 +90,8 @@ export async function runInstaller(options) {
   const targets = options.scope === "project"
     ? getInstallTargets({ agent: "both", scope: "project", home: options.home, projectDir: options.projectDir })
     : agents.flatMap((agent) => getInstallTargets({ agent, scope: "user", home: options.home, env: process.env }));
-  const installed = await installTargetsAtomically(SKILL_SOURCE, targets);
-  for (const target of installed) {
-    const backup = target.backup;
+  for (const target of targets) {
+    const backup = await installTo(SKILL_SOURCE, target.path);
     console.log("Installed Unslop for " + target.agent + ": " + target.path);
     if (backup) console.log("Previous skill folder backed up to: " + backup);
   }

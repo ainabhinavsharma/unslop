@@ -1,11 +1,5 @@
 # Changelog
 
-## Unreleased — guided setup and cross-agent onboarding
-
-- Add an optional interactive project-creation wizard that accepts partial business context and pre-fills the existing research schema without changing project manifest compatibility.
-- Align Codex and Antigravity installation instructions with the root one-command installer; retain Claude Code plugin instructions.
-- Add cross-platform CLI and installer smoke coverage on Windows.
-
 ## Unreleased — content intelligence dashboard
 
 - Add a local Content Intelligence Dashboard for page inventory, Markdown draft editing, headline/section variations, section approvals, evidence review, SEO checks and competitor messaging.

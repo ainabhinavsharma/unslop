@@ -47,10 +47,6 @@ Go through every group and note each sign you find with where it lives. Each lin
 - Hype words, like supercharge, seamless, unlock, magic, revolutionize → what the thing actually does
 - Trailing periods on labels and buttons → none
 - Fake looking data, like `$123,456` or `[X]` → plausible numbers
-- Repeated headlines or feature claims across unrelated pages → give each route a distinct, verified job
-- A customer count, speed claim, certification, logo or review without a traceable source → verify it or remove it
-- A chart, dashboard metric or testimonial that is only decorative demo data → label the fixture or replace it with real approved content
-- A heading that promises an outcome while the page never explains the mechanism → state what the product actually does
 
 ## Components
 
@@ -63,10 +59,6 @@ Go through every group and note each sign you find with where it lives. Each lin
 - Equal cards side by side, each with the same chart or layout → one main chart, compact stats, varied widths
 - Logo as a gradient tile with a sparkle and a gradient wordmark → product name as text plus a simple flat mark
 - Logo mark as a glossy orb, a gradient ball or a glowing dot → a flat glyph in one solid color, or the wordmark alone
-- Buttons that look interactive but have no action, link or disabled explanation → connect the control or render it as non-interactive text
-- A form with no visible labels, validation feedback or completion state → add labels and tested success and error states
-- Repeated page sections with identical order and equal visual weight → let each page's user task determine the hierarchy
-- Navigation links that point to empty, missing or unrelated destinations → verify the destination and task path
 
 ## Landing pages and heroes
 
@@ -96,7 +88,6 @@ Go through every group and note each sign you find with where it lives. Each lin
 - Everything flying in on load from different directions → one short fade and rise with a small stagger
 - Parallax, floating loops and elements that move on scroll → static layout
 - Animating width, height, top or left → transform and opacity
-- Motion that continues when the user requests reduced motion → honor `prefers-reduced-motion` and keep essential information visible
 
 ## Right to left
 
@@ -125,10 +116,6 @@ These are not slop, but they are what a cleaned up screen falls back to when nob
 - A headline that would fit another product if you swapped the name → say what this product does, with its own nouns
 - A hero visual that is an empty box or a generic picture → a product preview in code or an image from the world
 - Every product getting the same layout, type and palette → let the direction choose
-
-## Evidence and static audit signals
-
-Source patterns, repeated class names, placeholder phrases and generic language are review signals. They do not establish that a person or model authored the work, and they do not prove a control is broken without runtime inspection. Keep verified facts, user-provided claims, hypotheses and unknowns distinct. Record the source location and inspect the rendered behavior before recommending a change.
 
 ---
 
