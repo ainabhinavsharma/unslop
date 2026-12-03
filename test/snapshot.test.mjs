@@ -25,8 +25,13 @@ const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding:
 // machine has no Playwright or Chromium to launch. Returns true when it
 // skipped, so the test must return right after calling it — t.skip() marks
 // the test skipped but does not stop the test function.
-const skipIfNoBrowser = (t, result) => {
+const skipIfNoBrowser = (t, result, out) => {
   if (NO_BROWSER.test(result.stderr ?? "")) {
+    const manifestPath = out.replace(/\.html?$/, "") + ".capture.json";
+    assert.ok(existsSync(manifestPath), "a missing browser must still leave a capture manifest");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    assert.equal(manifest.status, "FAILED");
+    assert.equal(manifest.errors[0].code, "SNAPSHOT_CAPTURE_FAILED");
     t.skip("Playwright or Chromium is not installed here");
     return true;
   }
@@ -74,7 +79,7 @@ test("a local file path is snapshotted, not rejected as an invalid URL", (t) => 
   const { dir, file } = fixture();
   const out = join(dir, "out.html");
   const result = run([file, out]);
-  if (skipIfNoBrowser(t, result)) return;
+  if (skipIfNoBrowser(t, result, out)) return;
   assert.equal(result.status, 0, result.stderr);
   assert.ok(existsSync(out), "saved html is missing");
   assert.ok(existsSync(join(dir, "out.live.png")), "live screenshot is missing");
@@ -85,7 +90,7 @@ test("--width 800 in space form sets the viewport to 800 wide", (t) => {
   const { dir, file } = fixture();
   const out = join(dir, "out.html");
   const result = run([`file://${file}`, out, "--width", "800"]);
-  if (skipIfNoBrowser(t, result)) return;
+  if (skipIfNoBrowser(t, result, out)) return;
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /saved .*out\.html\n?$/);
   assert.doesNotMatch(result.stdout, /as 800/, "800 leaked into the pass label instead of the width");
@@ -96,7 +101,7 @@ test("--width=800 in equals form still sets the viewport to 800 wide", (t) => {
   const { dir, file } = fixture();
   const out = join(dir, "out.html");
   const result = run([`file://${file}`, out, "--width=800"]);
-  if (skipIfNoBrowser(t, result)) return;
+  if (skipIfNoBrowser(t, result, out)) return;
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(pngSize(join(dir, "out.live.png")), { width: 800, height: 810 });
 });
@@ -105,7 +110,7 @@ test("--height 600 in space form sets the viewport height", (t) => {
   const { dir, file } = fixture();
   const out = join(dir, "out.html");
   const result = run([`file://${file}`, out, "--height", "600"]);
-  if (skipIfNoBrowser(t, result)) return;
+  if (skipIfNoBrowser(t, result, out)) return;
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(pngSize(join(dir, "out.live.png")), { width: 1440, height: 600 });
 });

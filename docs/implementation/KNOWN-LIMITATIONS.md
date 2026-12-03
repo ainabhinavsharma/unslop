@@ -1,6 +1,6 @@
 # Known limitations and phase 0 risks
 
-This file describes the audited baseline, not features added by this branch. Findings are signals and risks; heuristic matches are not proof of AI authorship.
+This file records baseline gaps and current verification limits. Findings are signals and risks; heuristic matches are not proof of AI authorship.
 
 | Area | Baseline limitation/risk | Planned phase |
 |---|---|---|
@@ -21,6 +21,14 @@ This file describes the audited baseline, not features added by this branch. Fin
 | CLI usability | `content-dashboard.mjs` prints usage with no arguments but rejects `--help`; the project and installer CLIs do expose help. | 1 |
 | External services | Live provider, MCP, analytics and SEO integrations have no credentials/authorization in this run. | 4, 9 |
 | Governance | Baseline repository settings/API indicate merge methods, but branch-protection state needs separate verified review; no admin settings will be changed in this task. | 9 |
+
+## Phase 1 implementation and remaining verification
+
+- Shared run statuses, durable dashboard request records, redacted API failures, atomic writes, locks, stale-lock recovery, symlink-aware path checks, versioned transaction backups, journal recovery, snapshot capture manifests, crawl statuses, and multi-target installer rollback are implemented on the feature branch.
+- Dashboard recovery reports incomplete transactions and requires a user-confirmed rollback. Recovery checks the target hash and refuses to overwrite a file changed since interruption.
+- The Phase 1 work is checkpointed as `PARTIAL` because this account cannot create symlink fixtures (`EPERM`) and has no Playwright/Chromium installation. The snapshot runner records missing browser/capture errors; actual asset capture remains unverified.
+- Current full local run: `node --test` on Node `v22.16.0` produced 88 pass, 9 fail, 5 skipped. All 9 failures originate in legacy `story-path.test.mjs` fixture setup when creating symlinks; the targeted Phase 1 suite passed. Browser-dependent snapshot tests verified their explicit failure manifest and then skipped.
+- No test result here proves Linux symlink coverage, real browser rendering, a full OS-level power-loss recovery simulation, or proprietary Codex/Antigravity runtime behavior.
 
 ## Environment-specific baseline gaps
 

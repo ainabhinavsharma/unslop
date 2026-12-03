@@ -1,505 +1,405 @@
-import { createRequire } from "node:module";
-import { createServer } from "node:http";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { dirname, extname, join, resolve } from "node:path";
-import { resolveStoryFile } from "./story-path.mjs";
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíóyN‹Z–‹­¦ëeŠw¬Õ¥µÁ½ÉÐìÉ•…Ñ•I•ÅÕ¥É”ô™É½´€‰¹½‘”éµ½‘Õ±”ˆì)¥µÁ½ÉÐìÉ•…Ñ•M•ÉÙ•Èô™É½´€‰¹½‘”é¡ÑÑÀˆì)¥µÁ½ÉÐì•á¥ÍÑÍMå¹Œ°µ­‘¥ÉMå¹Œ°É•…‘¥±•Må¹Œ°ÉµMå¹Œ°ÝÉ¥Ñ•¥±•Må¹Œô™É½´€‰¹½‘”é™Ìˆì)¥µÁ½ÉÐì•á•¥±•Må¹Œô™É½´€‰¹½‘”é¡¥±‘}ÁÉ½•ÍÌˆì)¥µÁ½ÉÐì‘¥É¹…µ”°•áÑ¹…µ”°©½¥¸°É•Í½±Ù”ô™É½´€‰¹½‘”éÁ…Ñ ˆì)¥µÁ½ÉÐìÉ•Í½±Ù•MÑ½Éå¥±”ô™É½´€ˆ¸½ÍÑ½ÉäµÁ…Ñ ¹µ©Ìˆì()½¹ÍÐÕÍ…”€ô€‰ÕÍ…”è¹½‘”ÍÑ½Éä¹µ©Ì€ñÍÑ½Éä¹¡Ñµ°ø€ñ½ÕÐ¹µÀÐøl´µÝ¥‘•t°½È¹½‘”ÍÑ½Éä¹µ©Ì€ñÍÑ½Éä¹¡Ñµ°ø€´µÁ±…äÑ¼Ý…Ñ ¥Ð±¥Ù”¥¸„‰É½ÝÍ•ÈÝ¥¹‘½Üˆì)½¹ÍÐ…ÉÌ€ôÁÉ½•ÍÌ¹…ÉØ¹Í±¥” È¤ì)½¹ÍÐm¥¹ÁÕÐ°½ÕÑt€ô…ÉÌ¹™¥±Ñ•È ¡…Éœ¤€ôø€……Éœ¹ÍÑ…ÉÑÍ]¥Ñ  ˆ´´ˆ¤¤ì)½¹ÍÐÝ¥‘”€ô…ÉÌ¹¥¹±Õ‘•Ì ˆ´µÝ¥‘”ˆ¤ì)½¹ÍÐÁ±…ä€ô…ÉÌ¹¥¹±Õ‘•Ì ˆ´µÁ±…äˆ¤ì)¥˜€ …¥¹ÁÕÐñð€ …½ÕÐ€˜˜€…Á±…ä¤¤ì(€½¹Í½±”¹•ÉÉ½È¡ÕÍ…”¤ì(€ÁÉ½•ÍÌ¹•á¥Ð Ä¤ì)ô()…Íå¹Œ™Õ¹Ñ¥½¸‰É½ÝÍ•É-¥Ð ¤ì(€™½È€¡½¹ÍÐ¹…µ”½˜l‰Á±…åÝÉ¥¡Ðˆ°€‰Á±…åÝÉ¥¡Ðµ½É”‰t¤ì(€€€ÑÉäì(€€€€€É•ÑÕÉ¸…Ý…¥Ð¥µÁ½ÉÐ¡¹…µ”¤ì(€€€ô…Ñ íô(€€€ÑÉäì(€€€€€É•ÑÕÉ¸É•…Ñ•I•ÅÕ¥É”¡©½¥¸¡ÁÉ½•ÍÌ¹Ý ¤°€‰Á…­…”¹©Í½¸ˆ¤¤¡¹…µ”¤ì(€€€ô…Ñ íô(€ô(€½¹Í½±”¹•ÉÉ½È ‰A±…åÝÉ¥¡Ð¥Ì¹½Ð¥¹ÍÑ…±±•¸%¸å½ÕÈÁÉ½©•Ð°ÉÕ¸¹Á´¥¹ÍÑ…±°€µÁ±…åÝÉ¥¡Ñ€™½±±½Ý•‰ä¹ÁàÁ±…åÝÉ¥¡Ð¥¹ÍÑ…±°¡É½µ¥Õµ€¸ˆ¤ì(€ÁÉ½•ÍÌ¹•á¥Ð Ä¤ì)ô()½¹ÍÐ™¥±”€ôÉ•Í½±Ù”¡¥¹ÁÕÐ¤ì)½¹ÍÐÉ½½Ð€ô‘¥É¹…µ”¡™¥±”¤ì)½¹ÍÐ¡Ñµ°€ôÉ•…‘¥±•Må¹Œ¡™¥±”°€‰ÕÑ˜àˆ¤ì(¼¼µ•Ñ„Ñ…œ¥ÌÙ…±¥!Q50Ý¡…Ñ•Ù•È½É‘•È¥ÑÌ…ÑÑÉ¥‰ÕÑ•Ì…É”¥¸…¹(¼¼Ý¡¥¡•Ù•ÈÅÕ½Ñ•ÌÑ¡•äÕÍ”°Í¼É•…Ñ¡”Ñ…œ™¥ÉÍÐ°Ñ¡•¸¥ÑÌ…ÑÑÉ¥‰ÕÑ•Ì¸)½¹ÍÐµ•Ñ„€ô€¡¹…µ”¤€ôøì(€™½È€¡½¹ÍÐl°…ÑÑÉÍt½˜¡Ñµ°¹µ…Ñ¡±° ¼ñµ•Ñ…qÌ¬¡mxùt¨¤ø½¤¤¤ì(€€€½¹ÍÐ•Ð€ô€¡…ÑÑÈ¤€ôø(€€€€€¹•ÜI•áÀ¡€ üéyñqqÌ¤‘í…ÑÑÉõqqÌ¨õqqÌ¨ üèˆ¡mx‰t¨¤‰ðœ¡mxt¨¤ð¡myqqÌùt¬¤¥€°€‰¤ˆ¤(€€€€€€€€¹•á•Œ¡…ÑÑÉÌ¤(€€€€€€€€ü¹Í±¥” Ä¤(€€€€€€€€¹™¥¹ ¡Ù…±Õ”¤€ôøÙ…±Õ”€„ôôÕ¹‘•™¥¹•¤ì(€€€¥˜€¡•Ð ‰¹…µ”ˆ¤ü¹Ñ½1½Ý•É…Í” ¤€ôôô¹…µ”¤É•ÑÕÉ¸•Ð ‰½¹Ñ•¹Ðˆ¤ì(€ô(€É•ÑÕÉ¸Õ¹‘•™¥¹•ì)ôì)½¹ÍÐÍÑ•ÁÌ€ô€¡µ•Ñ„ ‰Õ¹Í±½ÀµÍÑ•ÁÌˆ¤€üü€ˆˆ¤(€€¹ÍÁ±¥Ð ˆ°ˆ¤(€€¹µ…À ¡ÍÑ•À¤€ôøÍÑ•À¹ÑÉ¥´ ¤¤(€€¹™¥±Ñ•È¡	½½±•…¸¤ì)¥˜€¡ÍÑ•ÁÌ¹±•¹Ñ €ôôô€À¤ì(€½¹Í½±”¹•ÉÉ½È ÍÑ½Éä¹¡Ñµ°¹••‘Ì€ñµ•Ñ„¹…µ”ô‰Õ¹Í±½ÀµÍÑ•ÁÌˆ½¹Ñ•¹Ðô‰MÁ…¥¹œ°½±½È°QåÁ”ˆø±¥ÍÑ¥¹œÑ¡”ÍÑ•ÁÌ¥¸½É‘•Èœ¤ì(€ÁÉ½•ÍÌ¹•á¥Ð Ä¤ì)ô)½¹ÍÐ™É…µ•I…Ü€ôµ•Ñ„ ‰Õ¹Í±½Àµ™É…µ”ˆ¤€üü€ˆÀ€À€äØÀˆì)½¹ÍÐ™É…µ”€ô™É…µ•I…Ü¹ÍÁ±¥Ð ½qÌ¬¼¤¹™¥±Ñ•È¡	½½±•…¸¤ì)½¹ÍÐm™É…µ•`°™É…µ•d°™É…µ•]¥‘Ñ¡t€ô™É…µ”¹µ…À¡9Õµ‰•È¤ì)¥˜€¡™É…µ”¹±•¹Ñ €„ôô€Ìñð™É…µ”¹Í½µ” ¡Ù…±Õ”¤€ôø€…9Õµ‰•È¹¥Í¥¹¥Ñ”¡9Õµ‰•È¡Ù…±Õ”¤¤¤ñð™É…µ•]¥‘Ñ €ðô€À¤ì(€½¹Í½±”¹•ÉÉ½È¡Õ¹Í±½Àµ™É…µ”µÕÍÐ‰”Ñ¡É•”¹Õµ‰•ÉÌ°±¥­”€ˆÀ€À€äØÀˆ°Ý¥Ñ „Ý¥‘Ñ …‰½Ù”€ÀƒŠP½Ð€ˆ‘í™É…µ•I…Ýô‰€¤ì(€ÁÉ½•ÍÌ¹•á¥Ð Ä¤ì)ô)¥˜€ …Á±…ä¤ì(€ÑÉäì(€€€•á•¥±•Må¹Œ ‰™™µÁ•œˆ°lˆµÙ•ÉÍ¥½¸‰t°ìÍÑ‘¥¼è€‰¥¹½É”ˆô¤ì(€ô…Ñ ì(€€€½¹Í½±”¹•ÉÉ½È ‰™™µÁ•œ¥Ì¹½Ð¥¹ÍÑ…±±•¸%¹ÍÑ…±°¥ÐÑ¼É•¹‘•ÈÑ¡”Ù¥‘•¼°™½È•á…µÁ±”‰É•Ü¥¹ÍÑ…±°™™µÁ•€¸ˆ¤ì(€€€ÁÉ½•ÍÌ¹•á¥Ð Ä¤ì(€ô)ô)½¹ÍÐ½Õ¹Ð€ô€¡Á…ÑÑ•É¸¤€ôø¡Ñµ°¹µ…Ñ ¡Á…ÑÑ•É¸¤ü¹±•¹Ñ €üü€Àì)½¹ÍÐÝ…É¸€ô€¡Ñ•áÐ¤€ôø½¹Í½±”¹Ý…É¸¡Ý…É¹¥¹œè€‘íÑ•áÑõ€¤ì)½¹ÍÐÍÝ…ÁÌ€ô½Õ¹Ð ½±…ÍÌôˆ üémx‰t©qÌ¤ýÍÝ…À üéqÍmx‰t¨¤üˆ½œ¤ì)¥˜€¡ÍÝ…ÁÌ€ø€à¤Ý…É¸¡€‘íÍÝ…ÁÍôÍÝ…ÁÌ°ÕÍ”ÍÝ…ÁÌÍÁ…É¥¹±ä°½¹±äÝ¡•É”Ñ¡”Ý½É‘Ì¡…¹”°…Ðµ½ÍÐ•¥¡Ð¥¸„ÍÑ½Éå€¤ì)¥˜€ ½‰½É‘•ÈµÉ…‘¥ÕÍqÌ¨émxíô‰t©qˆåìÌ°ÑõÁà½¤¹Ñ•ÍÐ¡¡Ñµ°¤¤Ý…É¸ ‰Á¥±±ÌèÝÉ¥Ñ”Ñ¡•¥ÈÉ…‘¥ÕÌ…Ì¡…±˜Ñ¡”¡•¥¡Ð°±¥­”€ÈÍÁà°¹½Ð€äääåÁà°½ÈÑ¡”½É¹•È½¹±ä¡…¹•Ì¥¸Ñ¡”±…ÍÐ™É…µ”ˆ¤ì)¥˜€ ½qˆÄÀÁÙ¡qˆ½¤¹Ñ•ÍÐ¡¡Ñµ°¤¤Ý…É¸ ‰Ñ¡”ÍÑ½ÉäÁ…”É•¹‘•ÉÌ€ÄÐÐÀÝ¥‘”…¹…Ð±•…ÍÐ€äÀÀÑ…±°°Í¼‘¼¹½ÐÍ¥é”Ñ¡¥¹Ì™É½´€ÄÀÁÙ ˆ¤ì)½¹ÍÐÍ±½ÁÌ€ô½Õ¹Ð ½qÍ‘…Ñ„µÍ±½Áqˆ½œ¤ì)¥˜€¡Í±½ÁÌ€ø€Ô¤Ý…É¸¡€‘íÍ±½ÁÍô‘…Ñ„µÍ±½Àµ…É­Ì°…Ðµ½ÍÐ™¥Ù”°½¸Ñ¡”±•…É•ÍÐ•á…µÁ±•ÌÑ¡…ÐÍ¥Ð…Á…ÉÐ™É½´•… ½Ñ¡•É€¤ì)½¹ÍÐÉ…‘¥¤€ô½Õ¹Ð ½qÍ‘…Ñ„µÉ…‘¥ÕÍqˆ½œ¤ì)¥˜€¡É…‘¥¤€˜˜€¡É…‘¥¤€ð€ÈñðÉ…‘¥¤€ø€Ð¤¤Ý…É¸¡€‘íÉ…‘¥¥ô‘…Ñ„µÉ…‘¥ÕÌµ…É­Ì°‘…Ñ„µÉ…‘¥ÕÌ½•Ì½¸ÑÝ¼Ñ¼™½ÕÈ‰ÕÑÑ½¹Ì…¹…É‘ÌÝ¡½Í”½É¹•ÉÌ¡…¹•€¤ì)½¹ÍÐÍÑ…­Ì€ô¹•Ü5…À ¤ì)™½È€¡½¹ÍÐl°¹…µ•t½˜¡Ñµ°¹µ…Ñ¡±° ½qÍ‘…Ñ„µ…À üéqÌ¨õqÌ¨ˆ¡mx‰t¨¤ˆ¤ü½œ¤¤ÍÑ…­Ì¹Í•Ð¡¹…µ”ñð€‰µ…¥¸ˆ°€¡ÍÑ…­Ì¹•Ð¡¹…µ”ñð€‰µ…¥¸ˆ¤€üü€À¤€¬€Ä¤ì)ÍÑ…­Ì¹™½É…  ¡‰±½­Ì°¹…µ”¤€ôøì(€¥˜€¡‰±½­Ì€ð€Ôñð‰±½­Ì€ø€Ü¤Ý…É¸¡‘…Ñ„µ…Àôˆ‘í¹…µ•ôˆ¡…Ì€‘í‰±½­Íô‰±½­Ì°€‘í‰±½­Ì€´€Åô…ÁÌ°…¥´™½È™½ÕÈÑ¼Í¥àµ•…ÍÕÉ•…ÁÌÁ•ÈÍÑ…­€¤ì)ô¤ì)½¹ÍÐ­¥¹‘=˜€ô€¡Ñ•áÐ¤€ôø€ ½ÍÁ…Œ½¤¹Ñ•ÍÐ¡Ñ•áÐ¤€ü€‰ÍÁ…¥¹œˆ€è€½‘•Ñ…¥±ñÉ…‘¥ÕÍñ½É¹•È½¤¹Ñ•ÍÐ¡Ñ•áÐ¤€ü€‰‘•Ñ…¥±Ìˆ€è¹Õ±°¤ì()½¹ÍÐI5€ôÝ¥‘”€üìÝ¥‘Ñ è€ÄäÈÀ°¡•¥¡Ðè€ÄÀàÀô€èìÝ¥‘Ñ è€ÄÀàÀ°¡•¥¡Ðè€ÄÀàÀôì)½¹ÍÐA}]%Q €ô€ÄÐÐÀì)½¹ÍÐ5I%8€ô€ÜÈì)½¹ÍÐY%\€ô€À¸ÜÔì)½¹ÍÐÍ…±”€ô€¡I5¹Ý¥‘Ñ €´5I%8¤€¼™É…µ•]¥‘Ñ ì)½¹ÍÐ½™™Í•Ñ`€ô5I%8€¼Í…±”€´™É…µ•`ì)½¹ÍÐ½™™Í•Ñd€ô5I%8€¼Í…±”€´™É…µ•dì)½¹ÍÐÁ…‘1•™Ð€ô5…Ñ ¹µ…à À°½™™Í•Ñ`¤ì)½¹ÍÐÁ…‘Q½À€ô5…Ñ ¹µ…à À°½™™Í•Ñd¤ì)½¹ÍÐ±•™Ð€ô5…Ñ ¹µ¥¸ À°½™™Í•Ñ`¤€¨Í…±”ì)½¹ÍÐÑ½À€ô5…Ñ ¹µ¥¸ À°½™™Í•Ñd¤€¨Í…±”ì)½¹ÍÐÁ…•]¥‘Ñ €ô5…Ñ ¹µ…à¡A}]%Q €¬Á…‘1•™Ð°5…Ñ ¹•¥° ¡I5¹Ý¥‘Ñ €´±•™Ð¤€¼Í…±”¤€¬€È¤ì)½¹ÍÐÁ…‘I¥¡Ð€ôÁ…•]¥‘Ñ €´A}]%Q €´Á…‘1•™Ðì)½¹ÍÐÁ…•!•¥¡Ð€ô5…Ñ ¹µ…à äÀÀ€¬Á…‘Q½À°5…Ñ ¹•¥° ¡I5¹¡•¥¡Ð€´Ñ½À¤€¼Í…±”¤€¬€È¤ì()½¹ÍÐÍÑ…”€ô€ð…‘½ÑåÁ”¡Ñµ°øñ¡Ñµ°øñ¡•…øñµ•Ñ„¡…ÉÍ•Ðô‰ÕÑ˜´àˆøñÍÑå±”ø(€¡Ñµ°°‰½‘äìµ…É¥¸è€ÀìÝ¥‘Ñ è€‘íI5¹Ý¥‘Ñ¡õÁàì¡•¥¡Ðè€‘íI5¹¡•¥¡ÑõÁàì½Ù•É™±½Üè¡¥‘‘•¸ì‰…­É½Õ¹è€ŒÄÄÄìô(€€‘íÁ±…ä€ü‰½‘äìÑÉ…¹Í™½É´èÍ…±” ‘íY%]ô¤ìÑÉ…¹Í™½É´µ½É¥¥¸è€À€Àìõ€€è€ˆ‰ô(€€ÍÑ½Éäµ±…å•ÈìÁ½Í¥Ñ¥½¸è…‰Í½±ÕÑ”ì¥¹Í•Ðè€ÀìÁ½¥¹Ñ•Èµ•Ù•¹ÑÌè¹½¹”ìèµ¥¹‘•àè€ÄÀìô(€€ÍÑ½Éäµ±…å•È€ø€¨ìÁ½Í¥Ñ¥½¸è…‰Í½±ÕÑ”ìô(€€ÍÑ½Éäµ±…å•È€¹Ìµ™…‘”ì½Á…¥Ñäè€ÀìÑÉ…¹Í¥Ñ¥½¸è½Á…¥Ñä€ÈÐÁµÌ•…Í”ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ½¸€¹Ìµ™…‘”ì½Á…¥Ñäè€Äìô(€€ÍÑ½Éäµ±…å•È€¹ÌµàìÑÉ…¹Í™½É´èÍ…±•` À¤ìÑÉ…¹Í¥Ñ¥½¸èÑÉ…¹Í™½É´€ÔÈÁµÌÕ‰¥Œµ‰•é¥•È À¸ØÔ°€À°€À¸ÌÔ°€Ä¤°‰…­É½Õ¹µ½±½È€ÌÀÁµÌ•…Í”ìô(€€ÍÑ½Éäµ±…å•È€¹ÌµäìÑÉ…¹Í™½É´èÍ…±•d À¤ìÑÉ…¹Í¥Ñ¥½¸èÑÉ…¹Í™½É´€ÔÈÁµÌÕ‰¥Œµ‰•é¥•È À¸ØÔ°€À°€À¸ÌÔ°€Ä¤°‰…­É½Õ¹µ½±½È€ÌÀÁµÌ•…Í”ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ½¸€¹ÌµàìÑÉ…¹Í™½É´èÍ…±•` Ä¤ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ½¸€¹ÌµäìÑÉ…¹Í™½É´èÍ…±•d Ä¤ìô(€€ÍÑ½Éäµ±…å•È€¹ÌµÑ…œì™½¹Ðè€ÔÀÀ€ÄÕÁà¼ÌÁÁàÕ¤µµ½¹½ÍÁ…”°€‰•¥ÍÐ5½¹¼ˆ°€‰M5½¹¼ˆ°5•¹±¼°µ½¹½ÍÁ…”ì¡•¥¡Ðè€ÌÁÁàìÁ…‘‘¥¹œè€À€ÄÉÁàì‰½É‘•ÈµÉ…‘¥ÕÌè€ääåÁàìÝ¡¥Ñ”µÍÁ…”è¹½ÝÉ…Àì½±½Èè€™™˜ì‰…­É½Õ¹è€™˜ÑÙ„ì™½¹ÐµÙ…É¥…¹Ðµ¹Õµ•É¥ŒèÑ…‰Õ±…Èµ¹ÕµÌìÑÉ…¹Í¥Ñ¥½¸è½Á…¥Ñä€ÈÈÁµÌ•…Í”€ÄÀÁµÌ°‰…­É½Õ¹µ½±½È€ÌÀÁµÌ•…Í”°½±½È€ÌÀÁµÌ•…Í”ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ™¥á•€¹ÌµÑ…œì‰…­É½Õ¹è€˜Õ˜Õ˜Ôì½±½Èè€ŒÄÄÄìô(€€ÍÑ½Éäµ±…å•È€¹Ìµ¥¹¬ì‰…­É½Õ¹è€™˜ÑÙ„ìô(€€ÍÑ½Éäµ±…å•È€¹Ìµ¡…¥Èì‰…­É½Õ¹èÉ‰„ ÈÔÔ°ÜÜ°ÄÀØ°À¸ÔÔ¤ìô(€€ÍÑ½Éäµ±…å•È€¹Ìµ™¥±°ì‰…­É½Õ¹èÉ‰„ ÈÔÔ°ÜÜ°ÄÀØ°À¸Ä¤ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ™¥á•€¹Ìµ¥¹¬ì‰…­É½Õ¹èÉ‰„ ÈÔÔ°ÈÔÔ°ÈÔÔ°À¸äÈ¤ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ™¥á•€¹Ìµ¡…¥Èì‰…­É½Õ¹èÉ‰„ ÈÔÔ°ÈÔÔ°ÈÔÔ°À¸ÈÐ¤ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ™¥á•€¹Ìµ™¥±°ì‰…­É½Õ¹èÉ‰„ ÈÔÔ°ÈÔÔ°ÈÔÔ°À¸ÀÔ¤ìô(€€ÍÑ½Éäµ±…å•È€¹Ìµ‰½àì‰½É‘•Èè€Ä¸ÕÁàÍ½±¥€™˜ÑÙ„ì‰…­É½Õ¹èÉ‰„ ÈÔÔ°ÜÜ°ÄÀØ°À¸ÀÜ¤ìÑÉ…¹Í™½É´èÍ…±” Ä¸ÀÌ¤ìÑÉ…¹Í¥Ñ¥½¸è½Á…¥Ñä€ÈÈÁµÌ•…Í”°ÑÉ…¹Í™½É´€ÈØÁµÌ•…Í”°‰½É‘•Èµ½±½È€ÌÀÁµÌ•…Í”°‰…­É½Õ¹µ½±½È€ÌÀÁµÌ•…Í”ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ½¸€¹Ìµ‰½àìÑÉ…¹Í™½É´èÍ…±” Ä¤ìô(€€ÍÑ½Éäµ±…å•È¹Ìµ™¥á•€¹Ìµ‰½àì‰½É‘•Èµ½±½ÈèÉ‰„ ÈÔÔ°ÈÔÔ°ÈÔÔ°À¸äÈ¤ì‰…­É½Õ¹èÉ‰„ ÈÔÔ°ÈÔÔ°ÈÔÔ°À¸ÀÐ¤ìô(€€ÍÑ½Éäµ±…å•È€¹Ìµ½É¹•ÈìÝ¥‘Ñ è€áÁàì¡•¥¡Ðè€áÁàì‰…­É½Õ¹è€™™˜ì‰½É‘•Èè€ÅÁàÍ½±¥€™˜ÑÙ„ìô(€€¹É•‘¥ÐìÁ½Í¥Ñ¥½¸è…‰Í½±ÕÑ”ìÉ¥¡Ðè€ÈáÁàì‰½ÑÑ½´è€ÈÑÁàìèµ¥¹‘•àè€ÈÀìÁ…‘‘¥¹œè€ÝÁà€ÄÉÁàì‰½É‘•ÈµÉ…‘¥ÕÌè€ääåÁàì™½¹Ðè€ÔÀÀ€ÄÕÁà¼ÄÕ¤µÍ…¹ÌµÍ•É¥˜°ÍåÍÑ•´µÕ¤°€µ…ÁÁ±”µÍåÍÑ•´°€‰M•½”U$ˆ°Í…¹ÌµÍ•É¥˜ì±•ÑÑ•ÈµÍÁ…¥¹œè€À¸ÀÅ•´ì½±½ÈèÉ‰„ ÈÔÔ°ÈÔÔ°ÈÔÔ°À¸àØ¤ì‰…­É½Õ¹èÉ‰„ ÄÈ°ÄÈ°ÄÐ°À¸ØÈ¤ì‰½àµÍ¡…‘½Üè€À€À€À€ÅÁàÉ‰„ ÈÔÔ°ÈÔÔ°ÈÔÔ°À¸Ä¤ì‰…­‘É½Àµ™¥±Ñ•Èè‰±ÕÈ áÁà¤ìô(€¥™É…µ”ìÁ½Í¥Ñ¥½¸è…‰Í½±ÕÑ”ì±•™Ðè€‘í±•™ÑõÁàìÑ½Àè€‘íÑ½ÁõÁàì‰½É‘•Èè€ÀìÝ¥‘Ñ è€‘íÁ…•]¥‘Ñ¡õÁàì¡•¥¡Ðè€‘íÁ…•!•¥¡ÑõÁàìÑÉ…¹Í™½É´µ½É¥¥¸è€À€ÀìÑÉ…¹Í™½É´èÍ…±” ‘íÍ…±•ô¤ì‰…­É½Õ¹èÑÉ…¹ÍÁ…É•¹Ðìô(ð½ÍÑå±”øð½¡•…øñ‰½‘äø(€€ñ¥™É…µ”¥ô‰Á…”ˆÍÉŒôˆ½}}ÍÑ½Éä¼‘í•¹½‘•UI%½µÁ½¹•¹Ð¡™¥±”¹Í±¥”¡É½½Ð¹±•¹Ñ €¬€Ä¤¥ôˆøð½¥™É…µ”ø(€€ñ‘¥Ø¥ô‰ÍÑ½Éäµ±…å•Èˆøð½‘¥Øø(€€ñ‘¥Ø±…ÍÌô‰É•‘¥ÐˆùÕ¹Í±½À‰ä¡•å‘…µ¥Èð½‘¥Øø(€€ñÍÉ¥ÁÐø(€€€Ý¥¹‘½Ü¹}}ÍÑ…”€ôì½¹˜èìÍ…±”è€‘íÍ…±•ô°àè€‘í±•™Ñô°äè€‘íÑ½Áôôôì(€€ð½ÍÉ¥ÁÐø(ð½‰½‘äøð½¡Ñµ°ù€ì()½¹ÍÐÉÕ¹Ñ¥µ”€ô€(  ¤€ôøì(€½¹ÍÐÉ•€ô€ˆ™˜ÑÙ„ˆì(€½¹ÍÐÍÁÉ¥¹œ€ô€‰Õ‰¥Œµ‰•é¥•È À¸Ì°€Ä¸ÄÈ°€À¸ÐÔ°€Ä¤ˆì(€½¹ÍÐ•…Í”€ô€‰Õ‰¥Œµ‰•é¥•È À¸ÐÔ°€À°€À¸È°€Ä¤ˆì(€½¹ÍÐ±…å½ÕÐ€ôl‰Á…‘‘¥¹œˆ°€‰µ…É¥¸ˆ°€‰…Àˆ°€‰É½Üµ…Àˆ°€‰½±Õµ¸µ…Àˆ°€‰Ý¥‘Ñ ˆ°€‰¡•¥¡Ðˆ°€‰µ¥¸µÝ¥‘Ñ ˆ°€‰µ¥¸µ¡•¥¡Ðˆ°€‰µ…àµÝ¥‘Ñ ˆ°€‰µ…àµ¡•¥¡Ðˆ°€‰Ñ½Àˆ°€‰É¥¡Ðˆ°€‰‰½ÑÑ½´ˆ°€‰±•™Ðˆ°€‰¥¹Í•Ðˆ°€‰™½¹ÐµÍ¥é”ˆ°€‰±¥¹”µ¡•¥¡Ðˆ°€‰±•ÑÑ•ÈµÍÁ…¥¹œˆ°€‰™½¹ÐµÝ•¥¡Ðˆ°€‰ÑÉ…¹Í™½É´ˆ°€‰ÑÉ…¹Í±…Ñ”ˆ°€‰Í…±”ˆ°€‰É½Ñ…Ñ”ˆ°€‰‰½É‘•ÈµÝ¥‘Ñ ˆ°€‰½ÕÑ±¥¹”µÝ¥‘Ñ ˆ°€‰™±•àµ‰…Í¥Ìˆ°€‰É¥µÑ•µÁ±…Ñ”µ½±Õµ¹Ìˆ°€‰É¥µÑ•µÁ±…Ñ”µÉ½ÝÌ‰tì(€½¹ÍÐÑ¥¹Ð€ôl‰½±½Èˆ°€‰‰…­É½Õ¹µ½±½Èˆ°€‰‰½É‘•Èµ½±½Èˆ°€‰½ÕÑ±¥¹”µ½±½Èˆ°€‰™¥±°ˆ°€‰ÍÑÉ½­”ˆ°€‰ÍÑÉ½­”µ‘…Í¡½™™Í•Ðˆ°€‰ÍÑÉ½­”µÝ¥‘Ñ ˆ°€‰‰½àµÍ¡…‘½Üˆ°€‰Ñ•áÐµÍ¡…‘½Üˆ°€‰‰½É‘•ÈµÉ…‘¥ÕÌˆ°€‰½Á…¥Ñäˆ°€‰™¥±Ñ•Èˆ°€‰‰…­‘É½Àµ™¥±Ñ•Èˆ°€‰±¥ÀµÁ…Ñ ˆ°€‰Ñ•áÐµ‘•½É…Ñ¥½¸µ½±½Èˆ°€ˆµÝ•‰­¥ÐµÑ•áÐµ™¥±°µ½±½È‰tì(€½¹ÍÐÑÉ…¹Í¥Ñ¥½¸€ôl¸¸¹±…å½ÕÐ¹µ…À ¡À¤€ôøÀ€¬€ˆ€ÜÀÁµÌ€ˆ€¬ÍÁÉ¥¹œ€¬€ˆÙ…È ´µÝ…Ù”°€ÁµÌ¤ˆ¤°€¸¸¹Ñ¥¹Ð¹µ…À ¡À¤€ôøÀ€¬€ˆ€äÀÁµÌ€ˆ€¬•…Í”€¬€ˆÙ…È ´µÝ…Ù”°€ÁµÌ¤ˆ¥t¹©½¥¸ ˆ°€ˆ¤ì(€½¹ÍÐÉ¥Í”€ô€‰Õ‰¥Œµ‰•é¥•È À¸ÄÜ°€À¸àÐ°€À¸ÐÐ°€Ä¤ˆì(€½¹ÍÐÍÑ•ÁÌ€ô€‘í)M=8¹ÍÑÉ¥¹¥™ä¡ÍÑ•ÁÌ¥ôì(€±•ÐÍÌ€ôq€(€€€€éÉ½½Ðì¥¹Ñ•ÉÁ½±…Ñ”µÍ¥é”è…±±½Üµ­•åÝ½É‘Ììô(€€€¡Ñµ°¹ÍÑ½Éäµ±¥Ù”€¨°¡Ñµ°¹ÍÑ½Éäµ±¥Ù”€¨èé‰•™½É”°¡Ñµ°¹ÍÑ½Éäµ±¥Ù”€¨èé…™Ñ•ÈìÑÉ…¹Í¥Ñ¥½¸èp‘íÑÉ…¹Í¥Ñ¥½¹ô€…¥µÁ½ÉÑ…¹Ðìô(€€€€¹ÍÝ…Àì‘¥ÍÁ±…äè¥¹±¥¹”µÉ¥ì©ÕÍÑ¥™äµ¥Ñ•µÌèÍÑ…ÉÐì…±¥¸µ¥Ñ•µÌèÍÑ…ÉÐìÙ•ÉÑ¥…°µ…±¥¸èÑ½Àì½Ù•É™±½ÜèÙ¥Í¥‰±”ìô(€€€‘¥Ø¹ÍÝ…À°À¹ÍÝ…À° Ä¹ÍÝ…À° È¹ÍÝ…À° Ì¹ÍÝ…À°±¤¹ÍÝ…Àì‘¥ÍÁ±…äèÉ¥ìô(€€€€¹ÍÝ…À€ø€¹™É½´°€¹ÍÝ…À€ø€¹Ñ¼ìÉ¥µ…É•„è€Ä€¼€Äìô(€€€€¹ÍÝ…À€ø€¹Ñ¼ì½Á…¥Ñäè€ÀìÁ½¥¹Ñ•Èµ•Ù•¹ÑÌè¹½¹”ìô(€€€€¹ÍÝ…À€ø€¹Ñ¼€¹ ì‘¥ÍÁ±…äè¥¹±¥¹”µ‰±½¬ì½Á…¥Ñäè€ÀìÑÉ…¹Í™½É´èÑÉ…¹Í±…Ñ•d ÐÀ”¤ì™¥±Ñ•Èè‰±ÕÈ áÁà¤ìô(€€€¡Ñµ°¹ÍÑ½Éäµ±¥Ù”€¹ÍÝ…À€ø€¹Ñ¼€¹ ìÑÉ…¹Í¥Ñ¥½¸è½Á…¥Ñä€ÜÀÁµÌp‘íÉ¥Í•ô…±Œ¡Ù…È ´µÝ…Ù”°€ÁµÌ¤€¬€ÄÐÁµÌ€¬Ù…È ´µ¤¤€¨€ÄÙµÌ¤°ÑÉ…¹Í™½É´€ÜÀÁµÌp‘íÉ¥Í•ô…±Œ¡Ù…È ´µÝ…Ù”°€ÁµÌ¤€¬€ÄÐÁµÌ€¬Ù…È ´µ¤¤€¨€ÄÙµÌ¤°™¥±Ñ•È€ÜÀÁµÌp‘íÉ¥Í•ô…±Œ¡Ù…È ´µÝ…Ù”°€ÁµÌ¤€¬€ÄÐÁµÌ€¬Ù…È ´µ¤¤€¨€ÄÙµÌ¤€…¥µÁ½ÉÑ…¹Ðìô(€€€m‘…Ñ„µ¥¹tì½Á…¥Ñäè€ÀìÑÉ…¹Í™½É´èÑÉ…¹Í±…Ñ•d ÄÁÁà¤Í…±” À¸äà¤ìô(€q€ì(€ÍÑ•ÁÌ¹™½É…  ¡|°¥¹‘•à¤€ôøì(€€€½¹ÍÐ¬€ô¥¹‘•à€¬€Äì(€€€ÍÌ€¬ôq€(€€€€€¡Ñµ°¹Íp‘í­ô€¹ÍÝ…Ám‘…Ñ„µ…Ðô‰p‘í­ô‰t€ø€¹™É½´ì½Á…¥Ñäè€Àì™¥±Ñ•Èè‰±ÕÈ ÄÁÁà¤ìÑÉ…¹Í™½É´èÑÉ…¹Í±…Ñ•d ´ÄÑÁà¤ìô(€€€€€¡Ñµ°¹Íp‘í­ô€¹ÍÝ…Ám‘…Ñ„µ…Ðô‰p‘í­ô‰t€ø€¹Ñ¼ì½Á…¥Ñäè€Äìô(€€€€€¡Ñµ°¹Íp‘í­ô€¹ÍÝ…Ám‘…Ñ„µ…Ðô‰p‘í­ô‰t€ø€¹Ñ¼€¹ ì½Á…¥Ñäè€ÄìÑÉ…¹Í™½É´è¹½¹”ì™¥±Ñ•Èè¹½¹”ìô(€€€€€¡Ñµ°¹Íp‘í­ôm‘…Ñ„µ¥¸ô‰p‘í­ô‰tì½Á…¥Ñäè€ÄìÑÉ…¹Í™½É´è¹½¹”ìô(€€€€€¡Ñµ°¹Íp‘í­ôm‘…Ñ„µ½ÕÐô‰p‘í­ô‰tì½Á…¥Ñäè€Àìµ…àµ¡•¥¡Ðè€À€…¥µÁ½ÉÑ…¹Ðìµ…àµÝ¥‘Ñ è€À€…¥µÁ½ÉÑ…¹Ðìµ…É¥¸µÑ½Àè€À€…¥µÁ½ÉÑ…¹Ðìµ…É¥¸µ‰½ÑÑ½´è€À€…¥µÁ½ÉÑ…¹ÐìÁ…‘‘¥¹œè€À€…¥µÁ½ÉÑ…¹Ðì‰½É‘•ÈµÝ¥‘Ñ è€À€…¥µÁ½ÉÑ…¹Ðìô(€€€q€ì(€ô¤ì((€™Õ¹Ñ¥½¸±•ÑÑ•ÉÌ¡¹½‘”¤ì(€€€±•Ð¥¹‘•à€ô€Àì(€€€½¹ÍÐÝ…±¬€ô€¡•°¤€ôøì(€€€€€l¸¸¹•°¹¡¥±‘9½‘•Ít¹™½É…  ¡¡¥±¤€ôøì(€€€€€€€¥˜€¡¡¥±¹¹½‘•QåÁ”€ôôô€Ì¤ì(€€€€€€€€€½¹ÍÐ™É…œ€ô‘½Õµ•¹Ð¹É•…Ñ•½Õµ•¹ÑÉ…µ•¹Ð ¤ì(€€€€€€€€€¡¥±¹Ñ•áÑ½¹Ñ•¹Ð¹ÍÁ±¥Ð ¼¡qqÌ¬¤¼¤¹™½É…  ¡Á…ÉÐ¤€ôøì(€€€€€€€€€€€¥˜€ …Á…ÉÐ¤É•ÑÕÉ¸ì(€€€€€€€€€€€¥˜€ ½yqqÌ¬¼¹Ñ•ÍÐ¡Á…ÉÐ¤¤É•ÑÕÉ¸™É…œ¹…ÁÁ•¹‘¡¥±¡‘½Õµ•¹Ð¹É•…Ñ•Q•áÑ9½‘”¡Á…ÉÐ¤¤ì(€€€€€€€€€€€½¹ÍÐÝ½É€ô‘½Õµ•¹Ð¹É•…Ñ•±•µ•¹Ð ‰ÍÁ…¸ˆ¤ì(€€€€€€€€€€€Ý½É¹ÍÑå±”¹‘¥ÍÁ±…ä€ô€‰¥¹±¥¹”µ‰±½¬ˆì(€€€€€€€€€€€Ý½É¹ÍÑå±”¹Ý¡¥Ñ•MÁ…”€ô€‰¹½ÝÉ…Àˆì(€€€€€€€€€€€l¸¸¹Á…ÉÑt¹™½É…  ¡¡…È¤€ôøì(€€€€€€€€€€€€€½¹ÍÐÍÁ…¸€ô‘½Õµ•¹Ð¹É•…Ñ•±•µ•¹Ð ‰ÍÁ…¸ˆ¤ì(€€€€€€€€€€€€€ÍÁ…¸¹±…ÍÍ9…µ”€ô€‰ ˆì(€€€€€€€€€€€€€ÍÁ…¸¹ÍÑå±”¹Í•ÑAÉ½Á•ÉÑä ˆ´µ¤ˆ°¥¹‘•à¬¬¤ì(€€€€€€€€€€€€€ÍÁ…¸¹Ñ•áÑ½¹Ñ•¹Ð€ô¡…Èì(€€€€€€€€€€€€€Ý½É¹…ÁÁ•¹‘¡¥±¡ÍÁ…¸¤ì(€€€€€€€€€€€ô¤ì(€€€€€€€€€€€™É…œ¹…ÁÁ•¹‘¡¥±¡Ý½É¤ì(€€€€€€€€€ô¤ì(€€€€€€€€€¡¥±¹É•Á±…•]¥Ñ ¡™É…œ¤ì(€€€€€€€ô•±Í”¥˜€¡¡¥±¹¹½‘•QåÁ”€ôôô€Ä€˜˜¡¥±¹Ñ…9…µ”¹Ñ½1½Ý•É…Í” ¤€„ôô€‰ÍÙœˆ¤ì(€€€€€€€€€Ý…±¬¡¡¥±¤ì(€€€€€€€ô(€€€€€ô¤ì(€€€ôì(€€€Ý…±¬¡¹½‘”¤ì(€ô((€½¹ÍÐ½¹˜€ôÝ¥¹‘½Ü¹Á…É•¹Ð¹}}ÍÑ…”¹½¹˜ì(€™Õ¹Ñ¥½¸±…å•È ¤ì(€€€É•ÑÕÉ¸Ý¥¹‘½Ü¹Á…É•¹Ð¹‘½Õµ•¹Ð¹•Ñ±•µ•¹Ñ	å% ‰ÍÑ½Éäµ±…å•Èˆ¤ì(€ô((€½¹ÍÐ‰½à€ô€¡•°¤€ôø•°¹•Ñ	½Õ¹‘¥¹±¥•¹ÑI•Ð ¤ì(€½¹ÍÐÍà€ô€¡à¤€ôø½¹˜¹à€¬à€¨½¹˜¹Í…±”ì(€½¹ÍÐÍä€ô€¡ä¤€ôø½¹˜¹ä€¬ä€¨½¹˜¹Í…±”ì(€™Õ¹Ñ¥½¸ÁÕÐ¡±…ÍÍ9…µ”°ÍÑå±”°¡Ñµ°¤ì(€€€½¹ÍÐ¹½‘”€ôÝ¥¹‘½Ü¹Á…É•¹Ð¹‘½Õµ•¹Ð¹É•…Ñ•±•µ•¹Ð ‰‘¥Øˆ¤ì(€€€¹½‘”¹±…ÍÍ9…µ”€ô±…ÍÍ9…µ”ì(€€€=‰©•Ð¹…ÍÍ¥¸¡¹½‘”¹ÍÑå±”°ÍÑå±”¤ì+y¶‰žËkºwµçHÛÛœÝZ\œÈH×NÂˆÜ›Ý\Ë™›Ü‘XXÚ
 
-const usage = "usage: node story.mjs <story.html> <out.mp4> [--wide], or node story.mjs <story.html> --play to watch it live in a browser window";
-const args = process.argv.slice(2);
-const [input, out] = args.filter((arg) => !arg.startsWith("--"));
-const wide = args.includes("--wide");
-const play = args.includes("--play");
-if (!input || (!out && !play)) {
-  console.error(usage);
-  process.exit(1);
-}
+\Ý
+HOˆÂˆÛÛœÝ][\ÈH\Ý™š[\Š
+[
+HOˆ›Þ
+[
+KšZYÚˆ	‰ˆ›Þ
+[
+KÜ[›™\’ZYÚ
+KœÛÜ
 
-async function browserKit() {
-  for (const name of ["playwright", "playwright-core"]) {
-    try {
-      return await import(name);
-    } catch {}
-    try {
-      return createRequire(join(process.cwd(), "package.json"))(name);
-    } catch {}
-  }
-  console.error("Playwright is not installed. In your project, run `npm install -D playwright` followed by `npx playwright install chromium`.");
-  process.exit(1);
-}
+KŠHOˆ›Þ
+JKÜH›Þ
+ŠKÜ
+NÂˆ›Üˆ
+]HHNÈH][\Ë›[™ÝÈJÊÊHÂˆYˆ
+›Þ
+][\ÖÚWJKÜH›Þ
+][\ÖÚHHWJK˜›ÝÛHHŠHÛÛ[YNÂˆZ\œËœ\Ú
+ÈÜ›Ý\ˆ][\ËX›Ý™Nˆ][\ÖÚHHWK™[ÝÎˆ][\ÖÚWK›Ù\ÎˆÂˆš[ˆ]
+œËYš[Ë^‹ßJKÜˆ]
+œËZZ\ˆË^‹ßJK›ÝÛNˆ]
+œËZZ\ˆË^‹ßJKˆ[\Žˆ]
+œËZ[šÈË^H‹ßJKØ\Üˆ]
+œËZ[šÈË^‹ßJKØ\›ÝÛNˆ]
+œËZ[šÈË^‹ßJKˆYÎˆ]
+œË]YÈËY˜YH‹ßJKˆHJNÂˆBˆJNÂˆ™]\›ˆ
 
-if (!play) {
-  try {
-    execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
-  } catch {
-    console.error("ffmpeg is not installed. Install it to render the video, for example `brew install ffmpeg`.");
-    process.exit(1);
-  }
-}
+HOˆÂˆ›Üˆ
+ÛÛœÝÈÜ›Ý\X›Ý™K™[ÝË›Ù\ÈHÙˆZ\œÊHÂˆÛÛœÝHH›Þ
+X›Ý™JNÂˆÛÛœÝˆH›Þ
+™[ÝÊNÂˆÛÛœÝYHÞ
+X]›Z[Š‹‹™Ü›Ý\›X\
 
-const file = resolve(input);
-const root = dirname(file);
-const html = readFileSync(file, "utf8");
-// A meta tag is valid HTML whatever order its attributes are in and
-// whichever quotes they use, so read the tag first, then its attributes.
-const meta = (name) => {
-  for (const [, attrs] of html.matchAll(/<meta\s+([^>]*)>/gi)) {
-    const get = (attr) =>
-      new RegExp(`(?:^|\\s)${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i")
-        .exec(attrs)
-        ?.slice(1)
-        .find((value) => value !== undefined);
-    if (get("name")?.toLowerCase() === name) return get("content");
-  }
-  return undefined;
-};
-const steps = (meta("unslop-steps") ?? "")
-  .split(",")
-  .map((step) => step.trim())
-  .filter(Boolean);
-if (steps.length === 0) {
-  console.error('story.html needs <meta name="unslop-steps" content="Spacing, Color, Type"> listing the steps in order');
-  process.exit(1);
-}
-const frameRaw = meta("unslop-frame") ?? "0 0 960";
-const frame = frameRaw.split(/\s+/).filter(Boolean);
-const [frameX, frameY, frameWidth] = frame.map(Number);
-if (frame.length !== 3 || frame.some((value) => !Number.isFinite(Number(value))) || frameWidth <= 0) {
-  console.error(`unslop-frame must be three numbers, like "0 0 960", with a width above 0 â€” got "${frameRaw}"`);
-  process.exit(1);
-}
-const count = (pattern) => html.match(pattern)?.length ?? 0;
-const warn = (text) => console.warn(`warning: ${text}`);
-const swaps = count(/class="(?:[^"]*\s)?swap(?:\s[^"]*)?"/g);
-if (swaps > 8) warn(`${swaps} swaps, use swaps sparingly, only where the words change, at most eight in a story`);
-if (/border-radius\s*:[^;}"]*\b9{3,4}px/i.test(html)) warn("pills: write their radius as half the height, like 23px, not 9999px, or the corner only changes in the last frame");
-if (/\b100vh\b/i.test(html)) warn("the story page renders 1440 wide and at least 900 tall, so do not size things from 100vh");
-const slops = count(/\sdata-slop\b/g);
-if (slops > 5) warn(`${slops} data-slop marks, at most five, on the clearest examples that sit apart from each other`);
-const radii = count(/\sdata-radius\b/g);
-if (radii && (radii < 2 || radii > 4)) warn(`${radii} data-radius marks, data-radius goes on two to four buttons and cards whose corners change`);
-const stacks = new Map();
-for (const [, name] of html.matchAll(/\sdata-gap(?:\s*=\s*"([^"]*)")?/g)) stacks.set(name || "main", (stacks.get(name || "main") ?? 0) + 1);
-stacks.forEach((blocks, name) => {
-  if (blocks < 5 || blocks > 7) warn(`data-gap="${name}" has ${blocks} blocks, ${blocks - 1} gaps, aim for four to six measured gaps per stack`);
-});
-const kindOf = (text) => (/spac/i.test(text) ? "spacing" : /detail|radius|corner/i.test(text) ? "details" : null);
+[
+HOˆ›Þ
+[
+K›Y
+JJNÂˆÛÛœÝ[\ˆHX]›X^
+MYHŒ
+NÂˆÛÛœÝÜHÞJK˜›ÝÛJNÂˆÛÛœÝÚ^™HHX]›X^
+
+‹ÜHK˜›ÝÛJH
+ˆÛÛ™‹œØØ[JNÂˆÛÛœÝ˜[YHHX]œ›Ý[™
+‹ÜHK˜›ÝÛJNÂˆÛÛœÝšYÚHÙ]™\˜[ÈÞ
+X]›X^
+‹‹™Ü›Ý\›X\
 
-const FRAME = wide ? { width: 1920, height: 1080 } : { width: 1080, height: 1080 };
-const PAGE_WIDTH = 1440;
-const MARGIN = 72;
-const VIEW = 0.75;
-const scale = (FRAME.width - MARGIN) / frameWidth;
-const offsetX = MARGIN / scale - frameX;
-const offsetY = MARGIN / scale - frameY;
-const padLeft = Math.max(0, offsetX);
-const padTop = Math.max(0, offsetY);
-const left = Math.min(0, offsetX) * scale;
-const top = Math.min(0, offsetY) * scale;
-const pageWidth = Math.max(PAGE_WIDTH + padLeft, Math.ceil((FRAME.width - left) / scale) + 2);
-const padRight = pageWidth - PAGE_WIDTH - padLeft;
-const pageHeight = Math.max(900 + padTop, Math.ceil((FRAME.height - top) / scale) + 2);
+[
+HOˆ›Þ
+[
+KœšYÚ
+JJH
+ÈˆÝYÙUÚYÂˆÛÛœÝÝ\HÙ]™\˜[È[\ˆHˆÂˆÛÛœÝ˜[™HÈYˆÝ\
+Èœ‹ÚYˆšYÚHÝ\
+Èœ‹˜[œÙ›Ü›SÜšYÚ[Žˆ[\ˆHÝ\
+ÈœL	HˆNÂˆØš™XÝ˜\ÜÚYÛŠ›Ù\Ë™š[œÝ[K˜[™ÈÜˆÜ
+Èœ‹ZYÚˆÚ^™H
+ÈœˆJNÂˆØš™XÝ˜\ÜÚYÛŠ›Ù\ËÜœÝ[K˜[™ÈÜˆÜ
+Èœ‹ZYÚˆŒ\ˆJNÂˆØš™XÝ˜\ÜÚYÛŠ›Ù\Ë˜›ÝÛKœÝ[K˜[™ÈÜˆÜ
+ÈÚ^™HHH
+Èœ‹ZYÚˆŒ\ˆJNÂˆØš™XÝ˜\ÜÚYÛŠ›Ù\Ëœ[\‹œÝ[KÈYˆ[\ˆ
+Èœ‹ÜˆÜ
+Èœ‹ÚYˆŒK\‹ZYÚˆÚ^™H
+Èœ‹˜[œÙ›Ü›SÜšYÚ[ŽˆL	HˆJNÂˆØš™XÝ˜\ÜÚYÛŠ›Ù\Ë˜Ø\ÜœÝ[KÈYˆ[\ˆH
+Èœ‹ÜˆÜ
+Èœ‹ÚYˆŽ\‹ZYÚˆŒK\ˆJNÂˆØš™XÝ˜\ÜÚYÛŠ›Ù\Ë˜Ø\›ÝÛKœÝ[KÈYˆ[\ˆH
+Èœ‹ÜˆÜ
+ÈÚ^™HHKH
+Èœ‹ÚYˆŽ\‹ZYÚˆŒK\ˆJNÂˆÛÛœÝ›ÛÛHH[\ˆHLˆÂˆØš™XÝ˜\ÜÚYÛŠ›Ù\ËYËœÝ[KÈYˆ
+›ÛÛHÈ[\ˆHLˆ[\ˆ
+ÈLŠH
+Èœ‹ÜˆÜ
+ÈÚ^™HÈˆHMH
+Èœ‹˜[œÛ]Nˆ›ÛÛHÈ‹LL	HˆˆŒˆJNÂˆÛÛœÝ^H˜[YH
+ÈœŽÂˆYˆ
+›Ù\ËYË^ÛÛ[OOH^
+H›Ù\ËYË^ÛÛ[H^ÂˆÛÛœÝY[ˆH˜[YHÈŒˆˆˆŽÂˆØš™XÝ˜[Y\Ê›Ù\ÊK™›Ü‘XXÚ
 
-const stage = `<!doctype html><html><head><meta charset="utf-8"><style>
-  html, body { margin: 0; width: ${FRAME.width}px; height: ${FRAME.height}px; overflow: hidden; background: #111; }
-  ${play ? `body { transform: scale(${VIEW}); transform-origin: 0 0; }` : ""}
-  #story-layer { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
-  #story-layer > * { position: absolute; }
-  #story-layer .s-fade { opacity: 0; transition: opacity 240ms ease; }
-  #story-layer.s-on .s-fade { opacity: 1; }
-  #story-layer .s-x { transform: scaleX(0); transition: transform 520ms cubic-bezier(0.65, 0, 0.35, 1), background-color 300ms ease; }
-  #story-layer .s-y { transform: scaleY(0); transition: transform 520ms cubic-bezier(0.65, 0, 0.35, 1), background-color 300ms ease; }
-  #story-layer.s-on .s-x { transform: scaleX(1); }
-  #story-layer.s-on .s-y { transform: scaleY(1); }
-  #story-layer .s-tag { font: 500 15px/30px ui-monospace, "Geist Mono", "SF Mono", Menlo, monospace; height: 30px; padding: 0 12px; border-radius: 999px; white-space: nowrap; color: #fff; background: #ff4d6a; font-variant-numeric: tabular-nums; transition: opacity 220ms ease 100ms, background-color 300ms ease, color 300ms ease; }
-  #story-layer.s-fixed .s-tag { background: #f5f5f5; color: #111; }
-  #story-layer .s-ink { background: #ff4d6a; }
-  #story-layer .s-hair { background: rgba(255,77,106,0.55); }
-  #story-layer .s-fill { background: rgba(255,77,106,0.1); }
-  #story-layer.s-fixed .s-ink { background: rgba(255,255,255,0.92); }
-  #story-layer.s-fixed .s-hair { background: rgba(255,255,255,0.24); }
-  #story-layer.s-fixed .s-fill { background: rgba(255,255,255,0.05); }
-  #story-layer .s-box { border: 1.5px solid #ff4d6a; background: rgba(255,77,106,0.07); transform: scale(1.03); transition: opacity 220ms ease, transform 260ms ease, border-color 300ms ease, background-color 300ms ease; }
-  #story-layer.s-on .s-box { transform: scale(1); }
-  #story-layer.s-fixed .s-box { border-color: rgba(255,255,255,0.92); background: rgba(255,255,255,0.04); }
-  #story-layer .s-corner { width: 8px; height: 8px; background: #fff; border: 1px solid #ff4d6a; }
-  .credit { position: absolute; right: 28px; bottom: 24px; z-index: 20; padding: 7px 12px; border-radius: 999px; font: 500 15px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.01em; color: rgba(255,255,255,0.86); background: rgba(12,12,14,0.62); box-shadow: 0 0 0 1px rgba(255,255,255,0.1); backdrop-filter: blur(8px); }
-  iframe { position: absolute; left: ${left}px; top: ${top}px; border: 0; width: ${pageWidth}px; height: ${pageHeight}px; transform-origin: 0 0; transform: scale(${scale}); background: transparent; }
-</style></head><body>
-  <iframe id="page" src="/__story/${encodeURIComponent(file.slice(root.length + 1))}"></iframe>
-  <div id="story-layer"></div>
-  <div class="credit">unslop by @heydamir</div>
-  <script>
-    window.__stage = { conf: { scale: ${scale}, x: ${left}, y: ${top} } };
-  </script>
-</body></html>`;
+›ÙJHOˆÂˆYˆ
+›ÙKœÝ[Kš\ÚXš[]HOOH
+Y[ˆÈšY[ˆˆˆˆŠJH›ÙKœÝ[Kš\ÚXš[]HHY[ˆÈšY[ˆˆˆˆŽÂˆJNÂˆBˆNÂˆB‚ˆ[˜Ý[Ûˆ]Z[Ê
+HÂˆÛÛœÝ][\ÈHË‹‹™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+–Ù]K\˜Y]\×HŠWK™š[\Š
+[
+HOˆ›Þ
+[
+K˜›ÝÛHˆ	‰ˆ›Þ
+[
+KÜ[›™\’ZYÚ
+K›X\
 
-const runtime = `
-(() => {
-  const red = "#ff4d6a";
-  const spring = "cubic-bezier(0.3, 1.12, 0.45, 1)";
-  const ease = "cubic-bezier(0.45, 0, 0.2, 1)";
-  const layout = ["padding", "margin", "gap", "row-gap", "column-gap", "width", "height", "min-width", "min-height", "max-width", "max-height", "top", "right", "bottom", "left", "inset", "font-size", "line-height", "letter-spacing", "font-weight", "transform", "translate", "scale", "rotate", "border-width", "outline-width", "flex-basis", "grid-template-columns", "grid-template-rows"];
-  const tint = ["color", "background-color", "border-color", "outline-color", "fill", "stroke", "stroke-dashoffset", "stroke-width", "box-shadow", "text-shadow", "border-radius", "opacity", "filter", "backdrop-filter", "clip-path", "text-decoration-color", "-webkit-text-fill-color"];
-  const transition = [...layout.map((p) => p + " 700ms " + spring + " var(--wave, 0ms)"), ...tint.map((p) => p + " 900ms " + ease + " var(--wave, 0ms)")].join(", ");
-  const rise = "cubic-bezier(0.17, 0.84, 0.44, 1)";
-  const steps = ${JSON.stringify(steps)};
-  let css = \`
-    :root { interpolate-size: allow-keywords; }
-    html.story-live *, html.story-live *::before, html.story-live *::after { transition: \${transition} !important; }
-    .swap { display: inline-grid; justify-items: start; align-items: start; vertical-align: top; overflow: visible; }
-    div.swap, p.swap, h1.swap, h2.swap, h3.swap, li.swap { display: grid; }
-    .swap > .from, .swap > .to { grid-area: 1 / 1; }
-    .swap > .to { opacity: 0; pointer-events: none; }
-    .swap > .to .ch { display: inline-block; opacity: 0; transform: translateY(40%); filter: blur(8px); }
-    html.story-live .swap > .to .ch { transition: opacity 700ms \${rise} calc(var(--wave, 0ms) + 140ms + var(--ci) * 16ms), transform 700ms \${rise} calc(var(--wave, 0ms) + 140ms + var(--ci) * 16ms), filter 700ms \${rise} calc(var(--wave, 0ms) + 140ms + var(--ci) * 16ms) !important; }
-    [data-in] { opacity: 0; transform: translateY(10px) scale(0.98); }
-  \`;
-  steps.forEach((_, index) => {
-    const k = index + 1;
-    css += \`
-      html.s\${k} .swap[data-at="\${k}"] > .from { opacity: 0; filter: blur(10px); transform: translateY(-14px); }
-      html.s\${k} .swap[data-at="\${k}"] > .to { opacity: 1; }
-      html.s\${k} .swap[data-at="\${k}"] > .to .ch { opacity: 1; transform: none; filter: none; }
-      html.s\${k} [data-in="\${k}"] { opacity: 1; transform: none; }
-      html.s\${k} [data-out="\${k}"] { opacity: 0; max-height: 0 !important; max-width: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; padding: 0 !important; border-width: 0 !important; }
-    \`;
-  });
+[
+HOˆÂˆÛÛœÝÜ˜\H]
+œËY˜YH‹ßK	Ï]ˆÛ\ÜÏHœËX›ÞˆÝ[OHœÜÚ][ÛŽ˜XœÛÛ]NÚ[œÙ]ŒÙ]‰ÊNÂˆ™]\›ˆÈ[Ü˜\Ý][™NˆÜ˜\™š\œÝÚ[YÎˆ]
+œË]YÈËY˜YH‹ßJHNÂˆJNÂˆ™]\›ˆ
 
-  function letters(node) {
-    let index = 0;
-    const walk = (el) => {
-      [...el.childNodes].forEach((child) => {
-        if (child.nodeType === 3) {
-          const frag = document.createDocumentFragment();
-          child.textContent.split(/(\\s+)/).forEach((part) => {
-            if (!part) return;
-            if (/^\\s+$/.test(part)) return frag.appendChild(document.createTextNode(part));
-            const word = document.createElement("span");
-            word.style.display = "inline-block";
-            word.style.whiteSpace = "nowrap";
-            [...part].forEach((char) => {
-              const span = document.createElement("span");
-              span.className = "ch";
-              span.style.setProperty("--ci", index++);
-              span.textContent = char;
-              word.appendChild(span);
-            });
-            frag.appendChild(word);
-          });
-          child.replaceWith(frag);
-        } else if (child.nodeType === 1 && child.tagName.toLowerCase() !== "svg") {
-          walk(child);
-        }
-      });
-    };
-    walk(node);
-  }
+HOˆÂˆ›Üˆ
+ÛÛœÝÈ[Ü˜\Ý][™KYÈHÙˆ][\ÊHÂˆÛÛœÝˆH›Þ
+[
+NÂˆÛÛœÝ˜Y]\ÈHX]œ›Ý[™
+X]›Z[Š\œÙQ›Ø]
+Ù]ÛÛ\]YÝ[J[
+K˜›Ü™\•ÜY˜Y]\ÊH‹ÚYÈ‹‹šZYÚÈŠJNÂˆÛÛœÝYHHÈÛÛ™‹œØØ[NÂˆØš™XÝ˜\ÜÚYÛŠÜ˜\œÝ[K™XÝ
+‹›YHY‹ÜHY‹ÚY
+ÈY
+ˆ‹‹šZYÚ
+ÈY
+ˆŠJNÂˆÝ][™KœÝ[K˜›Ü™\”˜Y]\ÈH˜Y]\È
+ˆÛÛ™‹œØØ[H
+ÈH
+ÈœŽÂˆØš™XÝ˜\ÜÚYÛŠYËœÝ[KÈYˆÞ
+‹›Y
+H
+Èœ‹ÜˆÞJ‹˜›ÝÛJH
+ÈLˆ
+ÈœˆJNÂˆÛÛœÝ^Hœˆˆ
+È˜Y]\ÎÂˆYˆ
+YË^ÛÛ[OOH^
+HYË^ÛÛ[H^ÂˆBˆNÂˆB‚ˆÛÛœÝÚ[™ÈHÈ]Y]ÜXÚ[™Ë]Z[ÈNÂˆÛÛœÝX[˜YÙYH™]ÈÙXZÓX\
 
-  const conf = window.parent.__stage.conf;
-  function layer() {
-    return window.parent.document.getElementById("story-layer");
-  }
+NÂˆ]Ý\œ™[H[Âˆ]Ý\[™ÈH˜[ÙNÂ‚ˆÚ[™ÝË—×ÜÝÜžHHÂˆ[œÝ[
 
-  const box = (el) => el.getBoundingClientRect();
-  const sx = (x) => conf.x + x * conf.scale;
-  const sy = (y) => conf.y + y * conf.scale;
-  function put(className, style, html) {
-    const node = window.parent.document.createElement("div");
-    node.className = className;
-    Object.assign(node.style, style);
-    if (html) node.innerHTML = html;
-    layer().appendChild(node);
-    return node;
-  }
-  const rect = (left, top, width, height) => ({ left: sx(left) + "px", top: sy(top) + "px", width: width * conf.scale + "px", height: height * conf.scale + "px" });
+HÂˆÛÛœÝÝ[HHØÝ[Y[˜Ü™X]Q[[Y[
+œÝ[HŠNÂˆÝ[KšYHœÝÜžK\Ý[HŽÂˆÝ[K^ÛÛ[HÜÜÎÂˆØÝ[Y[šXY˜\[™Ú[
+Ý[JNÂˆØÝ[Y[œ]Y\žTÙ[XÝÜ[
+‹œÝØ\ˆÈŠK™›Ü‘XXÚ
+]\œÊNÂˆØÝ[Y[œ]Y\žTÙ[XÝÜ[
+–Ù]K[Ý]HŠK™›Ü‘XXÚ
 
-  function audit() {
-    document.querySelectorAll("[data-slop]").forEach((el, index) => {
-      const b = box(el);
-      if (b.width < 4 || b.bottom < 0 || b.top > innerHeight) return;
-      const pad = 8 / conf.scale;
-      const wrap = put("s-fade", { ...rect(b.left - pad, b.top - pad, b.width + pad * 2, b.height + pad * 2), transitionDelay: index * 70 + "ms" });
-      wrap.innerHTML = '<div class="s-box" style="position:absolute;inset:0"></div>' +
-        [["left", "top"], ["right", "top"], ["left", "bottom"], ["right", "bottom"]].map(([x, y]) => '<span class="s-corner" style="position:absolute;' + x + ':-4px;' + y + ':-4px"></span>').join("") +
-        '<span class="s-tag" style="position:absolute;left:0;top:-40px">' + el.dataset.slop + "</span>";
-    });
-  }
+[
+HOˆÂˆÛÛœÝˆH›Þ
+[
+NÂˆYˆ
+Ù]ÛÛ\]YÝ[J[
+K™\Ü^HOOHš[›[™HŠH[œÝ[K™\Ü^HHš[›[™KX›ØÚÈŽÂˆ[œÝ[K›Ý™\™›ÝÈHšY[ˆŽÂˆ[œÝ[K›X^ZYÚHX]˜ÙZ[
+‹šZYÚ
+H
+ÈœŽÂˆ[œÝ[K›X^ÚYHX]˜ÙZ[
+‹ÚY
+H
+ÈœŽÂˆJNÂˆØÝ[Y[œ]Y\žTÙ[XÝÜ[
+˜›ÙH
+ˆŠK™›Ü‘XXÚ
 
-  function spacing() {
-    const groups = new Map();
-    document.querySelectorAll("[data-gap]").forEach((el) => {
-      const key = el.dataset.gap || "main";
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(el);
-    });
-    // In --play the stage is scaled down to fit the window, so take its layout width, not the window's.
-    const stageWidth = window.parent.document.body.offsetWidth;
-    const several = groups.size > 1;
-    const pairs = [];
-    groups.forEach((list) => {
-      const items = list.filter((el) => box(el).height > 0 && box(el).top < innerHeight).sort((a, b) => box(a).top - box(b).top);
-      for (let i = 1; i < items.length; i++) {
-        if (box(items[i]).top - box(items[i - 1]).bottom <= 2) continue;
-        pairs.push({ group: items, above: items[i - 1], below: items[i], nodes: {
-          fill: put("s-fill s-x", {}), top: put("s-hair s-x", {}), bottom: put("s-hair s-x", {}),
-          ruler: put("s-ink s-y", {}), capTop: put("s-ink s-x", {}), capBottom: put("s-ink s-x", {}),
-          tag: put("s-tag s-fade", {}),
-        } });
-      }
-    });
-    return () => {
-      for (const { group, above, below, nodes } of pairs) {
-        const a = box(above);
-        const b = box(below);
-        const left = sx(Math.min(...group.map((el) => box(el).left)));
-        const ruler = Math.max(14, left - 20);
-        const top = sy(a.bottom);
-        const size = Math.max(0, (b.top - a.bottom) * conf.scale);
-        const value = Math.round(b.top - a.bottom);
-        const right = several ? sx(Math.max(...group.map((el) => box(el).right))) + 24 : stageWidth;
-        const start = several ? ruler - 8 : 0;
-        const band = { left: start + "px", width: right - start + "px", transformOrigin: ruler - start + "px 50%" };
-        Object.assign(nodes.fill.style, band, { top: top + "px", height: size + "px" });
-        Object.assign(nodes.top.style, band, { top: top + "px", height: "1px" });
-        Object.assign(nodes.bottom.style, band, { top: top + size - 1 + "px", height: "1px" });
-        Object.assign(nodes.ruler.style, { left: ruler + "px", top: top + "px", width: "1.5px", height: size + "px", transformOrigin: "50% 0" });
-        Object.assign(nodes.capTop.style, { left: ruler - 4 + "px", top: top + "px", width: "9px", height: "1.5px" });
-        Object.assign(nodes.capBottom.style, { left: ruler - 4 + "px", top: top + size - 1.5 + "px", width: "9px", height: "1.5px" });
-        const room = ruler - 10 > 64;
-        Object.assign(nodes.tag.style, { left: (room ? ruler - 10 : ruler + 12) + "px", top: top + size / 2 - 15 + "px", translate: room ? "-100% 0" : "0 0" });
-        const text = value + "px";
-        if (nodes.tag.textContent !== text) nodes.tag.textContent = text;
-        const hidden = value < 4 ? "0" : "";
-        Object.values(nodes).forEach((node) => {
-          if (node.style.visibility !== (hidden ? "hidden" : "")) node.style.visibility = hidden ? "hidden" : "";
-        });
-      }
-    };
-  }
+[
+HOˆÂˆÛÛœÝˆH›Þ
+[
+NÂˆÛÛœÝØ]™HHX]œ›Ý[™
+X]›Z[ŠŒX]›X^
+‹Ü
+HÈ[›™\’ZYÚ
+ˆÌŒ
+ÈX]›X^
+‹›Y
+HÈ[›™\•ÚY
+ˆL
+JNÂˆ[œÝ[KœÙ]›Ü\J‹K]Ø]™H‹Ø]™H
+È›\ÈŠNÂˆJNÂˆØÝ[Y[œ]Y\žTÙ[XÝÜ[
+ŠˆŠK™›Ü‘XXÚ
 
-  function details() {
-    const items = [...document.querySelectorAll("[data-radius]")].filter((el) => box(el).bottom > 0 && box(el).top < innerHeight).map((el) => {
-      const wrap = put("s-fade", {}, '<div class="s-box" style="position:absolute;inset:0"></div>');
-      return { el, wrap, outline: wrap.firstChild, tag: put("s-tag s-fade", {}) };
-    });
-    return () => {
-      for (const { el, wrap, outline, tag } of items) {
-        const b = box(el);
-        const radius = Math.round(Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, b.width / 2, b.height / 2));
-        const pad = 5 / conf.scale;
-        Object.assign(wrap.style, rect(b.left - pad, b.top - pad, b.width + pad * 2, b.height + pad * 2));
-        outline.style.borderRadius = radius * conf.scale + 5 + "px";
-        Object.assign(tag.style, { left: sx(b.left) + "px", top: sy(b.bottom) + 12 + "px" });
-        const text = "r " + radius;
-        if (tag.textContent !== text) tag.textContent = text;
-      }
-    };
-  }
+[
+HOˆÂˆYˆ
+Ù]ÛÛ\]YÝ[J[
+K˜[š[X][Û“˜[YHOOH››Û™HŠH[œÝ[K˜[š[X][Û”^TÝ]HHœ]\ÙYŽÂˆJNÂˆØÝ[Y[™ØÝ[Y[[[Y[›Ù™œÙ]ZYÚÂˆØÝ[Y[™ØÝ[Y[[[Y[˜Û\ÜÓ\Ý˜Y
+œÝÜžK[]™HŠNÂˆÛÛœÝ›ÛÝÈH
 
-  const kinds = { audit, spacing, details };
-  const managed = new WeakMap();
-  let current = null;
-  let stepping = false;
+HOˆÂˆYˆ
+Ý\œ™[	‰ˆ\Ý\[™ÊHÝ\œ™[
 
-  window.__story = {
-    install() {
-      const style = document.createElement("style");
-      style.id = "story-style";
-      style.textContent = css;
-      document.head.appendChild(style);
-      document.querySelectorAll(".swap > .to").forEach(letters);
-      document.querySelectorAll("[data-out]").forEach((el) => {
-        const b = box(el);
-        if (getComputedStyle(el).display === "inline") el.style.display = "inline-block";
-        el.style.overflow = "hidden";
-        el.style.maxHeight = Math.ceil(b.height) + "px";
-        el.style.maxWidth = Math.ceil(b.width) + "px";
-      });
-      document.querySelectorAll("body *").forEach((el) => {
-        const b = box(el);
-        const wave = Math.round(Math.min(420, Math.max(0, b.top) / innerHeight * 320 + Math.max(0, b.left) / innerWidth * 100));
-        el.style.setProperty("--wave", wave + "ms");
-      });
-      document.querySelectorAll("*").forEach((el) => {
-        if (getComputedStyle(el).animationName !== "none") el.style.animationPlayState = "paused";
-      });
-      document.documentElement.offsetHeight;
-      document.documentElement.classList.add("story-live");
-      const follow = () => {
-        if (current && !stepping) current();
-        requestAnimationFrame(follow);
-      };
-      requestAnimationFrame(follow);
-    },
-    reset() {
-      const root = document.documentElement;
-      root.classList.remove("story-live", ...steps.map((_, index) => "s" + (index + 1)));
-      layer().className = "";
-      layer().innerHTML = "";
-      current = null;
-      root.offsetHeight;
-      root.classList.add("story-live");
-    },
-    tick(ms) {
-      stepping = true;
-      for (const animation of [...document.getAnimations(), ...window.parent.document.getAnimations()]) {
-        if (!managed.has(animation)) {
-          if (animation.playState !== "running") continue;
-          managed.set(animation, ms);
-          animation.pause();
-        }
-        const time = ms - managed.get(animation);
-        const end = animation.effect ? animation.effect.getComputedTiming().endTime : Infinity;
-        if (Number.isFinite(end) && time >= end) animation.finish();
-        else animation.currentTime = time;
-      }
-      if (current) current();
-    },
-    step(k) {
-      document.documentElement.classList.add("s" + k);
-    },
-    show(kind) {
-      const node = layer();
-      node.className = "";
-      node.innerHTML = "";
-      const update = (kinds[kind] || (() => {}))();
-      current = typeof update === "function" ? update : null;
-      if (current) current();
-      node.offsetHeight;
-      node.classList.add("s-on");
-    },
-    settle() {
-      layer().classList.add("s-on", "s-fixed");
-    },
-    clear() {
-      layer().classList.remove("s-on");
-    },
-  };
-})();
-`;
+NÂˆ™\]Y\Ý[š[X][Û‘œ˜[YJ›ÛÝÊNÂˆNÂˆ™\]Y\Ý[š[X][Û‘œ˜[YJ›ÛÝÊNÂˆKˆ™\Ù]
 
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4" };
-const server = createServer((request, response) => {
-  const path = decodeURIComponent(new URL(request.url, "http://local").pathname);
-  if (path === "/__stage.html") {
-    response.writeHead(200, { "content-type": "text/html" });
-    return response.end(stage);
-  }
-  const target = resolveStoryFile(root, path);
-  if (target === null) {
-    response.writeHead(404);
-    return response.end();
-  }
-  response.writeHead(200, { "content-type": types[extname(target).toLowerCase()] ?? "application/octet-stream" });
-  response.end(readFileSync(target));
-});
-await new Promise((done) => server.listen(0, "127.0.0.1", done));
-const base = `http://127.0.0.1:${server.address().port}`;
+HÂˆÛÛœÝ›ÛÝHØÝ[Y[™ØÝ[Y[[[Y[Âˆ›ÛÝ˜Û\ÜÓ\Ýœ™[[Ý™JœÝÜžK[]™H‹‹‹œÝ\Ë›X\
 
-const FPS = 60;
-const LENGTH = 10;
-const frames = join(root, ".story-frames");
-if (!play) {
-  rmSync(frames, { recursive: true, force: true });
-  mkdirSync(frames, { recursive: true });
-}
+Ë[™^
+HOˆœÈˆ
+È
+[™^
+ÈJJJNÂˆ^Y\Š
+K˜Û\ÜÓ˜[YHHˆŽÂˆ^Y\Š
+Kš[›™\’SHˆŽÂˆÝ\œ™[H[Âˆ›ÛÝ›Ù™œÙ]ZYÚÂˆ›ÛÝ˜Û\ÜÓ\Ý˜Y
+œÝÜžK[]™HŠNÂˆKˆXÚÊ\ÊHÂˆÝ\[™ÈHYNÂˆ›Üˆ
+ÛÛœÝ[š[X][ÛˆÙˆË‹‹™ØÝ[Y[™Ù][š[X][ÛœÊ
+K‹‹Ú[™ÝËœ\™[™ØÝ[Y[™Ù][š[X][ÛœÊ
+WJHÂˆYˆ
+[X[˜YÙYš\Ê[š[X][ÛŠJHÂˆYˆ
+[š[X][Û‹œ^TÝ]HOOHœ[›š[™ÈŠHÛÛ[YNÂˆX[˜YÙYœÙ]
+[š[X][Û‹\ÊNÂˆ[š[X][Û‹œ]\ÙJ
+NÂˆBˆÛÛœÝ[YHH\ÈHX[˜YÙY™Ù]
+[š[X][ÛŠNÂˆÛÛœÝ[™H[š[X][Û‹™Y™™XÝÈ[š[X][Û‹™Y™™XÝ™Ù]ÛÛ\]Y[Z[™Ê
+K™[™[YHˆ[™š[š]NÂˆYˆ
+[X™\‹š\Ñš[š]J[™
+H	‰ˆ[YHH[™
+H[š[X][Û‹™š[š\Ú
 
-const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((path) => path && existsSync(path));
-const { chromium } = await browserKit();
-const browser = await chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), headless: !play });
-const sleep = (ms) => new Promise((done) => setTimeout(done, Math.max(0, ms)));
-let total = 0;
-try {
-  const page = await browser.newPage(play ? { viewport: { width: Math.round(FRAME.width * VIEW), height: Math.round(FRAME.height * VIEW) } } : { viewport: FRAME, deviceScaleFactor: 2 });
-  await page.goto(`${base}/__stage.html`, { waitUntil: "networkidle" });
-  const frame = page.frames().find((item) => item !== page.mainFrame());
-  await frame.waitForLoadState("networkidle");
-  await frame.evaluate(async () => {
-    const families = new Set();
-    for (const sheet of document.styleSheets) {
-      let rules = [];
-      try {
-        rules = [...sheet.cssRules];
-      } catch {}
-      const walk = (list) => list.forEach((rule) => {
-        if (rule.cssRules) walk([...rule.cssRules]);
-        const value = rule.style && rule.style.fontFamily;
-        if (value) value.split(",").forEach((name) => families.add(name.trim().replace(/^["']|["']$/g, "")));
-      });
-      walk(rules);
-    }
-    await Promise.all([...families].flatMap((family) => [400, 500, 600, 700, 800].map((weight) => document.fonts.load(`${weight} 16px "${family}"`).catch(() => null))));
-    await document.fonts.ready;
-  });
-  await frame.addStyleTag({ content: `html { padding: ${padTop}px ${padRight}px 0 ${padLeft}px !important; }` });
-  await frame.addScriptTag({ content: runtime });
-  await frame.evaluate(() => window.__story.install());
-  await page.waitForTimeout(300);
+NÂˆ[ÙH[š[X][Û‹˜Ý\œ™[[YHH[YNÂˆBˆYˆ
+Ý\œ™[
+HÝ\œ™[
 
-  const slop = await frame.evaluate(() => document.querySelectorAll("[data-slop]").length);
-  const call = (name, value) => () => frame.evaluate(([name, value]) => window.__story[name](value), [name, value]);
-  const plan = [];
-  const at = (time, run) => plan.push({ time, run });
-  let cursor = 0.5;
-  if (slop) {
-    at(cursor, call("show", "audit"));
-    at(cursor + 0.9, call("clear"));
-    cursor += 1.1;
-  }
-  const blocks = steps.map((name) => (kindOf(name) ? 1.75 : 1.25));
-  const fit = Math.min(1, (LENGTH - cursor - 1.6) / blocks.reduce((sum, block) => sum + block, 0));
-  steps.forEach((name, index) => {
-    const kind = kindOf(name);
-    if (kind) {
-      at(cursor, call("show", kind));
-      at(cursor + 0.35 * fit, call("step", index + 1));
-      at(cursor + 1.35 * fit, call("settle"));
-      at(cursor + 1.7 * fit, call("clear"));
-    } else {
-      at(cursor, call("step", index + 1));
-    }
-    cursor += blocks[index] * fit;
-  });
-  total = cursor + 1.6;
-  plan.sort((a, b) => a.time - b.time);
+NÂˆKˆÝ\
+ÊHÂˆØÝ[Y[™ØÝ[Y[[[Y[˜Û\ÜÓ\Ý˜Y
+œÈˆ
+ÈÊNÂˆKˆÚÝÊÚ[™
+HÂˆÛÛœÝ›ÙHH^Y\Š
+NÂˆ›ÙK˜Û\ÜÓ˜[YHHˆŽÂˆ›ÙKš[›™\’SHˆŽÂˆÛÛœÝ\]HH
+Ú[™ÖÚÚ[™H
 
-  if (play) {
-    console.log("playing in the browser window, close it to stop");
-    while (browser.isConnected()) {
-      await frame.evaluate(() => window.__story.reset());
-      await sleep(400);
-      const begin = Date.now();
-      for (const { time, run } of plan) {
-        await sleep(begin + time * 1000 - Date.now());
-        await run();
-      }
-      await sleep(begin + total * 1000 - Date.now());
-    }
-  } else {
-    let next = 0;
-    for (let index = 0; index <= Math.round(total * FPS); index++) {
-      const now = index / FPS;
-      while (next < plan.length && plan[next].time <= now + 1e-6) await plan[next++].run();
-      await frame.evaluate((ms) => window.__story.tick(ms), now * 1000);
-      await page.screenshot({ path: join(frames, `f-${String(index).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 });
-    }
-  }
-} catch (error) {
-  if (!play) {
-    rmSync(frames, { recursive: true, force: true });
-    throw error;
-  }
-  if (browser.isConnected()) console.error(error);
-} finally {
-  await browser.close().catch(() => {});
-  server.close();
-}
-if (play) process.exit(0);
 
-try {
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(frames, "f-%05d.jpg"), "-vf", `scale=${FRAME.width * 2}:${FRAME.height * 2}:flags=lanczos`, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "slow", "-movflags", "+faststart", resolve(out)]);
-} finally {
-  rmSync(frames, { recursive: true, force: true });
-}
-console.log(`saved ${resolve(out)}, ${steps.length} steps, ${total.toFixed(1)}s`);
+HOˆßJJJ
+NÂˆÝ\œ™[H\[Ùˆ\]HOOH™[˜Ý[ÛˆˆÈ\]Hˆ[ÂˆYˆ
+Ý\œ™[
+HÝ\œ™[
+
+NÂˆ›ÙK›Ù™œÙ]ZYÚÂˆ›ÙK˜Û\ÜÓ\Ý˜Y
+œË[ÛˆŠNÂˆKˆÙ]J
+HÂˆ^Y\Š
+K˜Û\ÜÓ\Ý˜Y
+œË[Ûˆ‹œËYš^YŠNÂˆKˆÛX\Š
+HÂˆ^Y\Š
+K˜Û\ÜÓ\Ýœ™[[Ý™JœË[ÛˆŠNÂˆKˆNÂŸJJ
+NÂ˜Â‚˜ÛÛœÝ\\ÈHÈ‹š[Žˆ^Ú[‹‹˜ÜÜÈŽˆ^ØÜÜÈ‹‹šœÈŽˆ^Ú˜]˜\ØÜš\‹‹œ™ÈŽˆš[XYÙKÜ™È‹‹šœÈŽˆš[XYÙKÚœYÈ‹‹šœYÈŽˆš[XYÙKÚœYÈ‹‹ÙXœŽˆš[XYÙKÝÙXœ‹‹˜]šYˆŽˆš[XYÙKØ]šYˆ‹‹œÝ™ÈŽˆš[XYÙKÜÝ™ÊÞ[‹‹ÛÙ™ŒˆŽˆ™›ÛÝÛÙ™Œˆ‹‹ÛÙ™ˆŽˆ™›ÛÝÛÙ™ˆ‹‹›\ŽˆšY[ËÛ\ˆNÂ˜ÛÛœÝÙ\™\ˆHÜ™X]TÙ\™\Š
+™\]Y\Ý™\ÜÛœÙJHOˆÂˆÛÛœÝ]HXÛÙUT’PÛÛ\Û™[
+™]ÈT“
+™\]Y\Ý\›š‹ËÛØØ[ŠKœ]˜[YJNÂˆYˆ
+]OOH‹××ÜÝYÙKš[ŠHÂˆ™\ÜÛœÙKÜš]RXY
+ŒÈ˜ÛÛ[]\HŽˆ^Ú[ˆJNÂˆ™]\›ˆ™\ÜÛœÙK™[™
+ÝYÙJNÂˆBˆÛÛœÝ\™Ù]H™\ÛÛ™TÝÜžQš[J›ÛÝ]
+NÂˆYˆ
+\™Ù]OOH[
+HÂˆ™\ÜÛœÙKÜš]RXY
+
+NÂˆ™]\›ˆ™\ÜÛœÙK™[™
+
+NÂˆBˆ™\ÜÛœÙKÜš]RXY
+ŒÈ˜ÛÛ[]\HŽˆ\\ÖÙ^˜[YJ\™Ù]
+KÓÝÙ\Ø\ÙJ
+WHÏÈ˜\XØ][Û‹ÛØÝ]\Ý™X[HˆJNÂˆ™\ÜÛœÙK™[™
+™XYš[TÞ[˜Ê\™Ù]
+JNÂŸJNÂ˜]ØZ]™]È›ÛZ\ÙJ
+Û™JHOˆÙ\™\‹›\Ý[ŠŒLËŒŒŒH‹Û™JJNÂ˜ÛÛœÝ˜\ÙHH‹ËÌLËŒŒŒN‰ÜÙ\™\‹˜Y™\ÜÊ
+KœÜXÂ‚˜ÛÛœÝ”ÈHŒÂ˜ÛÛœÝS‘ÕHLÂ˜ÛÛœÝœ˜[Y\ÈH›Ú[Š›ÛÝ‹œÝÜžKYœ˜[Y\ÈŠNÂšYˆ
+\^JHÂˆ›TÞ[˜Êœ˜[Y\ËÈ™XÝ\œÚ]™NˆYK›Ü˜ÙNˆYHJNÂˆZÙ\”Þ[˜Êœ˜[Y\ËÈ™XÝ\œÚ]™NˆYHJNÂŸB‚˜ÛÛœÝÚ›ÛYHHÜ›ØÙ\ÜË™[‹Ò“ÓQWÔU‹Ð\XØ][ÛœËÑÛÛÙÛHÚ›ÛYK˜\ÐÛÛ[ËÓXXÓÔËÑÛÛÙÛHÚ›ÛYH‹‹Ý\Ü‹Øš[‹ÙÛÛÙÛKXÚ›ÛYH‹‹Ý\Ü‹Øš[‹ØÚ›ÛZ][H—K™š[™
+
+]
+HOˆ]	‰ˆ^\ÝÔÞ[˜Ê]
+JNÂ˜ÛÛœÝÈÚ›ÛZ][HHH]ØZ]œ›ÝÜÙ\’Ú]
+
+NÂ˜ÛÛœÝœ›ÝÜÙ\ˆH]ØZ]Ú›ÛZ][K›][˜Ú
+È‹‹ŠÚ›ÛYHÈÈ^XÝ]X›T]ˆÚ›ÛYHHˆßJKXY\ÜÎˆ\^HJNÂ˜ÛÛœÝÛY\H
+\ÊHOˆ™]È›ÛZ\ÙJ
+Û™JHOˆÙ][Y[Ý]
+Û™KX]›X^
+\ÊJJNÂ›]Ý[HÂžHÂˆÛÛœÝYÙHH]ØZ]œ›ÝÜÙ\‹›™]ÔYÙJ^HÈÈšY]ÜÜˆÈÚYˆX]œ›Ý[™
+”SQKÚY
+ˆ’QUÊKZYÚˆX]œ›Ý[™
+”SQKšZYÚ
+ˆ’QUÊHHHˆÈšY]ÜÜˆ”SQK]šXÙTØØ[Q˜XÝÜŽˆˆJNÂˆ]ØZ]YÙK™ÛÝÊ	Ø˜\Ù_K××ÜÝYÙKš[ÈØZ][[ˆ›™]ÛÜšÚYHˆJNÂˆÛÛœÝœ˜[YHHYÙK™œ˜[Y\Ê
+K™š[™
+
+][JHOˆ][HOOHYÙK›XZ[‘œ˜[YJ
+JNÂˆ]ØZ]œ˜[YKØZ]›Ü“ØYÝ]J›™]ÛÜšÚYHŠNÂˆ]ØZ]œ˜[YK™]˜[X]J\Þ[˜È
+
+HOˆÂˆÛÛœÝ˜[Z[Y\ÈH™]ÈÙ]
+
+NÂˆ›Üˆ
+ÛÛœÝÚY]ÙˆØÝ[Y[œÝ[TÚY]ÊHÂˆ][\ÈH×NÂˆžHÂˆ[\ÈHË‹‹œÚY]˜ÜÜÔ[\×NÂˆHØ]ÚßBˆÛÛœÝØ[ÈH
+\Ý
+HOˆ\Ý™›Ü‘XXÚ
+
+[JHOˆÂˆYˆ
+[K˜ÜÜÔ[\ÊHØ[ÊË‹‹œ[K˜ÜÜÔ[\×JNÂˆÛÛœÝ˜[YHH[KœÝ[H	‰ˆ[KœÝ[K™›Û˜[Z[NÂˆYˆ
+˜[YJH˜[YKœÜ]
+‹ŠK™›Ü‘XXÚ
+
+˜[YJHOˆ˜[Z[Y\Ë˜Y
+˜[YKš[J
+Kœ™\XÙJ×–È‰×_È‰×IÙËˆŠJJNÂˆJNÂˆØ[Ê[\ÊNÂˆBˆ]ØZ]›ÛZ\ÙK˜[
+Ë‹‹™˜[Z[Y\×K™›]X\
+
+˜[Z[JHOˆÍLŒÌK›X\
+
+ÙZYÚ
+HOˆØÝ[Y[™›ÛË›ØY
+	ÝÙZYÚHMœ‰Ù˜[Z[_H˜
+K˜Ø]Ú
+
+
+HOˆ[
+JJJNÂˆ]ØZ]ØÝ[Y[™›ÛËœ™XYNÂˆJNÂˆ]ØZ]œ˜[YK˜YÝ[UYÊÈÛÛ[ˆ[ÈY[™Îˆ	ÜYÜ\	ÜYšYÚ\	ÜYY\Z[\Ü[ÈXJNÂˆ]ØZ]œ˜[YK˜YØÜš\YÊÈÛÛ[ˆ[[YHJNÂˆ]ØZ]œ˜[YK™]˜[X]J
+
+HOˆÚ[™ÝË—×ÜÝÜžKš[œÝ[
+
+JNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+Ì
+NÂ‚ˆÛÛœÝÛÜH]ØZ]œ˜[YK™]˜[X]J
+
+HOˆØÝ[Y[œ]Y\žTÙ[XÝÜ[
+–Ù]K\ÛÜHŠK›[™Ý
+NÂˆÛÛœÝØ[H
+˜[YK˜[YJHOˆ
+
+HOˆœ˜[YK™]˜[X]J
+Û˜[YK˜[YWJHOˆÚ[™ÝË—×ÜÝÜžVÛ˜[YWJ˜[YJKÛ˜[YK˜[YWJNÂˆÛÛœÝ[ˆH×NÂˆÛÛœÝ]H
+[YK[ŠHOˆ[‹œ\Ú
+È[YK[ˆJNÂˆ]Ý\œÛÜˆHNÂˆYˆ
+ÛÜ
+HÂˆ]
+Ý\œÛÜ‹Ø[
+œÚÝÈ‹˜]Y]ŠJNÂˆ]
+Ý\œÛÜˆ
+ÈŽKØ[
+˜ÛX\ˆŠJNÂˆÝ\œÛÜˆ
+ÏHKŒNÂˆBˆÛÛœÝ›ØÚÜÈHÝ\Ë›X\
+
+˜[YJHOˆ
+Ú[™ÙŠ˜[YJHÈKÍHˆKŒJJNÂˆÛÛœÝš]HX]›Z[ŠK
+S‘ÕHÝ\œÛÜˆHKŠHÈ›ØÚÜËœ™YXÙJ
+Ý[K›ØÚÊHOˆÝ[H
+È›ØÚË
+JNÂˆÝ\Ë™›Ü‘XXÚ
+
+˜[YK[™^
+HOˆÂˆÛÛœÝÚ[™HÚ[™ÙŠ˜[YJNÂˆYˆ
+Ú[™
+HÂˆ]
+Ý\œÛÜ‹Ø[
+œÚÝÈ‹Ú[™
+JNÂˆ]
+Ý\œÛÜˆ
+ÈŒÍH
+ˆš]Ø[
+œÝ\‹[™^
+ÈJJNÂˆ]
+Ý\œÛÜˆ
+ÈKŒÍH
+ˆš]Ø[
+œÙ]HŠJNÂˆ]
+Ý\œÛÜˆ
+ÈKÈ
+ˆš]Ø[
+˜ÛX\ˆŠJNÂˆH[ÙHÂˆ]
+Ý\œÛÜ‹Ø[
+œÝ\‹[™^
+ÈJJNÂˆBˆÝ\œÛÜˆ
+ÏH›ØÚÜÖÚ[™^H
+ˆš]ÂˆJNÂˆÝ[HÝ\œÛÜˆ
+ÈKŽÂˆ[‹œÛÜ
+
+KŠHOˆK[YHH‹[YJNÂ‚ˆYˆ
+^JHÂˆÛÛœÛÛK›ÙÊœ^Z[™È[ˆHœ›ÝÜÙ\ˆÚ[™ÝËÛÜÙH]ÈÝÜŠNÂˆÚ[H
+œ›ÝÜÙ\‹š\ÐÛÛ›™XÝY
+
+JHÂˆ]ØZ]œ˜[YK™]˜[X]J
+
+HOˆÚ[™ÝË—×ÜÝÜžKœ™\Ù]
+
+JNÂˆ]ØZ]ÛY\
+
+NÂˆÛÛœÝ™YÚ[ˆH]K››ÝÊ
+NÂˆ›Üˆ
+ÛÛœÝÈ[YK[ˆHÙˆ[ŠHÂˆ]ØZ]ÛY\
+™YÚ[ˆ
+È[YH
+ˆLH]K››ÝÊ
+JNÂˆ]ØZ][Š
+NÂˆBˆ]ØZ]ÛY\
+™YÚ[ˆ
+ÈÝ[
+ˆLH]K››ÝÊ
+JNÂˆBˆH[ÙHÂˆ]™^HÂˆ›Üˆ
+][™^HÈ[™^HX]œ›Ý[™
+Ý[
+ˆ”ÊNÈ[™^
+ÊÊHÂˆÛÛœÝ›ÝÈH[™^È”ÎÂˆÚ[H
+™^[‹›[™Ý	‰ˆ[–Û™^K[YHH›ÝÈ
+ÈYKMŠH]ØZ][–Û™^
+Ê×Kœ[Š
+NÂˆ]ØZ]œ˜[YK™]˜[X]J
+\ÊHOˆÚ[™ÝË—×ÜÝÜžKXÚÊ\ÊK›ÝÈ
+ˆL
+NÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+È]ˆ›Ú[Šœ˜[Y\Ë‹IÔÝš[™Ê[™^
+KœYÝ\
+KŒŠ_KšœØ
+K\NˆšœYÈ‹]X[]NˆLˆJNÂˆBˆBŸHØ]Ú
+\œ›ÜŠHÂˆYˆ
+\^JHÂˆ›TÞ[˜Êœ˜[Y\ËÈ™XÝ\œÚ]™NˆYK›Ü˜ÙNˆYHJNÂˆ›ÝÈ\œ›ÜŽÂˆBˆYˆ
+œ›ÝÜÙ\‹š\ÐÛÛ›™XÝY
+
+JHÛÛœÛÛK™\œ›ÜŠ\œ›ÜŠNÂŸHš[˜[HÂˆ]ØZ]œ›ÝÜÙ\‹˜ÛÜÙJ
+K˜Ø]Ú
+
+
+HOˆßJNÂˆÙ\™\‹˜ÛÜÙJ
+NÂŸBšYˆ
+^JH›ØÙ\ÜË™^]
+
+NÂ‚žHÂˆ^XÑš[TÞ[˜Ê™™›\YÈ‹È‹^H‹‹[ÙÛ]™[‹™\œ›Üˆ‹‹Yœ˜[Y\˜]H‹Ýš[™Ê”ÊK‹ZH‹›Ú[Šœ˜[Y\Ë™‹ILYšœÈŠK‹]™ˆ‹ØØ[OIÑ”SQKÚY
+ˆŸN‰Ñ”SQKšZYÚ
+ˆŸN™›YÜÏ[[˜Þ›ÜØ‹XÎˆ‹›Xž‹‹\^Ù›]‹ž]]Œ‹‹XÜ™ˆ‹ŒN‹‹\™\Ù]‹œÛÝÈ‹‹[[Ý™›YÜÈ‹ŠÙ˜\ÝÝ\‹™\ÛÛ™JÝ]
+WJNÂŸHš[˜[HÂˆ›TÞ[˜Êœ˜[Y\ËÈ™XÝ\œÚ]™NˆYK›Ü˜ÙNˆYHJNÂŸB˜ÛÛœÛÛK›ÙÊØ]™Y	Ü™\ÛÛ™JÝ]
+_K	ÜÝ\Ë›[™ÝHÝ\Ë	ÝÝ[Ñš^Y
+J_\Ø
+NÂ

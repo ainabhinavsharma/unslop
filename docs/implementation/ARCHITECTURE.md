@@ -1,7 +1,7 @@
 # Unslop implementation architecture
 
 **Baseline:** `a58cb6c4fe3b9d2040ac498cef3ed4dfaaf73b06` (`main`, 2026-12-02)
-**Status:** Phase 0 architecture lock; target modules below are planned, not implemented.
+**Status:** Phase 0 architecture lock with Phase 1 reliability foundation implemented; later target modules below remain planned unless marked in `PROGRESS.md`.
 
 ## Current component map
 

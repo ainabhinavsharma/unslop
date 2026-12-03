@@ -3,6 +3,17 @@
 **Baseline commit:** `a58cb6c4fe3b9d2040ac498cef3ed4dfaaf73b06`
 **Local environment:** Node `v22.16.0`; Git `2.53.0.windows.1`; Windows PowerShell `5.1`; PowerShell `7.6.9`.
 
+## Phase 1 checkpoint (feature branch)
+
+| Area | Command/evidence | Result/status |
+|---|---|---|
+| Focused reliability, dashboard, installer, story and snapshot tests | `node --test test/reliability.test.mjs test/content-dashboard.test.mjs test/installer.test.mjs test/story.test.mjs test/snapshot.test.mjs` | `PASS`: 47 pass, 5 explicit environment skips (one symlink fixture; four Playwright/Chromium captures). |
+| Full local Node suite | `node --test` | `PARTIAL`: 88 pass, 9 fail, 5 skipped. Every failure is legacy `story-path.test.mjs` setup failing to create Windows symbolic links (`EPERM`); browser-dependent captures check the failure manifest and skip because Playwright/Chromium is unavailable. |
+| Snapshot failure visibility | `test/snapshot.test.mjs` with missing browser stack | Capture manifests are written with `FAILED`, run ID, redacted error and next action; render assertions explicitly skip because the browser is unavailable. |
+| Transactions/recovery | `test/reliability.test.mjs`, `test/content-dashboard.test.mjs` | Injected staged-write failure rolls back; simulated interrupted journal rolls back only matching hashes; conflicts remain untouched; stale dead-process lock and concurrent lock tests pass. |
+| Installer rollback | `test/installer.test.mjs` | Injected later-target failure restores prior installed target. |
+| Compatibility | schema-v1 fixture round-trip in `test/reliability.test.mjs` | `PASS`; schemaVersion, file map and state preserved. |
+
 | Area | Baseline evidence | Result/status |
 |---|---|---|
 | Main-branch full Node suite | GitHub Actions run [46837173359](https://github.com/ainabhinavsharma/unslop/actions/runs/46837173359) on baseline commit | `PASS` (recorded CI result) |

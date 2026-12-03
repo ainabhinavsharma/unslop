@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { mkdir, writeFile } from "node:fs/promises";
+import { installTargetsAtomically } from "../install.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const installer = join(root, "install.mjs");
@@ -39,4 +41,24 @@ test("installer rejects unsupported agent names", () => {
   const result = spawnSync(process.execPath, [installer, "--agent", "unknown"], { encoding: "utf8" });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /--agent must be/);
+});
+
+test("multi-target installer restores prior destinations after a later target fails", async () => {
+  const root = await mkdtemp(join(tmpdir(), "unslop-installer-rollback-"));
+  const source = join(root, "source");
+  const first = join(root, "first", "skill");
+  const blockedParent = join(root, "not-a-directory");
+  try {
+    await mkdir(source);
+    await writeFile(join(source, "new.txt"), "new skill");
+    await mkdir(first, { recursive: true });
+    await writeFile(join(first, "old.txt"), "existing skill");
+    await writeFile(blockedParent, "file blocks second destination");
+    await assert.rejects(() => installTargetsAtomically(source, [
+      { agent: "first", path: first },
+      { agent: "second", path: join(blockedParent, "skill") }
+    ]), /all earlier destinations were rolled back/);
+    assert.equal(await readFile(join(first, "old.txt"), "utf8"), "existing skill");
+    await assert.rejects(() => readFile(join(first, "new.txt")));
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Script } from "node:vm";
+import { listRuns, sha256 } from "../skills/unslop/scripts/reliability.mjs";
 import { createDashboardServer, parseSections, parseClaimLedger } from "../skills/unslop/scripts/content-dashboard.mjs";
 
 const sampleDraft = [
@@ -116,6 +117,9 @@ test("dashboard saves drafts, invalidates stale reviews and publishes only fully
     assert.equal(initial.stats.pages, 1);
     assert.equal(initial.pages[0].hasDraft, true);
     assert.equal(initial.siteConfigured, true);
+    const runs = await listRuns(f.project);
+    assert.equal(runs[0].scope.path, "/api/state");
+    assert.equal(runs[0].status, "PASS");
 
     const sections = initial.pages[0].sections;
     let result = await post(f.base, "/api/review", {
@@ -151,6 +155,27 @@ test("dashboard saves drafts, invalidates stale reviews and publishes only fully
   } finally {
     await f.cleanup();
   }
+});
+
+test("dashboard surfaces and can recover an interrupted transaction", async () => {
+  const f = await fixture();
+  try {
+    const directory = join(f.project, ".unslop", "journals");
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(f.project, "interrupted.txt"), "partial result");
+    await writeFile(join(directory, "interrupted-test.json"), JSON.stringify({
+      schemaVersion: 1, transactionId: "interrupted-test", status: "recovery_required",
+      entries: [{ root: "project", path: "interrupted.txt", originalSha256: null, resultSha256: sha256("partial result"), backupPath: ".unslop/backups/interrupted-test/0.bak", state: "applied" }]
+    }));
+    const state = await (await fetch(f.base + "/api/state")).json();
+    assert.equal(state.recovery.status, "BLOCKED");
+    assert.equal(state.recovery.incompleteTransactions[0].transactionId, "interrupted-test");
+    const result = await post(f.base, "/api/recover-transaction", { transactionId: "interrupted-test" });
+    assert.equal(result.response.status, 200, result.data.error);
+    assert.equal(result.data.result.status, "rolled_back");
+    assert.equal(result.data.state.recovery.status, "PASS");
+    await assert.rejects(readFile(join(f.project, "interrupted.txt")), { code: "ENOENT" });
+  } finally { await f.cleanup(); }
 });
 
 test("publishing rejects unfinished starter placeholders even after section review", async () => {

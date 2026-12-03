@@ -28,7 +28,7 @@ There is no installed global `unslop` executable. Do not document one until it e
 
 ## Dashboard API currently present
 
-`GET /`, `GET /api/state`; POST `/api/save-ai-provider`, `/api/generate-ai-review`, `/api/save-research`, `/api/save-draft`, `/api/review`, `/api/variant`, `/api/promote-variant`, `/api/publish` (10 routes total including the two GET routes). Keep existing request/response fields and user-visible actions working while adding versioned, validated routes. Existing errors are currently flattened to HTTP 400; Phase 1 must distinguish validation and operational failures without breaking clients.
+`GET /`, `GET /api/state`; POST `/api/save-ai-provider`, `/api/generate-ai-review`, `/api/save-research`, `/api/save-draft`, `/api/review`, `/api/variant`, `/api/promote-variant`, `/api/publish`, and `/api/recover-transaction` (11 routes total including the two GET routes). Errors retain the `error` field and add stable `code`, `status`, `runId`, and redacted `details`; `/api/state` adds transaction recovery status. The browser dashboard displays and confirms rollback for incomplete transactions.
 
 ## Existing features and safeguards to preserve
 

@@ -119,6 +119,32 @@ test("crawler stays on one host, respects a hard page limit and produces analysi
   assert.ok(result.analysis.findings.some((item) => item.type === "broken-internal-links"));
   assert.ok(!requests.some((path) => path.includes("outside.example")));
   assert.equal(result.contentPlan.length, 1);
+  assert.equal(result.sitemaps[0].status, "SKIPPED");
+  assert.equal(result.sitemaps[0].code, "SITEMAP_ABSENT");
+});
+
+test("crawler records sitemap server errors instead of reporting an empty success", async (t) => {
+  const server = createServer((request, response) => {
+    if (request.url === "/robots.txt") {
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end("User-agent: *\nAllow: /\n");
+      return;
+    }
+    if (request.url === "/sitemap.xml") {
+      response.writeHead(503);
+      response.end("temporarily unavailable");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<main><h1>Example</h1></main>");
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => new Promise((done) => server.close(done)));
+  const result = await crawlSite(`http://127.0.0.1:${server.address().port}/`, { allowPrivate: true, maxPages: 1, delay: 0, timeout: 5000 });
+  assert.equal(result.sitemaps[0].status, "WARNING");
+  assert.equal(result.sitemaps[0].code, "SITEMAP_HTTP_ERROR");
+  assert.equal(result.sitemaps[0].httpStatus, 503);
+  assert.match(result.warnings.join(" "), /HTTP 503/);
 });
 
 test("crawler rejects local targets unless explicitly authorized", async () => {
