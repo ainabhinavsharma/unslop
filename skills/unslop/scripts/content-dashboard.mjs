@@ -5,6 +5,7 @@ import { resolve, relative, dirname, sep } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { validateBusinessResearch, validateAiProviderConfig, generateAiResearchReview } from "./business-intel.mjs";
+import { checkConceptCombination } from "./design-concepts.mjs";
 import { applyFileTransaction, errorRecord, finishRun, listIncompleteTransactions, persistRun, recoverFileTransaction, redactSensitive, resolvePathWithinRoot, RUN_STATUSES, startRun, UnslopError, withProjectLock, writeFileAtomic, writeJsonAtomic } from "./reliability.mjs";
 
 const META_FILE = "content-dashboard.json";
@@ -274,6 +275,18 @@ async function buildDashboardState(projectDir, siteDir = null) {
     recovery: { status: incompleteTransactions.length ? "BLOCKED" : "PASS", incompleteTransactions, nextAction: incompleteTransactions.length ? "Review each transaction journal, then call /api/recover-transaction with its transactionId to verify and roll back interrupted changes." : null }
   };
 }
+async function readDesignWorkspace(root) {
+  const conceptsPath = await safePath(root, ".unslop/design-concepts.json");
+  const selectionPath = await safePath(root, ".unslop/design-selections.json");
+  const concepts = await readJson(conceptsPath, null);
+  const selections = await readJson(selectionPath, { schemaVersion: 1, routes: {}, idempotency: {} });
+  const routes = (concepts?.pages || []).map((page) => {
+    const currentHash = hash(JSON.stringify(page.concepts.map((concept) => concept.manifestHash)));
+    const stored = selections.routes?.[page.route] || null;
+    return { ...page, savedSelection: stored, stale: Boolean(stored && stored.inputHash !== currentHash), inputHash: currentHash };
+  });
+  return { status: concepts ? "AVAILABLE" : "NOT_RUN", reportPath: concepts ? conceptsPath : null, routes, skippedPages: concepts?.skippedPages || [], nextAction: concepts ? null : "Run generate-design-concepts.mjs from an audit report and save its output as .unslop/design-concepts.json." };
+}
 async function saveMetadata(root, metadata) {
   metadata.schemaVersion = 1;
   metadata.updatedAt = new Date().toISOString();
@@ -402,7 +415,13 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         return;
       }
       if (req.method === "GET" && pathname === "/api/state") {
-        await respond(200, await buildDashboardState(root, targetSite));
+        const state = await buildDashboardState(root, targetSite);
+        state.designStudio = await readDesignWorkspace(root);
+        await respond(200, state);
+        return;
+      }
+      if (req.method === "GET" && pathname === "/api/design-studio") {
+        await respond(200, await readDesignWorkspace(root));
         return;
       }
       if (req.method !== "POST") {
@@ -410,6 +429,31 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         return;
       }
       const body = await readBody(req);
+      if (pathname === "/api/design-selection") {
+        if (typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8 || body.idempotencyKey.length > 128) throw new UnslopError("IDEMPOTENCY_KEY_REQUIRED", "A unique idempotencyKey between 8 and 128 characters is required.", { status: "BLOCKED" });
+        if (typeof body.route !== "string" || body.route.length > 2048 || !body.selections || typeof body.selections !== "object" || Array.isArray(body.selections) || Object.keys(body.selections).length > 100) throw new UnslopError("INVALID_SELECTION", "A route and a section-to-concept selection map of at most 100 entries are required.", { status: "BLOCKED" });
+        const outcome = await withProjectLock(root, async () => {
+          const workspace = await readDesignWorkspace(root);
+          const prior = workspace.routes.find((page) => page.route === body.route);
+          if (!prior) throw new UnslopError("UNKNOWN_DESIGN_ROUTE", "No concept report is available for that route.", { status: "BLOCKED" });
+          const selectionPath = await safePath(root, ".unslop/design-selections.json");
+          const saved = await readJson(selectionPath, { schemaVersion: 1, routes: {}, idempotency: {} });
+          if (saved.idempotency?.[body.idempotencyKey]) return { ...saved.idempotency[body.idempotencyKey], replayed: true };
+          const concepts = prior.concepts;
+          const coherence = checkConceptCombination(concepts, body.selections);
+          if (coherence.status === "INVALID") throw new UnslopError("INVALID_SELECTION", "One or more section selections do not belong to this route's concept set.", { status: "BLOCKED", details: coherence.errors });
+          const record = { route: body.route, selections: body.selections, coherence, inputHash: prior.inputHash, stale: false, state: coherence.status, approval: "NOT_APPROVED", savedAt: new Date().toISOString(), idempotencyKey: body.idempotencyKey };
+          saved.routes ??= {}; saved.idempotency ??= {};
+          saved.routes[body.route] = record;
+          saved.idempotency[body.idempotencyKey] = record;
+          const keys = Object.keys(saved.idempotency);
+          for (const key of keys.slice(0, Math.max(0, keys.length - 100))) delete saved.idempotency[key];
+          await writeJsonAtomic(selectionPath, saved);
+          return record;
+        });
+        await respond(200, { ok: true, result: outcome, workspace: await readDesignWorkspace(root) });
+        return;
+      }
       if (pathname === "/api/recover-transaction") {
         if (typeof body.transactionId !== "string") throw new Error("A transaction ID is required.");
         const result = await recoverFileTransaction({ root, transactionId: body.transactionId });

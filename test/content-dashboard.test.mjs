@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { Script } from "node:vm";
 import { listRuns, sha256 } from "../skills/unslop/scripts/reliability.mjs";
 import { createDashboardServer, parseSections, parseClaimLedger } from "../skills/unslop/scripts/content-dashboard.mjs";
+import { generateDesignConcepts } from "../skills/unslop/scripts/design-concepts.mjs";
 
 const sampleDraft = [
   "# Example homepage",
@@ -319,4 +320,34 @@ test("dashboard keeps the original competitor messaging view alongside the guide
   assert.match(html, /data-research-tab="landscape">Competitor messaging/);
   assert.match(html, /Compare visible positioning without copying competitor language/);
   assert.match(html, /S\.researchTab==="landscape"/);
+});
+
+test("design studio API persists idempotent review-only selections and detects stale inputs", async () => {
+  const f = await fixture();
+  try {
+    await (await fetch(f.base + "/api/state")).json();
+    const pageIntelligence = { pages: [{ route: "/", type: "landing", confidence: 0.9, evidence: [], sections: [{ id: "hero", role: "hero-intro", element: "section" }, { id: "proof", role: "social-proof", element: "section" }], ctas: [] }] };
+    const report = generateDesignConcepts(pageIntelligence, { auditRunId: "audit-1", sourceRevision: "source-1" });
+    await mkdir(join(f.project, ".unslop"), { recursive: true });
+    const conceptsPath = join(f.project, ".unslop", "design-concepts.json");
+    await writeFile(conceptsPath, JSON.stringify(report));
+    const initial = await (await fetch(f.base + "/api/design-studio")).json();
+    assert.equal(initial.status, "AVAILABLE", JSON.stringify(initial));
+    const concept = initial.routes[0].concepts[0];
+    const selections = Object.fromEntries(concept.sections.map(section => [section.id, concept.id]));
+    const missingKey = await post(f.base, "/api/design-selection", { route: "/", selections });
+    assert.equal(missingKey.response.status, 409);
+    const saved = await post(f.base, "/api/design-selection", { route: "/", selections, idempotencyKey: "selection-save-001" });
+    assert.equal(saved.response.status, 200, saved.data.error);
+    assert.equal(saved.data.result.approval, "NOT_APPROVED");
+    assert.equal(saved.data.result.stale, false);
+    const replay = await post(f.base, "/api/design-selection", { route: "/", selections, idempotencyKey: "selection-save-001" });
+    assert.equal(replay.data.result.replayed, true);
+    const invalid = await post(f.base, "/api/design-selection", { route: "/", selections: { hero: "missing-concept" }, idempotencyKey: "selection-save-002" });
+    assert.equal(invalid.response.status, 409);
+    report.pages[0].concepts[0].manifestHash = "changed-input";
+    await writeFile(conceptsPath, JSON.stringify(report));
+    const stale = await (await fetch(f.base + "/api/design-studio")).json();
+    assert.equal(stale.routes[0].stale, true);
+  } finally { await f.cleanup(); }
 });

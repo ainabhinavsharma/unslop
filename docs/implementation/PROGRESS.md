@@ -12,8 +12,8 @@
 | 2 Audit engine | PARTIAL | `feat/unslop-redesign-engine-phases` | Deterministic read-only audit CLI; stable JSON/Markdown findings; source placeholders/repeated classes, copy risks/claims, design-token inventory, static markup/SEO signals, framework/build-script/dynamic route discovery, budgets and explicit coverage | `node --test test/audit-engine.test.mjs`: 7/7 pass; full suite: 95 pass, 9 symlink-permission failures, 5 skipped; self-audit: 65/82 source files, 132 static signals, 0 routes detected | Browser-rendered visual/interaction/accessibility checks, all required false-positive/pattern fixtures, link behavior and broad framework matrix remain unimplemented or unverified. Does not claim full audit acceptance. |
 | 3 Page/section/CTA intelligence | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Deterministic static page family signals, nested section inventory, static CTA/destination evidence, static journey graph | `node --test test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 10 pass; `node --check` and `git diff --check` pass | Static HTML only; no runtime DOM, visual/visibility/keyboard checks, forms or live link checks; no persisted dashboard overrides; page inventory does not yet cover all framework route families. |
 | 4 Specialists/agents | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Specialist registry, versioned evidence-linked handoffs, deterministic adapters, local sequential CLI, conflict/status/timeout/size/consent handling | Verification pending | No native Codex/Antigravity/MCP/provider adapter is configured or tested; business/UX/visual/QA deterministic deliverables and robust per-file prompt-injection test matrix remain incomplete. |
-| 5 Three design concepts | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Three deterministic full-section concept manifests, difference rationale, combination coherence checks, JSON output CLI | Verification pending | Not rendered/interactive; no actual assets, generation provider, approval hash lifecycle or browser preview. |
-| 6 Design studio | NOT_RUN | — | — | — | — |
+| 5 Three design concepts | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Three deterministic full-section concept manifests, difference rationale, combination coherence checks, JSON output CLI | 19 focused tests pass | Not rendered/interactive; no actual assets, generation provider, approval hash lifecycle or browser preview. |
+| 6 Design studio | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Existing dashboard concept view, saved section choices, idempotency, input hash and stale selection detection | Verification pending | No actual preview, concept approval, apply scope, browser E2E, persisted visual compare or complete API set from the plan. |
 | 7 Transactional implementation | NOT_RUN | — | — | — | — |
 | 8 End-to-end QA | NOT_RUN | — | — | — | — |
 | 9 Agent parity/release | NOT_RUN | — | — | — | — |
@@ -68,7 +68,7 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Interfaces:** Audit JSON adds `pageIntelligence`; Markdown summary reports page classification and CTA counts. Existing audit CLI flags and prior report fields remain unchanged.
 - **Tests:** `node --test test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 10 pass, 0 fail. Covers route/title/JSON-LD classifier signals, unknown classification, nested section parsing, static route resolution, mailto and JavaScript URL handling, non-inferred functionality and unknown terminal states. `node --check skills/unslop/scripts/page-intelligence.mjs` and `git diff --check` pass.
 - **Not run:** Browser visibility, occlusion, keyboard/focus, authenticated routes, real external destination checks, form submission and user override persistence. No live website or agent runtime tested.
-- **Checkpoint:** pending local commit.
+- **Checkpoint:** `549f7cb` (`feat: add static page and CTA intelligence`).
 
 ## Phase 4 record
 
@@ -78,7 +78,7 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **CLI:** `node skills/unslop/scripts/review-specialists.mjs --audit FILE --out DIRECTORY`. Existing commands are unchanged. The command remains deterministic and requires no provider/API account.
 - **Tests:** `node --test test/specialists.test.mjs test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 16 pass, 0 fail. Module syntax checks and `git diff --check` pass. Coverage includes injection-like text omitted from context, source hash references, invalid/oversized output, unavailable roles, consent gating, timeout, redacted failure, conflicting recommendations and CLI artifact persistence.
 - **Not run:** Codex/Antigravity native agent invocation, MCP, any provider, concurrent/cancelled third-party adapter, or live analytics integrations.
-- **Checkpoint:** pending.
+- **Checkpoint:** `74e1212` (`feat: add evidence-linked specialist handoffs`).
 
 ## Phase 5 record
 
@@ -88,4 +88,14 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **CLI:** `node skills/unslop/scripts/generate-design-concepts.mjs --audit FILE --out FILE`; output reports `PARTIAL` while preview is `NOT_RUN`.
 - **Tests:** `node --test test/design-concepts.test.mjs test/specialists.test.mjs test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 19 pass, 0 fail. Syntax checks for both design modules and `git diff --check` pass. Covers three distinct compositions under same palette, dashboard handling, unknown pages, invalid combinations, preview disclosure and persisted CLI output.
 - **Not run:** rendered prototypes, device screenshots, keyboard interaction, reduced-motion behavior, asset licensing/generation and provider failures.
+- **Checkpoint:** `e4a4b71` (`feat: generate distinct deterministic design concepts`).
+
+## Phase 6 record
+
+- **Status:** `PARTIAL`; the existing dashboard now exposes concept manifests and saves unapproved section choices, but it is not a full design studio or approval/apply workflow.
+- **Files:** `skills/unslop/scripts/content-dashboard.mjs`, `skills/unslop/dashboard/index.html`, `test/content-dashboard.test.mjs`.
+- **Behavior:** Adds GET `/api/design-studio`; `/api/state` adds design availability, route concepts, stored selections and stale status. POST `/api/design-selection` validates route/section/concept IDs, requires an idempotency key, checks coherence, atomically persists choices under `.unslop/design-selections.json`, replays duplicate keys safely and always records `approval: NOT_APPROVED`. Dashboard view clearly marks previews `NOT_RUN`, displays three manifests, permits per-section direction choices, requires confirmation before navigating away with unsaved selections, and offers the local CLI command when concepts are absent.
+- **Safety:** No design selection invokes project changes, approval or publishing. Stale inputs are identified by concept manifest hash changes. The dashboard remains bound to loopback and validates local/cross-origin request hosts.
+- **Tests:** `node --test test/content-dashboard.test.mjs test/design-concepts.test.mjs`: 14 pass, 0 fail. Dashboard browser-script syntax test and Node syntax check pass; `git diff --check` passes.
+- **Not run:** dashboard browser E2E, screen reader/keyboard/responsive visual checks, concurrency stress, complete stale approval lifecycle, concept preview, apply or rollback.
 - **Checkpoint:** pending.
