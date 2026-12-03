@@ -8,7 +8,7 @@
 | Phase | Status | Branch/PR | Main deliverables | Tests/evidence | Blockers/known gaps |
 |---|---|---|---|---|---|
 | 0 Baseline | COMPLETE | `feat/unslop-redesign-engine-phases` | Architecture, compatibility, test matrix, known risks, v1 manifest fixture and this journal | Main CI run 46837173359; Windows CLI/installer 10/10; PowerShell 5.1 setup check and dashboard `/api/state` smoke pass; local full suite 74 pass, 9 symlink-permission failures, 4 skipped | Full local suite remains environment-limited by symlink creation privileges; main CI full-suite evidence is green. |
-| 1 Reliability | NOT_RUN | — | — | — | — |
+| 1 Reliability | PARTIAL | `feat/unslop-redesign-engine-phases` | Shared statuses/errors, durable request run registry, atomic writes, locking/stale-lock recovery, symlink-aware paths, journaled transactions/rollback, dashboard recovery UI/API, snapshot completeness manifest, crawler/competitor outcomes, installer multi-target rollback | Full local suite: 88 pass, 9 fail on denied Windows symlink creation, 5 skipped (optional browser + explicit symlink fixture); focused reliability/dashboard/installer/story/snapshot suite: 47 pass, 5 skipped; exact commands and limitations below | Native browser capture could not run without Playwright/Chromium; the 9 legacy story path fixtures require symlink permission. CI execution remains required for the Linux symlink coverage. |
 | 2 Audit engine | NOT_RUN | — | — | — | — |
 | 3 Page/section/CTA intelligence | NOT_RUN | — | — | — | — |
 | 4 Specialists/agents | NOT_RUN | — | — | — | — |
@@ -20,7 +20,7 @@
 
 ## Phase 0 record
 
-- **Checkpoint commit:** `459fe22aa9d353b0377788d98ae2910a31d17d96` (`docs: record Unslop implementation baseline`).
+- **Checkpoint commit:** `d3ea71628c70df16317bf03cc78b8641865a2650` (`docs: record Unslop implementation baseline`).
 - **Source revision:** `a58cb6c4fe3b9d2040ac498cef3ed4dfaaf73b06`; `origin/main` is unchanged at this SHA.
 - **Repository state:** started clean; no tracked user changes. Feature branch created from verified `main`.
 - **Interfaces reviewed:** installer flags/destinations; eight project CLI commands; dashboard arguments and ten existing API routes; manifest and dashboard metadata schema v1; project and publishing file map.
@@ -30,6 +30,18 @@
 - **Changes:** Phase 0 architecture/compatibility/risk/test/progress documents and a synthetic schema-v1 manifest fixture. No implementation, API, CLI, README or user project data changes.
 - **Phase 0 gate:** CLI/API/file maps and v1 compatibility fixture are recorded; the existing local suite's environmental failures are documented; clean full-suite CI evidence exists for the exact baseline.
 - **Live-runtime boundaries:** no proprietary Codex/Antigravity invocation, browser rendering, live provider, customer project or deployment was performed.
+
+## Phase 1 record
+
+- **Status:** `PARTIAL`; implementation is checkpointed, with required platform-specific browser/symlink verification still not run here. The phase is not represented as fully accepted.
+- **Files:** `skills/unslop/scripts/reliability.mjs`, `site-crawl.mjs`, `website-project.mjs`, `content-dashboard.mjs`, `snapshot.mjs`, `story.mjs`, `dashboard/index.html`, `install.mjs`, `test/reliability.test.mjs`, `test/site-crawl.test.mjs`, `test/content-dashboard.test.mjs`, `test/installer.test.mjs`, `test/snapshot.test.mjs`.
+- **Interfaces:** Existing project schema v1 and dashboard fields remain. API errors retain `error` and add stable `code`, `status`, `runId`, and redacted `details`. `GET /api/state` adds `recovery`; `POST /api/recover-transaction` explicitly rolls back only hash-matching interrupted changes. Dashboard API calls now persist `.unslop/runs/<runId>.json`. Snapshot adds a sibling `.capture.json` result. Existing CLI options and installer destinations are retained.
+- **Reliability behavior:** Writes use sibling temporary files and rename; project locks serialize mutations; stale local dead-process locks may be recovered after the age threshold; transactions keep a durable journal and versioned backups; conflicting changed files are not overwritten during recovery. Installer failure rolls back earlier agent destinations or reports recovery failure. Sitemap and competitor outcomes are retained in generated artifacts. Browser launch and capture errors leave a non-pass snapshot manifest.
+- **Tests:** Node `v22.16.0`, Windows PowerShell 5.1. Focused `node --test test/reliability.test.mjs test/content-dashboard.test.mjs test/installer.test.mjs test/story.test.mjs test/snapshot.test.mjs` passed (47 pass, 5 skipped); `node --test` yielded 88 pass, 9 fail, 5 skipped. All 9 full-suite failures are baseline `story-path.test.mjs` setup failures because this account cannot create symbolic links (`EPERM`) before assertions. The 5 skips are one symlink fixture and four Playwright/Chromium snapshot captures; these are explicit environment outcomes. All touched `.mjs` files passed `node --check`; `git diff --check` passed before checkpoint.
+- **New injected/recovery checks:** Atomic write failure, transaction failure after staging with verified rollback, interrupted journal recovery, conflict preservation, stale lock recovery, concurrent lock serialization, failed multi-target installation rollback, dashboard API recovery, run registry, secrets redaction, and schema-v1 fixture round trip.
+- **Not run:** Browser asset capture with actual Playwright/Chromium, real visual output, live provider, proprietary Codex/Antigravity invocation, process termination at every OS-level instruction boundary, and Linux symlink CI on this branch. No result is claimed for these.
+- **Attribution/user data:** Creator credit and CC BY 4.0 files were not edited. DBERT acknowledgement remains separate. Tests use synthetic fixtures only.
+- **Implementation checkpoint:** `2d2743e5c77c45d07458440f4d668d153b76724d` (`feat: add reliability and transaction recovery foundation`).
 
 ## Per-phase journal format
 
