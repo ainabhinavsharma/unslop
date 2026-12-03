@@ -137,9 +137,17 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Files:** `skills/unslop/scripts/audit-engine.mjs`, `test/audit-engine.test.mjs`, `CHANGELOG.md`, `docs/implementation/TEST-MATRIX.md`.
 - **Behavior:** Detects SvelteKit `+page` route files and Nuxt `.vue` page files under root or `src`, mapping root/index pages, SvelteKit route groups, dynamic parameters and catch-all segments to route templates. Existing Next.js and static HTML route handling is unchanged.
 - **Tests:** `node --test test/audit-engine.test.mjs test/page-intelligence.test.mjs`: 13 pass, 0 fail, 0 skipped. `node --check skills/unslop/scripts/audit-engine.mjs` and `git diff --check` pass.
-- **Full local suite:** `node --test`: 125 pass, 9 fail before assertions because Windows denied symbolic-link fixture setup with `EPERM`, 5 skipped (optional browser/environment cases). The failures are in the existing `story-path.test.mjs` symlink setup, not route discovery.
+- **Full local suite:** latest `node --test`: 127 pass, 9 fail before assertions because Windows denied symbolic-link fixture setup with `EPERM`, 5 skipped (optional browser/environment cases). The failures are in the existing `story-path.test.mjs` symlink setup, not these route or CLI changes.
 - **Not run:** Nuxt/SvelteKit build or runtime verification, route aliases/middleware/authentication, browser checks, or React Router/Angular route extraction. Inventory is source-based and remains incomplete.
 - **Checkpoint:** pending commit and PR CI.
+
+## Latest full local verification
+
+- **Command:** `node --test` on the current feature branch.
+- **Result:** `PARTIAL`: 127 passed, 9 failed before assertions, 5 skipped (141 total).
+- **Failures:** All nine failures are from `test/story-path.test.mjs` fixture setup; Windows denied symbolic-link creation with `EPERM`. No assertion failure was reported in this run.
+- **Skips:** Five optional browser/environment tests remain skipped as designed when the browser/video stack is unavailable.
+- **Limit:** This is local evidence only. Latest hosted PR CI status was not accessible from this session and is not inferred from earlier workflow runs.
 
 ## Dynamic route destination matching checkpoint
 
