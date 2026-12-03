@@ -67,4 +67,10 @@ The full suite's CI workflow provides a no-op `ffmpeg` executable for story argu
 
 All suites added in phases 3–8 are included by the Ubuntu workflow's `node --test test/*.test.mjs`. The Windows lane is extended to run the new deterministic suites. A macOS lane is configured to run the full suite. Hosted CI results must be checked before describing these additions as green on those platforms.
 
-| 9 Doctor and full local suite | `node --test test/doctor.test.mjs test/quality-gate.test.mjs test/specialists.test.mjs`; `node --test test/*.test.mjs` | `PASS` focused: 11 pass, 0 fail. Full Windows suite: 117 pass, 9 fail, 5 skipped; all nine failures occur in legacy `story-path.test.mjs` setup because this account cannot create symlinks (`EPERM`). This does not verify those cases; Ubuntu/macOS CI results remain pending. | Real agent runtimes, browser and user-project lifecycle remain not run. |
+## Latest release-gate runs
+
+| Area | Command/evidence | Result/status | Boundary |
+|---|---|---|---|
+| Phase 9 doctor checks | `node --test test/doctor.test.mjs test/quality-gate.test.mjs test/specialists.test.mjs` | `PASS`: 11 pass, 0 fail. | Does not exercise real agent runtimes. |
+| Full local Windows suite | `node --test test/*.test.mjs` | `PARTIAL`: 117 pass, 9 fail, 5 skipped. All nine failures are legacy `story-path.test.mjs` setup cases because this account cannot create symlinks (`EPERM`). | Symlink assertions remain unverified locally; hosted Linux/macOS runs cover those cases. |
+| Hosted Windows path regression | PR run 47167836774, job `windows-cli-tests` | `FAIL`: 42 passed, 1 failed. Dashboard publishing wrote successfully but reported an invalid relative website filename when workspace and temp roots were on separate Windows volumes. Fixed to derive destination and backup names from the canonical website root; local affected suite: 22 pass, 0 fail, 1 expected symlink skip. Hosted rerun pending. | Do not claim the hosted Windows lane passes until the fix is rerun there. |

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import http from "node:http";
-import { readFile, mkdir, readdir, stat, rm } from "node:fs/promises";
-import { resolve, relative, dirname, sep } from "node:path";
+import { readFile, mkdir, readdir, stat, rm, realpath } from "node:fs/promises";
+import { resolve, relative, dirname, sep, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { validateBusinessResearch, validateAiProviderConfig, generateAiResearchReview } from "./business-intel.mjs";
@@ -315,6 +315,14 @@ async function publishPage(projectDir, siteDir, slug) {
   const mapping = map.pages.find((item) => item.slug === slug);
   if (!mapping?.file) throw new Error("No publishing destination is mapped for " + slug + " in " + MAP_FILE + ".");
   const destination = await safePath(siteDir, mapping.file);
+  // Resolve both sides of relative() through the filesystem. On Windows, a
+  // canonical real path can differ from the caller's spelling/casing and
+  // produce an invalid cross-root relative path when mixed with a raw path.
+  const canonicalSiteDir = await realpath(siteDir);
+  const destinationRelative = relative(canonicalSiteDir, destination);
+  if (!destinationRelative || destinationRelative === ".." || destinationRelative.startsWith(".." + sep) || isAbsolute(destinationRelative)) {
+    throw new Error("The mapped destination could not be safely represented relative to the website repository.");
+  }
   const info = await stat(destination).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
   if (!info?.isFile()) throw new Error("The mapped destination must be an existing file in the website repository.");
   const original = await readFile(destination, "utf8");
@@ -327,7 +335,7 @@ async function publishPage(projectDir, siteDir, slug) {
   }
   const contentStart = start + startMarker.length;
   const updated = original.slice(0, contentStart) + "\n" + page.draft.trim() + "\n" + original.slice(end);
-  const backupRelative = relative(siteDir, destination) + ".unslop.bak";
+  const backupRelative = destinationRelative + ".unslop.bak";
   const backup = await safePath(siteDir, backupRelative);
   const backupInfo = await stat(backup).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
   const metadataPath = resolve(projectDir, META_FILE);
@@ -338,7 +346,7 @@ async function publishPage(projectDir, siteDir, slug) {
   metadata.schemaVersion = 1;
   metadata.updatedAt = new Date().toISOString();
   const transactionId = randomUUID();
-  const changes = [{ root: "site", path: relative(siteDir, destination), content: updated, expectedSha256: hash(original) }];
+  const changes = [{ root: "site", path: destinationRelative, content: updated, expectedSha256: hash(original) }];
   if (!backupInfo) changes.push({ root: "site", path: backupRelative, content: original, expectedSha256: null });
   changes.push({ root: "project", path: META_FILE, content: JSON.stringify(metadata, null, 2) + "\n", expectedSha256: metadataBytes === null ? null : hash(metadataBytes) });
   const transaction = await applyFileTransaction({
@@ -349,8 +357,8 @@ async function publishPage(projectDir, siteDir, slug) {
     transactionId
   });
   return {
-    file: relative(siteDir, destination).split(sep).join("/"),
-    backup: relative(siteDir, backup).split(sep).join("/"),
+    file: destinationRelative.split(sep).join("/"),
+    backup: backupRelative.split(sep).join("/"),
     transactionId,
     transactionBackup: transaction.entries[0].backupPath
   };
