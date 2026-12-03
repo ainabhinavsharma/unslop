@@ -114,7 +114,7 @@ The command writes `audit.json` and `audit.md` under the target project's `.unsl
 
 ### Current local redesign tools (partial)
 
-The feature branch adds deterministic page/section/CTA inventory to audit JSON, local evidence-linked specialist handoffs, three structured design directions, a review-only design selection screen, exact-hash transactional planning, and a QA coverage report. These are partial foundations; they do not establish browser functionality, visual previews, Codex/Antigravity runtime parity or release readiness.
+The feature branch adds deterministic page/section/CTA inventory to audit JSON, including static route templates for Next.js, SvelteKit, Nuxt and HTML; local evidence-linked specialist handoffs; three structured design directions; a review-only design selection screen; exact-hash transactional planning; and a QA coverage report. These are partial foundations; they do not establish framework runtime routes, browser functionality, visual previews, Codex/Antigravity runtime parity or release readiness.
 
 From the Unslop repository root, a local project can use these commands:
 

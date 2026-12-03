@@ -12,7 +12,7 @@ node .\skills\unslop\scripts\audit-project.mjs --root .\path\to\website
 
 Use `--out DIRECTORY` to choose another report folder and `--max-files N` to lower the file-count budget. The default output is written beneath the target project's `.unslop\audits\<run-id>` folder. Review both `audit.json` and `audit.md`.
 
-The scanner skips dependency/build/cache directories and symbolic links, reads source files only, limits each file to 2 MB, limits total input to 50 MB, and has a 30-second scan budget. It detects frameworks and build scripts but never executes scripts or installs packages.
+The scanner skips dependency/build/cache directories and symbolic links, reads source files only, limits each file to 2 MB, limits total input to 50 MB, and has a 30-second scan budget. It detects frameworks and build scripts but never executes scripts or installs packages. Static route templates are discovered for Next.js App/Pages Router, SvelteKit `+page` files, Nuxt `pages/*.vue`, and HTML files. URL aliases such as `/`, `/index.html`, and directory `index.html` are reconciled in the QA coverage report; runtime-generated routes, middleware, aliases and authenticated pages still require runtime verification.
 
 ## Interpret results
 
