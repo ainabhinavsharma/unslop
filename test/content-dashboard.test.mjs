@@ -147,6 +147,7 @@ test("dashboard saves drafts, invalidates stale reviews and publishes only fully
     result = await post(f.base, "/api/publish", { slug: "/" });
     assert.equal(result.response.status, 200, result.data.error);
     assert.equal(result.data.result.file, "index.html");
+    assert.equal(result.data.result.backup, "index.html.unslop.bak");
     const published = await readFile(join(f.site, "index.html"), "utf8");
     const backup = await readFile(join(f.site, "index.html.unslop.bak"), "utf8");
     assert.ok(published.includes("Bring requests into one clear workspace."));
