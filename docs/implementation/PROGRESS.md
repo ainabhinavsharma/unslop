@@ -14,7 +14,7 @@
 | 4 Specialists/agents | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Specialist registry, versioned evidence-linked handoffs, deterministic adapters, local sequential CLI, conflict/status/timeout/size/consent handling | Verification pending | No native Codex/Antigravity/MCP/provider adapter is configured or tested; business/UX/visual/QA deterministic deliverables and robust per-file prompt-injection test matrix remain incomplete. |
 | 5 Three design concepts | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Three deterministic full-section concept manifests, difference rationale, combination coherence checks, JSON output CLI | 19 focused tests pass | Not rendered/interactive; no actual assets, generation provider, approval hash lifecycle or browser preview. |
 | 6 Design studio | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Existing dashboard concept view, saved section choices, idempotency, input hash and stale selection detection | Verification pending | No actual preview, concept approval, apply scope, browser E2E, persisted visual compare or complete API set from the plan. |
-| 7 Transactional implementation | NOT_RUN | — | — | — | — |
+| 7 Transactional implementation | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Git revision/file-hash-bound plan, exact approval hash gate, path validation, transaction apply and post-write hash verification | Verification pending | No complete design-approval UI, auto-generated code diff, build/test/browser QA gate, checkpoint review UI or rollback dashboard for implementation plans. |
 | 8 End-to-end QA | NOT_RUN | — | — | — | — |
 | 9 Agent parity/release | NOT_RUN | — | — | — | — |
 
@@ -98,4 +98,14 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Safety:** No design selection invokes project changes, approval or publishing. Stale inputs are identified by concept manifest hash changes. The dashboard remains bound to loopback and validates local/cross-origin request hosts.
 - **Tests:** `node --test test/content-dashboard.test.mjs test/design-concepts.test.mjs`: 14 pass, 0 fail. Dashboard browser-script syntax test and Node syntax check pass; `git diff --check` passes.
 - **Not run:** dashboard browser E2E, screen reader/keyboard/responsive visual checks, concurrency stress, complete stale approval lifecycle, concept preview, apply or rollback.
-- **Checkpoint:** pending.
+- **Checkpoint:** `4334e53` (`feat: add review-only design selection workspace`).
+
+## Phase 7 record
+
+- **Status:** `PARTIAL`; safe plan/apply primitives are implemented on top of Phase 1 transactions. Applying requires a prepared approved-design record and a second explicit exact-plan-hash invocation. Design Studio does not yet create the approval record, so normal UI users cannot apply from that screen.
+- **Files:** `skills/unslop/scripts/implementation-planner.mjs`, `skills/unslop/scripts/implementation-plan.mjs`, `test/implementation-planner.test.mjs`.
+- **Behavior:** Creates a versioned plan bound to current Git HEAD, approved concept IDs, each target file's existing/result SHA-256, rationale, risk and hash integrity. Blocks stale source revisions, absent/stale design approvals, dirty targets, path traversal and duplicate targets. Apply rechecks project root, plan integrity, exact approval hash, source revision, clean target status and original file hashes; uses existing journaled transaction/backup engine and verifies every resulting file hash. Plan results declare build/test/browser QA `NOT_RUN` and identify rollback as available.
+- **CLI:** `node skills/unslop/scripts/implementation-plan.mjs --project PATH --source-revision SHA --changes FILE --plan FILE [--approval FILE]`; it writes a review plan only. Apply requires a separate `--approve-hash` matching the printed plan hash. No automatic generation or apply is performed.
+- **Tests:** `node --test test/implementation-planner.test.mjs test/reliability.test.mjs`: 15 pass, 0 fail, 1 symlink-fixture skip. Combined phase 6–7 suite (`test/implementation-planner.test.mjs test/content-dashboard.test.mjs test/design-concepts.test.mjs test/reliability.test.mjs`): 29 pass, 0 fail, 1 symlink-fixture skip. Syntax checks and `git diff --check` pass. Covers verified apply, missing/stale approval, dirty targets, traversal, duplicate targets, source/hash changes, cross-root apply, tamper detection, exact-hash consent and transaction rollback regression.
+- **Not run:** approval workflow in the dashboard, full code-diff preview, real application build/test integration, browser QA and cancellation under process termination.
+- **Checkpoint:** `ac1f81f` (`feat: gate transactional apply on exact reviewed plan`).
