@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "Unslop schema compatibility fixture",
+  "website": "",
+  "createdAt": "2026-12-03T00:00:00.000Z",
+  "updatedAt": "2026-12-03T00:00:00.000Z",
+  "aiProvider": {
+    "provider": "deterministic"
+  },
+  "state": {
+    "siteInventory": "not-started",
+    "research": "needs-input",
+    "intelligence": "not-started",
+    "approvals": {
+      "positioning": null,
+      "sitemap": null
+    },
+    "implementation": "not-prepared"
+  },
+  "files": {
+    "research": "business-research.json",
+    "siteInventory": null,
+    "intelligence": "strategy/business-intelligence.json",
+    "positioning": "strategy/positioning-options.md",
+    "sitemap": "strategy/recommended-sitemap.md",
+    "implementationPrompt": "implementation/implementation-prompt.md"
+  }
+}

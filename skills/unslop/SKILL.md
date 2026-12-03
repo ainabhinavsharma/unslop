@@ -26,6 +26,7 @@ Unslop supports focused interface work and broader marketing website work. Choos
 
 - **UI polish or redesign:** use the existing screen audit, five-line direction and nine visual passes below. Preserve product facts, approved copy and section order unless asked otherwise.
 - **Content audit:** inspect page content, messaging, SEO basics and conversion paths without editing when the user asks for an audit. Read [workflows/content-audit.md](workflows/content-audit.md).
+- **Repository audit:** for a read-only source inventory with reproducible static findings and explicit coverage limits, run [workflows/audit-project.md](workflows/audit-project.md) and use `scripts/audit-project.mjs`. This deterministic scan does not establish AI authorship or replace browser-based review.
 - **Marketing content:** understand the business and audience, establish positioning, plan the page and write or improve copy. Read [references/marketing-content.md](references/marketing-content.md).
 - **Multi-page content production:** after strategy approval, create a shared voice guide, terminology glossary, evidence-backed claim ledger, complete page drafts, SEO topic map and review gates. Read [workflows/content-production.md](workflows/content-production.md).
 - **Content Intelligence Dashboard:** when a prepared website project needs an ongoing content workspace, run [scripts/content-dashboard.mjs](scripts/content-dashboard.mjs) and follow [workflows/content-dashboard.md](workflows/content-dashboard.md). Use it to edit drafts, compare versions, approve sections, inspect evidence/SEO and publish only through explicit content-file mappings.
@@ -307,3 +308,13 @@ This skill is agent-neutral. Codex and Google Antigravity receive the same `SKIL
 When invoked, identify the user's goal and select the narrowest matching workflow above. All features remain available from either agent: UI/visual design, website/content audit, business and competitor intelligence, one-stop website planning, content production, dashboard setup/review, and QA. Read the linked workflow/reference before using a feature. For script-driven work, inspect the relevant script's `--help` output before running it, use the project paths the user supplied, and explain any prerequisite.
 
 The agent does not replace the local Node.js runtime. Dashboard and project scripts run in the user's local workspace; do not imply that installing the skill installs Node.js, grants browser access, configures an AI provider, or automatically deploys a website. Ask before destructive changes or publishing, preserve existing features, and report checks truthfully.
+
+## Beginner-friendly project setup
+
+For users who are unsure what business information to gather first, offer the guided CLI wizard:
+
+```bash
+node scripts/website-project.mjs init --interactive --out ../example-project
+```
+
+It accepts partial answers, stores the supplied details in the existing `business-research.json` schema and leaves evidence sourcing and competitor records for the Business & competitors dashboard. It is an optional convenience; preserve the existing non-interactive CLI, dashboard editor, project manifest and approval gates.

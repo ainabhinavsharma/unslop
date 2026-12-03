@@ -1,0 +1,61 @@
+# Implementation progress
+
+**Branch:** `feat/unslop-redesign-engine-phases`
+**Baseline:** `origin/main` at `a58cb6c4fe3b9d2040ac498cef3ed4dfaaf73b06` (2026-12-02), fetched and verified 2026-12-03.
+**Working tree at checkout:** clean before this Phase 0 documentation; 70 tracked files.
+**Node/Git:** Node `v22.16.0`; Git `2.53.0.windows.1`.
+
+| Phase | Status | Branch/PR | Main deliverables | Tests/evidence | Blockers/known gaps |
+|---|---|---|---|---|---|
+| 0 Baseline | COMPLETE | `feat/unslop-redesign-engine-phases` | Architecture, compatibility, test matrix, known risks, v1 manifest fixture and this journal | Main CI run 46837173359; Windows CLI/installer 10/10; PowerShell 5.1 setup check and dashboard `/api/state` smoke pass; local full suite 74 pass, 9 symlink-permission failures, 4 skipped | Full local suite remains environment-limited by symlink creation privileges; main CI full-suite evidence is green. |
+| 1 Reliability | PARTIAL | `feat/unslop-redesign-engine-phases` | Shared statuses/errors, durable request run registry, atomic writes, locking/stale-lock recovery, symlink-aware paths, journaled transactions/rollback, dashboard recovery UI/API, snapshot completeness manifest, crawler/competitor outcomes, installer multi-target rollback | Full local suite: 88 pass, 9 fail on denied Windows symlink creation, 5 skipped (optional browser + explicit symlink fixture); focused reliability/dashboard/installer/story/snapshot suite: 47 pass, 5 skipped; exact commands and limitations below | Native browser capture could not run without Playwright/Chromium; the 9 legacy story path fixtures require symlink permission. CI execution remains required for the Linux symlink coverage. |
+| 2 Audit engine | PARTIAL | `feat/unslop-redesign-engine-phases` | Deterministic read-only audit CLI; stable JSON/Markdown findings; source placeholders/repeated classes, copy risks/claims, design-token inventory, static markup/SEO signals, framework/build-script/dynamic route discovery, budgets and explicit coverage | `node --test test/audit-engine.test.mjs`: 7/7 pass; full suite: 95 pass, 9 symlink-permission failures, 5 skipped; self-audit: 65/82 source files, 132 static signals, 0 routes detected | Browser-rendered visual/interaction/accessibility checks, all required false-positive/pattern fixtures, link behavior and broad framework matrix remain unimplemented or unverified. Does not claim full audit acceptance. |
+| 3 Page/section/CTA intelligence | NOT_RUN | — | — | — | — |
+| 4 Specialists/agents | NOT_RUN | — | — | — | — |
+| 5 Three design concepts | NOT_RUN | — | — | — | — |
+| 6 Design studio | NOT_RUN | — | — | — | — |
+| 7 Transactional implementation | NOT_RUN | — | — | — | — |
+| 8 End-to-end QA | NOT_RUN | — | — | — | — |
+| 9 Agent parity/release | NOT_RUN | — | — | — | — |
+
+## Phase 0 record
+
+- **Checkpoint commit:** `459fe22aa9d353b0377788d98ae2910a31d17d96` (`docs: record Unslop implementation baseline`).
+- **Source revision:** `a58cb6c4fe3b9d2040ac498cef3ed4dfaaf73b06`; `origin/main` is unchanged at this SHA.
+- **Repository state:** started clean; no tracked user changes. Feature branch created from verified `main`.
+- **Interfaces reviewed:** installer flags/destinations; eight project CLI commands; dashboard arguments and ten existing API routes; manifest and dashboard metadata schema v1; project and publishing file map.
+- **Audit reviewed:** existing Codex/Antigravity skill, README, phase handoffs 1–5, scripts, tests, workflows, license/attribution and DBERT acknowledgement.
+- **Commands:** full help output was inspected from source for all current CLI entries. No global `unslop` executable or package manifest exists.
+- **Tests:** 74 pass, 9 fail due Windows symlink creation permission, 4 skipped in local full suite; 10/10 project CLI and installer tests pass; PowerShell 5.1 setup check passes; PowerShell launcher smoke returned HTTP 200 from `/api/state`. Baseline Ubuntu GitHub Actions run 46837173359 is green.
+- **Changes:** Phase 0 architecture/compatibility/risk/test/progress documents and a synthetic schema-v1 manifest fixture. No implementation, API, CLI, README or user project data changes.
+- **Phase 0 gate:** CLI/API/file maps and v1 compatibility fixture are recorded; the existing local suite's environmental failures are documented; clean full-suite CI evidence exists for the exact baseline.
+- **Live-runtime boundaries:** no proprietary Codex/Antigravity invocation, browser rendering, live provider, customer project or deployment was performed.
+
+## Phase 1 record
+
+- **Status:** `PARTIAL`; implementation is checkpointed, with required platform-specific browser/symlink verification still not run here. The phase is not represented as fully accepted.
+- **Files:** `skills/unslop/scripts/reliability.mjs`, `site-crawl.mjs`, `website-project.mjs`, `content-dashboard.mjs`, `snapshot.mjs`, `story.mjs`, `dashboard/index.html`, `install.mjs`, `test/reliability.test.mjs`, `test/site-crawl.test.mjs`, `test/content-dashboard.test.mjs`, `test/installer.test.mjs`, `test/snapshot.test.mjs`.
+- **Interfaces:** Existing project schema v1 and dashboard fields remain. API errors retain `error` and add stable `code`, `status`, `runId`, and redacted `details`. `GET /api/state` adds `recovery`; `POST /api/recover-transaction` explicitly rolls back only hash-matching interrupted changes. Dashboard API calls now persist `.unslop/runs/<runId>.json`. Snapshot adds a sibling `.capture.json` result. Existing CLI options and installer destinations are retained.
+- **Reliability behavior:** Writes use sibling temporary files and rename; project locks serialize mutations; stale local dead-process locks may be recovered after the age threshold; transactions keep a durable journal and versioned backups; conflicting changed files are not overwritten during recovery. Installer failure rolls back earlier agent destinations or reports recovery failure. Sitemap and competitor outcomes are retained in generated artifacts. Browser launch and capture errors leave a non-pass snapshot manifest.
+- **Tests:** Node `v22.16.0`, Windows PowerShell 5.1. Focused `node --test test/reliability.test.mjs test/content-dashboard.test.mjs test/installer.test.mjs test/story.test.mjs test/snapshot.test.mjs` passed (47 pass, 5 skipped); `node --test` yielded 88 pass, 9 fail, 5 skipped. All 9 full-suite failures are baseline `story-path.test.mjs` setup failures because this account cannot create symbolic links (`EPERM`) before assertions. The 5 skips are one symlink fixture and four Playwright/Chromium snapshot captures; these are explicit environment outcomes. All touched `.mjs` files passed `node --check`; `git diff --check` passed before checkpoint.
+- **New injected/recovery checks:** Atomic write failure, transaction failure after staging with verified rollback, interrupted journal recovery, conflict preservation, stale lock recovery, concurrent lock serialization, failed multi-target installation rollback, dashboard API recovery, run registry, secrets redaction, and schema-v1 fixture round trip.
+- **Not run:** Browser asset capture with actual Playwright/Chromium, real visual output, live provider, proprietary Codex/Antigravity invocation, process termination at every OS-level instruction boundary, and Linux symlink CI on this branch. No result is claimed for these.
+- **Attribution/user data:** Creator credit and CC BY 4.0 files were not edited. DBERT acknowledgement remains separate. Tests use synthetic fixtures only.
+- **Implementation checkpoint:** `fc39ce8` (`feat: add reliability and transaction recovery foundation`).
+
+## Phase 2 record
+
+- **Status:** `PARTIAL`; this phase implements a deterministic static audit foundation but does not meet the complete visual and runtime audit acceptance gate.
+- **Files:** `skills/unslop/scripts/audit-engine.mjs`, `audit-project.mjs`, `skills/unslop/references/signs.md`, `skills/unslop/workflows/audit-project.md`, `skills/unslop/SKILL.md`, `README.md`, `docs/implementation/ARCHITECTURE.md`, `COMPATIBILITY.md`, `KNOWN-LIMITATIONS.md`, `TEST-MATRIX.md`, `PROGRESS.md`, `test/audit-engine.test.mjs`.
+- **CLI:** `node skills/unslop/scripts/audit-project.mjs --root PATH [--out DIRECTORY] [--max-files N]`; default artifacts are beneath target `.unslop/audits/<run-id>/`. It does not install dependencies, execute project scripts or make network requests.
+- **Implemented categories:** reproducible source placeholders/repeated class patterns; copy buzzword, duplicate static h1 and numeric-claim review signals; design color/type/spacing/radius/shadow/motion/breakpoint inventory and low-confidence signals; static HTML heading/image/button/form checks; title/description checks; framework/build script and static route-template inventory.
+- **Finding/report contract:** stable finding IDs for same rule/path/line/evidence; rule/version, severity, match confidence, exact file/line excerpt, why it matters, correction, alternative, correction risk, priority factors, no auto-remediation, category coverage, route/file counts, limitations and next actions. No overall AI-slop score and no authorship claims.
+- **Safety and limits:** skips dependency/build/cache directories and symlinks; caps at 10,000 files, 2 MB/file, 50 MB total and 30 seconds; detects but never runs build/test commands. Browser visuals and interactions remain `NOT_RUN`. Dynamic/authenticated routes, runtime content, computed accessibility and actual links are not verified.
+- **Tests:** `node --test test/audit-engine.test.mjs`: 7 pass, 0 fail. Includes clean HTML/brand-gradient false-positive fixture, static defect fixture, stable evidence, dynamic Next route, no-script-execution assertion via inventory only, repeated class/off-grid spacing, budgets, option validation and CLI artifact output. `node --check` passed for both audit modules; `git diff --check` passed. Full `node --test`: 95 pass, 9 fail, 5 skipped; all 9 failures remain the Windows account's blocked legacy symlink setup, and 5 skips are expected environment gaps.
+- **Repository self-audit:** Ran the new command against the Unslop checkout with output in a temporary directory, then removed that temporary output after inspection. Result `PARTIAL`, 65 of 82 files inspected, 132 static findings/signals, 0 routes discovered. The non-source files are outside the scanner's supported extensions; findings require human review.
+- **Not run:** audited proprietary runtime, live website/browser, framework fixtures beyond static Next route, full required catalog false-positive matrix, browser failure injections, visual/interaction checks and route behavior.
+- **Implementation checkpoint:** `c6244ba` (`feat: add deterministic project audit engine`).
+
+## Per-phase journal format
+
+For every later phase, append exact file list, schema/API/CLI impact, commands and counts, environment versions, CI evidence, artifacts, remaining gaps and checkpoint commit SHA before starting the next phase.
