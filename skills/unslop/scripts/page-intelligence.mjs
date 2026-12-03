@@ -128,6 +128,18 @@ function classifyPage(path, html) {
 
 export function analyzePages(pages, { routes = [] } = {}) {
   const routeSet = new Set(routes.map((route) => route.replace(/\/$/, "") || "/"));
+  const routeTemplateMatches = (route, pathname) => {
+    if (routeSet.has(pathname)) return true;
+    const segments = route.split("/").filter(Boolean);
+    let pattern = "^";
+    for (const segment of segments) {
+      if (/^:[^/]+\?$/.test(segment)) pattern += "(?:/[^/]+)?";
+      else if (/^:[^/]+\*$/.test(segment)) pattern += "/.+";
+      else if (/^:[^/]+$/.test(segment)) pattern += "/[^/]+";
+      else pattern += "/" + segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+    return new RegExp(pattern + "/?$").test(pathname);
+  };
   const results = pages.map(({ path, html }) => classifyPage(path, html));
   for (const page of results) for (const cta of page.ctas) {
     if (cta.destinationStatus === "internal-not-resolved" && cta.href && !cta.href.startsWith("//")) {
@@ -135,8 +147,9 @@ export function analyzePages(pages, { routes = [] } = {}) {
       const basePath = sourcePath.startsWith("/") ? sourcePath : "/" + sourcePath;
       const target = new URL(cta.href, "https://unslop.invalid" + (basePath.endsWith("/") ? basePath : basePath || "/"));
       const normalized = target.pathname.replace(/\/$/, "") || "/";
-      cta.destinationStatus = routeSet.has(normalized) ? "internal-route-found" : "internal-route-unknown";
-      cta.destinationEvidence = routeSet.has(normalized) ? `Route ${normalized} is present in the static route inventory; interaction NOT_RUN.` : `Route ${normalized} was not in the discovered inventory; route coverage may be incomplete.`;
+      const found = [...routeSet].some((route) => routeTemplateMatches(route, normalized));
+      cta.destinationStatus = found ? "internal-route-found" : "internal-route-unknown";
+      cta.destinationEvidence = found ? `Route ${normalized} matches a static route inventory entry; interaction NOT_RUN.` : `Route ${normalized} was not in the discovered inventory; route coverage may be incomplete.`;
     }
   }
   const nodes = results.map((page) => ({ route: page.route, type: page.type, confidence: page.confidence }));

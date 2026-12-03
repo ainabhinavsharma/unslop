@@ -48,3 +48,14 @@ test("static anchors report missing routes without pretending route discovery is
   assert.equal(report.pages[0].ctas[0].destinationStatus, "internal-route-unknown");
   assert.match(report.journey.note, /No CTA is declared functional/);
 });
+
+test("internal CTA resolution matches dynamic, optional and catch-all route templates conservatively", () => {
+  const report = analyzePages([{ path: "/", html: '<a href="/products/42">Product</a><a href="/docs/guides/setup">Guide</a><a href="/optional">Optional</a><a href="/products/42/reviews">Too deep</a>' }], {
+    routes: ["/products/:id", "/docs/:slug*", "/optional/:id?"]
+  });
+  const byLabel = Object.fromEntries(report.pages[0].ctas.map((cta) => [cta.label, cta.destinationStatus]));
+  assert.equal(byLabel.Product, "internal-route-found");
+  assert.equal(byLabel.Guide, "internal-route-found");
+  assert.equal(byLabel.Optional, "internal-route-found");
+  assert.equal(byLabel["Too deep"], "internal-route-unknown");
+});

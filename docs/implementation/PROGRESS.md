@@ -140,3 +140,12 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Full local suite:** `node --test`: 125 pass, 9 fail before assertions because Windows denied symbolic-link fixture setup with `EPERM`, 5 skipped (optional browser/environment cases). The failures are in the existing `story-path.test.mjs` symlink setup, not route discovery.
 - **Not run:** Nuxt/SvelteKit build or runtime verification, route aliases/middleware/authentication, browser checks, or React Router/Angular route extraction. Inventory is source-based and remains incomplete.
 - **Checkpoint:** pending commit and PR CI.
+
+## Dynamic route destination matching checkpoint
+
+- **Status:** `PARTIAL`; source-only CTA destination resolution now understands the dynamic route templates produced by supported file-based discovery.
+- **Files:** `skills/unslop/scripts/page-intelligence.mjs`, `test/page-intelligence.test.mjs`, `CHANGELOG.md`, `docs/implementation/TEST-MATRIX.md`.
+- **Behavior:** Matches concrete internal paths against static, single-segment `:param`, optional `:param?`, and catch-all `:param*` route templates. CTA functionality remains `NOT_RUN`; a match proves only that an inventory entry covers the URL shape.
+- **Tests:** `node --test test/audit-engine.test.mjs test/page-intelligence.test.mjs`: 14 pass, 0 fail, 0 skipped. Module syntax checks and `git diff --check` pass.
+- **Not run:** Framework runtime route resolution, aliases, redirects, middleware, authentication, browser navigation or CTA functionality.
+- **Checkpoint:** pending commit and PR CI.
