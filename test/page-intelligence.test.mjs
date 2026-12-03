@@ -29,6 +29,18 @@ test("relative CTA destinations resolve from each static page path", () => {
   assert.equal(report.journey.edges.length, 3);
 });
 
+test("section classification uses whole pricing terms instead of matching planner substrings", () => {
+  const report = analyzePages([
+    { path: "docs/index.html", html: "<main><section><h2>Steps</h2><p>Open the planner.</p></section></main>" },
+    { path: "product.html", html: "<main><section><h2>Shift planner</h2><p>See assignments in a shared calendar.</p></section></main>" },
+    { path: "pricing.html", html: "<main><section><h2>Pricing plans</h2><p>Compare costs.</p></section></main>" }
+  ]);
+  const roles = Object.fromEntries(report.pages.map((page) => [page.route, page.sections.find((section) => section.element === "section")?.role]));
+  assert.equal(roles["docs/index.html"], "unknown");
+  assert.equal(roles["product.html"], "unknown");
+  assert.equal(roles["pricing.html"], "pricing-comparison");
+});
+
 test("section and CTA inventory records nested structure and never infers functionality from a label", () => {
   const report = analyzePages([{ path: "/", html: '<header><nav><a href="/plans">Plans</a></nav></header><main><section><h1>Welcome</h1><button>Get started</button><a href="mailto:team@example.test">Contact</a><a href="javascript:doThing()">Open</a></section></main><footer>Legal</footer>' }], { routes: ["/plans"] });
   const page = report.pages[0];

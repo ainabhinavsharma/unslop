@@ -15,6 +15,7 @@
 - Make the content dashboard's `--help` and `-h` flags show the same usage as a no-argument invocation.
 - Make quality release gates fail closed on empty/incomplete route, concept run/page/preview and specialist evidence and propagate explicit CTA, apply/recovery and accessibility failures.
 - Reconcile URL-style route inventory entries with source-relative static pages and directory index aliases in quality-gate coverage; preserve unmatched actual routes.
+- Match pricing-section signals on complete terms so words such as “planner” do not create pricing false positives.
 - Split detailed UI redesign guidance into a progressive reference so the shared skill entry stays below Antigravity's documented preload limit; enforce byte size and local-link integrity in CI.
 - These foundations do not include actual browser previews, proprietary agent runtime testing, a complete design approval/apply UI or full end-to-end QA.
 

@@ -80,7 +80,7 @@ function classifyPage(path, html) {
       else if (element === "section" && /<h1\b/i.test(sectionHtml)) role = "hero-intro";
       else if (/hero|welcome|intro|headline/.test(sectionText)) role = "hero-intro";
       else if (/testimonial|trusted by|customer story|case study/.test(sectionText)) role = "social-proof";
-      else if (/price|plan|compare/.test(sectionText)) role = "pricing-comparison";
+      else if (/\b(price|pricing|plan|plans|compare|comparison|subscription|cost)\b/.test(sectionText)) role = "pricing-comparison";
       else if (/faq|frequently asked|question/.test(sectionText)) role = "faq-objections";
       else if (/feature|capabilit|benefit/.test(sectionText)) role = "feature-capability";
       else if (/how it works|process|step [0-9]/.test(sectionText)) role = "process";
