@@ -620,6 +620,7 @@ function parseArgs(argv) {
   const values = {};
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i];
+    if (key === "--help" || key === "-h") { values.help = true; continue; }
     if (!["--project", "--port", "--site-dir"].includes(key)) throw new Error("Unknown option: " + key);
     const value = argv[++i];
     if (!value || value.startsWith("--")) throw new Error(key + " requires a value.");
@@ -639,6 +640,7 @@ function usage() {
 }
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+  if (options.help) { console.log(usage()); return; }
   if (!options.project) { console.log(usage()); return; }
   const projectDir = resolve(options.project);
   const port = options.port === undefined ? 4173 : Number(options.port);

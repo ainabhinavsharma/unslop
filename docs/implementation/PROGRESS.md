@@ -149,3 +149,11 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Tests:** `node --test test/audit-engine.test.mjs test/page-intelligence.test.mjs`: 14 pass, 0 fail, 0 skipped. Module syntax checks and `git diff --check` pass.
 - **Not run:** Framework runtime route resolution, aliases, redirects, middleware, authentication, browser navigation or CTA functionality.
 - **Checkpoint:** pending commit and PR CI.
+
+## Content dashboard CLI help checkpoint
+
+- **Status:** `PASS` for CLI help behavior.
+- **Files:** `skills/unslop/scripts/content-dashboard.mjs`, `test/content-dashboard.test.mjs`, `CHANGELOG.md`, `docs/implementation/KNOWN-LIMITATIONS.md`, `docs/implementation/TEST-MATRIX.md`.
+- **Behavior:** `--help` and `-h` now return the same usage information as invoking the dashboard without arguments; help exits successfully without starting a server.
+- **Tests:** `node --test test/content-dashboard.test.mjs`: 12 pass, 0 fail, 0 skipped. Node syntax check and `git diff --check` pass.
+- **Checkpoint:** pending commit and PR CI.

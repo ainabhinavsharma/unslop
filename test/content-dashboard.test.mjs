@@ -216,6 +216,16 @@ test("dashboard browser script is syntactically valid JavaScript", async () => {
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+test("dashboard CLI documents itself for both --help and no-argument invocation", () => {
+  const dashboard = fileURLToPath(new URL("../skills/unslop/scripts/content-dashboard.mjs", import.meta.url));
+  for (const args of [[], ["--help"], ["-h"]]) {
+    const result = spawnSync(process.execPath, [dashboard, ...args], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Unslop Content Intelligence Dashboard/);
+    assert.match(result.stdout, /--project unslop-project/);
+  }
+});
+
 test("dashboard demo recorder script passes Node syntax checking", () => {
   const recorder = fileURLToPath(new URL("../scripts/record-content-dashboard-demo.mjs", import.meta.url));
   const result = spawnSync(process.execPath, ["--check", recorder], { encoding: "utf8" });
