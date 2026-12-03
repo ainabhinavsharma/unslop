@@ -30,9 +30,44 @@ test("a provider's PASS label alone cannot satisfy browser or release gates", ()
   const report = buildQualityReport({ audit: sourceAudit(), browser: { status: "PASS" } });
   assert.equal(report.gates.find(gate => gate.id === "browser-visual-functional").status, "PARTIAL");
   assert.equal(report.status, "PARTIAL");
-  const verified = buildQualityReport({ audit: { ...sourceAudit(), project: { routeInventory: [], filesInspected: 1, filesDiscovered: 1 }, coverage: { status: "PASS", categories: Object.fromEntries(["source-code", "design-system", "content", "markup", "technical", "seo", "accessibility"].map(key => [key, { status: "PASS" }])) }, pageIntelligence: { pages: [], journey: { edges: [], terminals: [] } } }, concepts: { pages: [] }, specialists: { status: "PASS", results: [] }, browser: { status: "PASS", verified: true, viewportRuns: Array(6).fill({ status: "PASS" }), routeCoverage: { status: "PASS" }, ctaCoverage: { status: "PASS" }, visualReview: { status: "PASS" }, accessibility: { automated: "PASS", manual: "PASS", certification: "NOT_CLAIMED" } }, implementation: { status: "APPLIED_VERIFIED", tests: "PASS", browserQA: "PASS" } });
+  const verifiedAudit = {
+    project: { routeInventory: ["/"], filesInspected: 1, filesDiscovered: 1 },
+    coverage: { status: "PASS", categories: Object.fromEntries(["source-code", "design-system", "content", "markup", "technical", "seo", "accessibility"].map(key => [key, { status: "PASS" }])) },
+    pageIntelligence: { pages: [{ route: "/", type: "landing", ctas: [] }], journey: { edges: [], terminals: [] } }
+  };
+  const verifiedConcepts = { run: { status: "PASS" }, pages: [{ route: "/", status: "PASS", concepts: [1, 2, 3].map(id => ({ id, preview: { status: "PASS" } })), validation: [1, 2, 3].map(() => ({ valid: true })) }] };
+  const verified = buildQualityReport({ audit: verifiedAudit, concepts: verifiedConcepts, specialists: { status: "PASS", results: [{ specialist: "seo", status: "PASS" }] }, browser: { status: "PASS", verified: true, viewportRuns: Array(6).fill({ status: "PASS" }), routeCoverage: { status: "PASS" }, ctaCoverage: { status: "PASS" }, visualReview: { status: "PASS" }, accessibility: { automated: "PASS", manual: "PASS", certification: "NOT_CLAIMED" } }, implementation: { status: "APPLIED_VERIFIED", tests: "PASS", browserQA: "PASS" } });
   assert.equal(verified.status, "PASS");
   assert.equal(verified.releaseRecommendation.includes("human release review"), true);
+});
+
+test("empty or incomplete evidence cannot pass page, concept, or specialist gates", () => {
+  const emptyAudit = {
+    project: { routeInventory: [], filesInspected: 1, filesDiscovered: 1 },
+    coverage: { status: "PASS", categories: Object.fromEntries(["source-code", "design-system", "content", "markup", "technical", "seo", "accessibility"].map(key => [key, { status: "PASS" }])) },
+    pageIntelligence: { pages: [], journey: { edges: [], terminals: [] } }
+  };
+  const empty = buildQualityReport({ audit: emptyAudit, concepts: { pages: [] }, specialists: { status: "PASS", results: [] } });
+  assert.equal(empty.status, "PARTIAL");
+  assert.equal(empty.gates.find(gate => gate.id === "page-and-cta-coverage").status, "PARTIAL");
+  assert.equal(empty.gates.find(gate => gate.id === "design-concepts").status, "PARTIAL");
+  assert.equal(empty.gates.find(gate => gate.id === "specialists").status, "PARTIAL");
+
+  const incomplete = buildQualityReport({ audit: { ...sourceAudit(), project: { routeInventory: ["/"], filesInspected: 1, filesDiscovered: 1 }, pageIntelligence: { pages: [{ route: "/", type: "landing", ctas: [] }], journey: { edges: [], terminals: [] } } }, concepts: { pages: [] } });
+  assert.equal(incomplete.gates.find(gate => gate.id === "design-concepts").status, "PARTIAL");
+  assert.deepEqual(incomplete.gates.find(gate => gate.id === "design-concepts").evidence.missingRoutes, ["/"]);
+
+  const withPreviewsButPartialRun = buildQualityReport({ audit: { ...emptyAudit, project: { routeInventory: ["/"], filesInspected: 1, filesDiscovered: 1 }, pageIntelligence: { pages: [{ route: "/", type: "landing", ctas: [] }], journey: { edges: [], terminals: [] } } }, concepts: { run: { status: "PARTIAL" }, pages: [{ route: "/", status: "PARTIAL", concepts: [1, 2, 3].map(id => ({ id, preview: { status: "PASS" } })), validation: [1, 2, 3].map(() => ({ valid: true })) }] } });
+  assert.equal(withPreviewsButPartialRun.gates.find(gate => gate.id === "design-concepts").status, "PARTIAL");
+});
+
+test("failed CTA, implementation, or accessibility evidence produces a failed gate", () => {
+  const audit = { ...sourceAudit(), project: { routeInventory: ["/"], filesInspected: 1, filesDiscovered: 1 }, pageIntelligence: { pages: [{ route: "/", type: "landing", ctas: [{ id: "cta", destinationStatus: "internal-route-found", functionalCheck: { status: "FAILED" } }] }], journey: { edges: [], terminals: [] } } };
+  const report = buildQualityReport({ audit, implementation: { status: "FAILED" }, browser: { status: "PASS", verified: true, viewportRuns: Array(6).fill({ status: "PASS" }), routeCoverage: { status: "PASS" }, ctaCoverage: { status: "PASS" }, visualReview: { status: "PASS" }, accessibility: { automated: "FAILED", manual: "PASS" } } });
+  assert.equal(report.gates.find(gate => gate.id === "page-and-cta-coverage").status, "FAILED");
+  assert.equal(report.gates.find(gate => gate.id === "implementation").status, "FAILED");
+  assert.equal(report.gates.find(gate => gate.id === "accessibility").status, "FAILED");
+  assert.equal(report.status, "FAILED");
 });
 
 test("quality CLI validates inputs and writes a durable report", async () => {

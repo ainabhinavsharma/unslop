@@ -10,6 +10,7 @@
 - Add a local read-only doctor command for Node/Git, agent skill paths, optional browser/video tools and project schema diagnostics.
 - Keep the doctor command runnable from a global skill installation by shipping agent detection inside the skill payload; cover that install layout with a regression test.
 - Resolve discovered static HTML routes and page-relative CTA links, recognize the root index page as a landing page, and prevent parent main landmarks from inheriting nested section roles.
+- Make quality release gates fail closed on empty/incomplete route, concept run/page/preview and specialist evidence and propagate explicit CTA, apply/recovery and accessibility failures.
 - These foundations do not include actual browser previews, proprietary agent runtime testing, a complete design approval/apply UI or full end-to-end QA.
 
 ## Unreleased — guided setup and cross-agent onboarding
