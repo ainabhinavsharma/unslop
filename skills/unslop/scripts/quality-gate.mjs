@@ -2,12 +2,29 @@ export const QUALITY_REPORT_SCHEMA_VERSION = 1;
 const PASS = "PASS", PARTIAL = "PARTIAL", NOT_RUN = "NOT_RUN", FAILED = "FAILED";
 const REQUIRED_STATIC_CATEGORIES = ["source-code", "design-system", "content", "markup", "technical", "seo", "accessibility"];
 
+function routeAliases(value) {
+  const sourcePath = String(value || "").replace(/\\/g, "/").replace(/^\/+/, "");
+  const route = "/" + sourcePath.replace(/\/+$/, "");
+  const aliases = new Set([route, route === "/" ? "" : route.slice(1)]);
+  if (route === "/") { aliases.add("/index.html"); aliases.add("index.html"); }
+  else if (route.endsWith("/index.html")) {
+    const directory = route.slice(0, -"index.html".length);
+    aliases.add(directory);
+    aliases.add(directory.replace(/\/$/, ""));
+    aliases.add(directory.slice(1));
+  } else if (String(value || "").replace(/\\/g, "/").endsWith("/")) {
+    aliases.add(route + "/index.html");
+    aliases.add(route.slice(1) + "/index.html");
+  }
+  return aliases;
+}
+
 export function buildQualityReport({ audit, concepts = null, specialists = null, browser = null, implementation = null, environment = {} }) {
   if (!audit || !audit.project || !audit.coverage || !Array.isArray(audit.pageIntelligence?.pages)) throw new TypeError("A source audit with page intelligence is required.");
   const pages = audit.pageIntelligence.pages;
   const routes = new Set(audit.project.routeInventory || []);
-  const classifiedPaths = new Set(pages.map((page) => page.route));
-  const routeGaps = [...routes].filter((route) => !classifiedPaths.has(route));
+  const classifiedPaths = new Set(pages.flatMap((page) => [...routeAliases(page.route)]));
+  const routeGaps = [...routes].filter((route) => ![...routeAliases(route)].some((alias) => classifiedPaths.has(alias)));
   const ctas = pages.flatMap((page) => page.ctas || []);
   const ctaStatuses = Object.fromEntries(["internal-route-found", "internal-route-unknown", "internal-not-resolved", "external-not-checked", "action-scheme", "form-action-not-run", "unsafe-action", "unknown", "same-page-anchor"].map((status) => [status, ctas.filter((cta) => cta.destinationStatus === status).length]));
   const categories = Object.values(audit.coverage.categories || {});

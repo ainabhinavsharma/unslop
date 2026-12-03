@@ -26,6 +26,18 @@ test("quality report exposes route, CTA, concept, browser and accessibility gaps
   assert.ok(report.nextActions.length >= 5);
 });
 
+test("quality report reconciles static URL routes with source-relative and index-file page identities", () => {
+  const audit = {
+    ...sourceAudit(),
+    project: { routeInventory: ["/", "/index.html", "/about.html", "/docs/", "/docs/index.html", "/private"], filesInspected: 3, filesDiscovered: 3 },
+    pageIntelligence: { pages: [{ route: "index.html", type: "landing", ctas: [] }, { route: "about.html", type: "about", ctas: [] }, { route: "docs/index.html", type: "docs", ctas: [] }], journey: { edges: [], terminals: [] } }
+  };
+  const report = buildQualityReport({ audit });
+  const routeGate = report.gates.find((gate) => gate.id === "page-and-cta-coverage");
+  assert.deepEqual(routeGate.evidence.routeGaps, ["/private"]);
+  assert.deepEqual(report.coverage.routes.unmatched, ["/private"]);
+});
+
 test("a provider's PASS label alone cannot satisfy browser or release gates", () => {
   const report = buildQualityReport({ audit: sourceAudit(), browser: { status: "PASS" } });
   assert.equal(report.gates.find(gate => gate.id === "browser-visual-functional").status, "PARTIAL");
