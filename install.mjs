@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { cp, mkdir, rename, rm, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { detectInstalledAgents } from "./skills/unslop/scripts/agent-detection.mjs";
+
+export { detectInstalledAgents };
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SKILL_SOURCE = join(ROOT, "skills", "unslop");
@@ -23,25 +25,6 @@ function parseArgs(argv) {
   if (!["user", "project"].includes(options.scope)) throw new Error("--scope must be user or project.");
   if (!options.home) throw new Error("Could not determine the home directory.");
   return options;
-}
-
-function commandExists(command, platform = process.platform) {
-  const result = spawnSync(platform === "win32" ? "where.exe" : "which", [command], { stdio: "ignore", windowsHide: true });
-  return result.status === 0;
-}
-
-export function detectInstalledAgents({ home, env = process.env, platform = process.platform, hasCommand = commandExists, hasPath = existsSync } = {}) {
-  const codexHome = env.CODEX_HOME || join(home, ".codex");
-  const antigravityPaths = [
-    join(home, ".gemini", "config"),
-    join(home, ".gemini", "antigravity"),
-    join(home, ".gemini", "antigravity-cli"),
-    ...(platform === "darwin" ? ["/Applications/Antigravity.app"] : []),
-    ...(platform === "win32" ? [join(env.LOCALAPPDATA || "", "Programs", "Antigravity")] : [])
-  ];
-  const codex = Boolean(env.CODEX_HOME || hasCommand("codex", platform) || hasPath(codexHome));
-  const antigravity = hasCommand("agy", platform) || hasCommand("antigravity", platform) || antigravityPaths.some((path) => path && hasPath(path));
-  return { codex, antigravity };
 }
 
 export function getInstallTargets({ agent, scope, home, projectDir = process.cwd(), env = process.env }) {

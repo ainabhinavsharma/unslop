@@ -8,6 +8,7 @@
 - Add exact-revision and exact-file-hash implementation plans that require a separate exact-plan-hash approval before transactional writes.
 - Add a QA coverage report that preserves browser, visual, functional and accessibility gaps as non-pass states.
 - Add a local read-only doctor command for Node/Git, agent skill paths, optional browser/video tools and project schema diagnostics.
+- Keep the doctor command runnable from a global skill installation by shipping agent detection inside the skill payload; cover that install layout with a regression test.
 - These foundations do not include actual browser previews, proprietary agent runtime testing, a complete design approval/apply UI or full end-to-end QA.
 
 ## Unreleased — guided setup and cross-agent onboarding

@@ -5,7 +5,7 @@ import { constants } from "node:fs";
 import { resolve, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { detectInstalledAgents } from "../../../install.mjs";
+import { detectInstalledAgents } from "./agent-detection.mjs";
 import { redactSensitive } from "./reliability.mjs";
 
 export function parseDoctorArgs(args) {
