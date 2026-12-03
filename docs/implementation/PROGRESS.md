@@ -12,7 +12,7 @@
 | 2 Audit engine | PARTIAL | `feat/unslop-redesign-engine-phases` | Deterministic read-only audit CLI; stable JSON/Markdown findings; source placeholders/repeated classes, copy risks/claims, design-token inventory, static markup/SEO signals, framework/build-script/dynamic route discovery, budgets and explicit coverage | `node --test test/audit-engine.test.mjs`: 7/7 pass; full suite: 95 pass, 9 symlink-permission failures, 5 skipped; self-audit: 65/82 source files, 132 static signals, 0 routes detected | Browser-rendered visual/interaction/accessibility checks, all required false-positive/pattern fixtures, link behavior and broad framework matrix remain unimplemented or unverified. Does not claim full audit acceptance. |
 | 3 Page/section/CTA intelligence | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Deterministic static page family signals, nested section inventory, static CTA/destination evidence, static journey graph | `node --test test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 10 pass; `node --check` and `git diff --check` pass | Static HTML only; no runtime DOM, visual/visibility/keyboard checks, forms or live link checks; no persisted dashboard overrides; page inventory does not yet cover all framework route families. |
 | 4 Specialists/agents | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Specialist registry, versioned evidence-linked handoffs, deterministic adapters, local sequential CLI, conflict/status/timeout/size/consent handling | Verification pending | No native Codex/Antigravity/MCP/provider adapter is configured or tested; business/UX/visual/QA deterministic deliverables and robust per-file prompt-injection test matrix remain incomplete. |
-| 5 Three design concepts | NOT_RUN | — | — | — | — |
+| 5 Three design concepts | PARTIAL | `feat/unslop-redesign-engine-phases` / draft PR #5 | Three deterministic full-section concept manifests, difference rationale, combination coherence checks, JSON output CLI | Verification pending | Not rendered/interactive; no actual assets, generation provider, approval hash lifecycle or browser preview. |
 | 6 Design studio | NOT_RUN | — | — | — | — |
 | 7 Transactional implementation | NOT_RUN | — | — | — | — |
 | 8 End-to-end QA | NOT_RUN | — | — | — | — |
@@ -78,4 +78,14 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **CLI:** `node skills/unslop/scripts/review-specialists.mjs --audit FILE --out DIRECTORY`. Existing commands are unchanged. The command remains deterministic and requires no provider/API account.
 - **Tests:** `node --test test/specialists.test.mjs test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 16 pass, 0 fail. Module syntax checks and `git diff --check` pass. Coverage includes injection-like text omitted from context, source hash references, invalid/oversized output, unavailable roles, consent gating, timeout, redacted failure, conflicting recommendations and CLI artifact persistence.
 - **Not run:** Codex/Antigravity native agent invocation, MCP, any provider, concurrent/cancelled third-party adapter, or live analytics integrations.
+- **Checkpoint:** pending.
+
+## Phase 5 record
+
+- **Status:** `PARTIAL`; deterministic structured concepts are present, but full preview and interaction acceptance is not met.
+- **Files:** `skills/unslop/scripts/design-concepts.mjs`, `skills/unslop/scripts/generate-design-concepts.mjs`, `test/design-concepts.test.mjs`.
+- **Behavior:** Produces three direction manifests per classified static page with distinct section ordering, page-aware dashboard treatment, existing section mappings, CTA IDs, responsive rules, token sets, alternatives, unapproved input hashes and guardrails against fabricated evidence. Unknown pages are explicitly skipped with reasons. Section composition checks report token conflicts and require human coherence review.
+- **CLI:** `node skills/unslop/scripts/generate-design-concepts.mjs --audit FILE --out FILE`; output reports `PARTIAL` while preview is `NOT_RUN`.
+- **Tests:** `node --test test/design-concepts.test.mjs test/specialists.test.mjs test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 19 pass, 0 fail. Syntax checks for both design modules and `git diff --check` pass. Covers three distinct compositions under same palette, dashboard handling, unknown pages, invalid combinations, preview disclosure and persisted CLI output.
+- **Not run:** rendered prototypes, device screenshots, keyboard interaction, reduced-motion behavior, asset licensing/generation and provider failures.
 - **Checkpoint:** pending.
