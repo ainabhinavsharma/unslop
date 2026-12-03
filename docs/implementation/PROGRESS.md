@@ -129,7 +129,7 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Tests:** Antigravity's first global doctor smoke exposed a packaging import failure; agent detection was moved into the installed skill payload. The Antigravity preloaded-body cap (24,000 bytes, per official docs) motivated moving detailed UI redesign guidance to a progressive reference; current root `SKILL.md` is 17,589 bytes and will be copied by the project installer. `node --test test/skill-compatibility.test.mjs test/installer.test.mjs`: 6 pass. Focused QA/concept/specialist/apply suites: 18 pass. Latest full suite: 124 pass, 9 fail before assertions due Windows symlink-fixture creation `EPERM`, 5 skipped. `git diff --check` passes.
 - **Not run:** Antigravity's post-fix artifact-review response was submitted but the app switched to another active chat before a result could be confirmed; a real Antigravity app recheck after the skill refactor; Codex app discovery/invocation after its global path returned `EPERM` and a relative project path was not found from the chat's current directory; Playwright/Chromium preview; a clean-clone full lifecycle; design rendering/interaction; and production website validation.
 - **Runtime boundary:** Both user-level global skill copies were refreshed after commit and match the 51-file repository payload byte-for-byte. A real Antigravity app session in an isolated synthetic project discovered Unslop and executed the globally installed `doctor.mjs`: exit 0, `READY_WITH_OPTIONAL_GAPS`; Node 22.16.0 and Git passed, both global skill locations were detected, and safety metadata reported zero network requests/files changed and no secrets printed. Its first attempt exposed the `ERR_MODULE_NOT_FOUND` packaging bug, now fixed. The Antigravity app run used the initial synthetic manifest without `schemaVersion`; after correcting that fixture to schema v1, direct runs of both installed global scripts report project `AVAILABLE`. Codex app's global-path attempt stopped with `EPERM` before doctor checks; a relative-path retry did not find the script because that chat's working directory was elsewhere. The project-local copy and absolute project-local command pass locally; Codex app discovery/invocation still needs the user's retry. Doctor reports `runtimeInvocation: NOT_TESTED`; these checks prove skill discovery/diagnostics, not agent coding/editing parity.
-- **Checkpoint:** route/page classification and relative route inventory fix follows checkpoint `290f215`; focused regression suite passes. Next checkpoint pending after documentation update.
+- **Checkpoint:** route/page classification and relative route inventory fix follows checkpoint `290f215`; subsequent route, quality-gate and heuristic checkpoints are recorded below.
 
 ## Follow-up route-discovery checkpoint
 
@@ -139,7 +139,7 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Tests:** `node --test test/audit-engine.test.mjs test/page-intelligence.test.mjs`: 13 pass, 0 fail, 0 skipped. `node --check skills/unslop/scripts/audit-engine.mjs` and `git diff --check` pass.
 - **Full local suite:** latest `node --test`: 127 pass, 9 fail before assertions because Windows denied symbolic-link fixture setup with `EPERM`, 5 skipped (optional browser/environment cases). The failures are in the existing `story-path.test.mjs` symlink setup, not these route or CLI changes.
 - **Not run:** Nuxt/SvelteKit build or runtime verification, route aliases/middleware/authentication, browser checks, or React Router/Angular route extraction. Inventory is source-based and remains incomplete.
-- **Checkpoint:** pending commit and PR CI.
+- **Checkpoint:** `ab9bbd5` (`ci: cover audit routes in Windows lane`); pushed to the feature branch. Hosted PR CI remains pending/unverified.
 
 ## Windows route-regression CI coverage
 
@@ -148,7 +148,7 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Behavior:** Adds `test/audit-engine.test.mjs` to the Windows deterministic job so SvelteKit/Nuxt route discovery receives Windows coverage.
 - **Tests:** Exact workflow command on Windows: 62 pass, 0 fail, 0 skipped. `git diff --check` passes.
 - **Not run:** Hosted PR job result, macOS full suite, and updated Antigravity app run.
-- **Checkpoint:** pending commit and PR CI.
+- **Checkpoint:** `081c4d3` (`fix: reconcile static route aliases in QA gates`) and `fb148da` (README/workflow coverage note); pushed to the feature branch. Hosted PR CI remains pending/unverified.
 
 ## Latest full local verification
 
@@ -166,7 +166,7 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Tests:** `node --test test/quality-gate.test.mjs`: 6 pass, 0 fail. The installed QA script was run against the disposable Antigravity fixture outputs; it reports 0 unmatched routes and 0 internally unknown CTAs while preserving `PARTIAL`, 0 functionally verified CTAs, 21 previews `NOT_RUN`, four specialists `NOT_CONFIGURED`, and implementation/browser/accessibility `NOT_RUN`. The full local suite now reports 129 pass, 9 Windows symlink setup failures (`EPERM`), 5 optional skips.
 - **Antigravity runtime:** A fresh desktop conversation in the isolated `antigravity-plan-smoke` project ran the installed doctor after project-local installation: exit 0, `READY_WITH_OPTIONAL_GAPS`, Node 22.16.0, Git available, schema v1, zero network requests/files changed/secrets printed. The app was asked to run the deterministic audit/review/concept/quality workflow and generated all four expected artifacts (7/7 files, 9 routes, 7 page classifications, 0 internal unknown destinations, 21 concepts, specialist and QA reports). The app switched to another project before its final command summary could be captured. Its generated pre-fix QA report marked all nine source/page route aliases as gaps; the updated installed QA script was then run locally against those same fixture artifacts and produced 0 unmatched routes. This last rerun is not an Antigravity app result.
 - **Not run:** Antigravity app invocation of the route-alias fix after it was installed; browser/rendered previews, CTA functionality, manual accessibility, implementation approval/apply and Codex app invocation.
-- **Checkpoint:** pending commit and PR CI.
+- **Checkpoint:** `0714f16` (`fix: avoid planner pricing false positives`); pushed to the feature branch. Hosted PR CI remains pending/unverified.
 
 ## Pricing-section heuristic correction
 
@@ -176,7 +176,7 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Tests:** `node --test test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 15 pass, 0 fail. Full suite: 129 pass, 9 Windows symlink fixture setup failures (`EPERM`), 5 optional skips (143 total).
 - **Synthetic fixture:** Rebuilt reports from the refreshed installed payload: 7 pages classified (about, contact, dashboard, docs, landing, pricing, product), 9 route entries, 0 internal unknown destinations, 21 concepts, corrected “Steps” and “Shift planner” section roles, 0 route gaps. Overall quality remains `PARTIAL`; previews, CTA function, implementation, browser and accessibility are not run.
 - **Not run:** Antigravity app re-execution after this final heuristic edit, framework runtime/browser rendering, or functional behavior tests.
-- **Checkpoint:** pending commit and PR CI.
+- **Checkpoint:** `4b5b73d` (`feat: inventory SvelteKit and Nuxt routes`); pushed to the feature branch. Hosted PR CI remains pending/unverified.
 
 ## Dynamic route destination matching checkpoint
 
@@ -185,7 +185,7 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Behavior:** Matches concrete internal paths against static, single-segment `:param`, optional `:param?`, and catch-all `:param*` route templates. CTA functionality remains `NOT_RUN`; a match proves only that an inventory entry covers the URL shape.
 - **Tests:** `node --test test/audit-engine.test.mjs test/page-intelligence.test.mjs`: 14 pass, 0 fail, 0 skipped. Module syntax checks and `git diff --check` pass.
 - **Not run:** Framework runtime route resolution, aliases, redirects, middleware, authentication, browser navigation or CTA functionality.
-- **Checkpoint:** pending commit and PR CI.
+- **Checkpoint:** `f6108e8` (`fix: resolve links against dynamic route templates`); pushed to the feature branch. Hosted PR CI remains pending/unverified.
 
 ## Content dashboard CLI help checkpoint
 
@@ -193,4 +193,4 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Files:** `skills/unslop/scripts/content-dashboard.mjs`, `test/content-dashboard.test.mjs`, `CHANGELOG.md`, `docs/implementation/KNOWN-LIMITATIONS.md`, `docs/implementation/TEST-MATRIX.md`.
 - **Behavior:** `--help` and `-h` now return the same usage information as invoking the dashboard without arguments; help exits successfully without starting a server.
 - **Tests:** `node --test test/content-dashboard.test.mjs`: 12 pass, 0 fail, 0 skipped. Node syntax check and `git diff --check` pass.
-- **Checkpoint:** pending commit and PR CI.
+- **Checkpoint:** `dcef4e7` (`fix: support content dashboard help flags`); pushed to the feature branch. Hosted PR CI remains pending/unverified.
