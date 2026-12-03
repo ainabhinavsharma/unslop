@@ -11,6 +11,8 @@
 | Installer | `install.mjs`, `install.ps1`, `install.sh` | Preserve `auto`, `codex`, `antigravity`, `both`, `user`, `project`, `CODEX_HOME`, backup behavior and shared `.agents/skills/unslop` path. |
 | Website project CLI | `skills/unslop/scripts/website-project.mjs` | Preserve `init`, `configure-ai`, `validate`, `analyze`, `approve`, `prepare`, `refresh`, `status`; project manifest v1 remains readable. |
 | Crawler and static page extraction | `skills/unslop/scripts/site-crawl.mjs` | Preserve bounded same-origin crawling, robots handling, HTTP(S) restrictions, public-host checks and explicit `--allow-private` boundary. |
+| Reliability and transactions | `skills/unslop/scripts/reliability.mjs` | Shared statuses, durable dashboard run records, path containment, locking, atomic writes and recoverable multi-root transactions. |
+| Static project audit | `skills/unslop/scripts/audit-engine.mjs`, `audit-project.mjs` | Read-only deterministic source scan, stable evidence findings, route/framework signals and explicit browser coverage gaps. |
 | Business intelligence/providers | `skills/unslop/scripts/business-intel.mjs` | Deterministic remains available; Ollama and OpenAI-compatible use are optional, consent-gated and unverified. |
 | Local content workspace | `skills/unslop/scripts/content-dashboard.mjs`, `skills/unslop/dashboard/index.html` | Keep localhost-only operation, existing API routes, project data paths, approvals, variations and guarded content publishing. Extend this server/UI rather than making a duplicate dashboard. |
 | Snapshot/story tools | `snapshot.mjs`, `story.mjs`, `story-path.mjs` | Keep optional-tool boundaries explicit; missing Playwright, browser or FFmpeg must not be described as a successful capture. |

@@ -12,7 +12,7 @@ This file records baseline gaps and current verification limits. Findings are si
 | Filesystem paths | Dashboard containment is lexical and does not establish symlink-resolved containment for all write targets. | 1, 7, 8 |
 | Page classification | Mainly URL/title/heading signals; no confidence, evidence, alternatives or manual override model. | 3 |
 | CTA/journeys | Keyword-based label extraction; no complete destination/functionality/visibility/keyboard/journey validation. | 3, 8 |
-| Audit | No complete evidence-first code/DOM/rendered/interaction/responsive audit engine or coverage report. | 2, 8 |
+| Audit | Phase 2 now has deterministic source, design-token, copy, static HTML/SEO and framework/route inventory signals with reproducible evidence and coverage. It does not inspect rendered visuals, browser interactions, computed accessibility, runtime errors or authenticated routes. | 2, 8 |
 | Specialist agents | No common validated specialist handoff schema, conflict view or capability registry. | 4 |
 | Design | Guidance exists, but three full-page previewable concepts, section mixing and coherence approval do not. | 5, 6 |
 | Dashboard | Current local dashboard focuses on content; it has no audit/design/transaction/QA workspaces. | 6 |

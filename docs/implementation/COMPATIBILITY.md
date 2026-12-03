@@ -9,6 +9,7 @@
 |---|---|
 | `website-project.mjs` | `init [url] --name NAME --out PATH [--interactive]`; `configure-ai --project PATH [--ai-provider deterministic\|ollama\|openai-compatible --ai-model MODEL --ai-base-url URL --ai-key-env NAME]`; `validate`; `analyze [--crawl-competitors --max-pages N --delay MS --ai-enrich]`; `approve --positioning --positioning-choice TEXT --sitemap`; `prepare`; `refresh [--url URL]`; `status`; all project commands use `--project PATH`. Preserve `help`/`--help`. |
 | `content-dashboard.mjs` | `--project PATH [--port PORT] [--site-dir PATH]`; binds `127.0.0.1`. It prints usage when no project is supplied, but does not currently accept `--help`. |
+| `audit-project.mjs` | New read-only command: `--root PATH [--out DIRECTORY] [--max-files N]`. It never executes target scripts or makes network requests. Reports are versioned JSON and Markdown; browser-only categories remain `NOT_RUN`. |
 | `install.mjs` | `--agent auto\|codex\|antigravity\|both`; `--scope user\|project`; `--project-dir PATH`; `--home PATH`. |
 | Windows setup | `scripts/windows/Setup-Unslop.ps1 [-CheckOnly]`; check-only must not modify files/settings. |
 | Windows dashboard | `scripts/windows/Start-Dashboard.ps1 -Project PATH [-Port PORT] [-SiteDir PATH]`. |
@@ -23,6 +24,7 @@ There is no installed global `unslop` executable. Do not document one until it e
 - `strategy/`: intelligence JSON/reports, reviewed positioning/sitemap and approved sitemap.
 - `implementation/` and `content-production/`: existing briefs, content guides, drafts and claim ledger.
 - `content-dashboard.json`: schema v1 metadata for section reviews, text hashes, variations and publications.
+- Deterministic audit reports: `.unslop/audits/<run-id>/audit.json` and `audit.md` unless `--out` is specified. Schema v1 finding IDs are stable for the same rule/source/line/evidence; run IDs are unique.
 - Website publishing: explicit `.unslop-content-map.json` schema v1, existing Markdown/MDX files only, unique ordered markers, approval/evidence checks and backup.
 - Agent installation: Codex global `~/.agents/skills/unslop` or `$CODEX_HOME/skills/unslop`; Antigravity global `~/.gemini/config/skills/unslop`; shared project `.agents/skills/unslop`.
 

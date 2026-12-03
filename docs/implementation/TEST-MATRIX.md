@@ -14,6 +14,15 @@
 | Installer rollback | `test/installer.test.mjs` | Injected later-target failure restores prior installed target. |
 | Compatibility | schema-v1 fixture round-trip in `test/reliability.test.mjs` | `PASS`; schemaVersion, file map and state preserved. |
 
+## Phase 2 checkpoint (feature branch)
+
+| Area | Command/evidence | Result/status |
+|---|---|---|
+| Deterministic audit engine | `node --test test/audit-engine.test.mjs` | `PASS`: 7 pass, 0 fail. Includes clean branded gradient, static HTML defects, evidence fields/stable finding IDs, Next dynamic route template, repeated source class patterns, off-scale spacing, scan budgets, argument validation and JSON/Markdown CLI artifacts. |
+| Repository self-audit | `node skills/unslop/scripts/audit-project.mjs --root . --out <temporary-directory>` | `PARTIAL`: 65/82 files in the repository's supported source extensions, 132 static findings/signals, 0 static route declarations. Temporary output removed after inspection. |
+| Complete suite after Phase 2 | `node --test` | `PARTIAL`: 95 pass, 9 fail, 5 skipped. All failures are known local Windows symlink fixture setup errors; snapshot browser captures are explicitly skipped after verifying a `FAILED` capture manifest. |
+| Browser/rendered categories | audit report coverage | `NOT_RUN`: no Playwright/Chromium installation. The engine does not claim rendered visual, interaction, runtime accessibility or authenticated route coverage. |
+
 | Area | Baseline evidence | Result/status |
 |---|---|---|
 | Main-branch full Node suite | GitHub Actions run [46837173359](https://github.com/ainabhinavsharma/unslop/actions/runs/46837173359) on baseline commit | `PASS` (recorded CI result) |
