@@ -10,6 +10,11 @@
 | `website-project.mjs` | `init [url] --name NAME --out PATH [--interactive]`; `configure-ai --project PATH [--ai-provider deterministic\|ollama\|openai-compatible --ai-model MODEL --ai-base-url URL --ai-key-env NAME]`; `validate`; `analyze [--crawl-competitors --max-pages N --delay MS --ai-enrich]`; `approve --positioning --positioning-choice TEXT --sitemap`; `prepare`; `refresh [--url URL]`; `status`; all project commands use `--project PATH`. Preserve `help`/`--help`. |
 | `content-dashboard.mjs` | `--project PATH [--port PORT] [--site-dir PATH]`; binds `127.0.0.1`. It prints usage when no project is supplied, but does not currently accept `--help`. |
 | `audit-project.mjs` | New read-only command: `--root PATH [--out DIRECTORY] [--max-files N]`. It never executes target scripts or makes network requests. Reports are versioned JSON and Markdown; browser-only categories remain `NOT_RUN`. |
+| `review-specialists.mjs` | `--audit FILE --out DIRECTORY`; deterministic-only orchestration; unavailable agent/provider roles remain visible. |
+| `generate-design-concepts.mjs` | `--audit FILE --out FILE`; creates three deterministic manifests per classified static page; previews remain `NOT_RUN`. |
+| `quality-report.mjs` | `--audit FILE --out FILE [--concepts FILE --specialists FILE --browser FILE --implementation FILE]`; missing evidence remains non-pass. |
+| `implementation-plan.mjs` | `--project PATH --source-revision SHA --changes FILE --plan FILE [--approval FILE]`; write requires a second `--approve-hash` invocation. The dashboard does not yet create design approvals. |
+| `doctor.mjs` | Optional read-only local capability check: `[--project PATH]`; it does not launch proprietary agent apps or providers. |
 | `install.mjs` | `--agent auto\|codex\|antigravity\|both`; `--scope user\|project`; `--project-dir PATH`; `--home PATH`. |
 | Windows setup | `scripts/windows/Setup-Unslop.ps1 [-CheckOnly]`; check-only must not modify files/settings. |
 | Windows dashboard | `scripts/windows/Start-Dashboard.ps1 -Project PATH [-Port PORT] [-SiteDir PATH]`. |
@@ -30,7 +35,7 @@ There is no installed global `unslop` executable. Do not document one until it e
 
 ## Dashboard API currently present
 
-`GET /`, `GET /api/state`; POST `/api/save-ai-provider`, `/api/generate-ai-review`, `/api/save-research`, `/api/save-draft`, `/api/review`, `/api/variant`, `/api/promote-variant`, `/api/publish`, and `/api/recover-transaction` (11 routes total including the two GET routes). Errors retain the `error` field and add stable `code`, `status`, `runId`, and redacted `details`; `/api/state` adds transaction recovery status. The browser dashboard displays and confirms rollback for incomplete transactions.
+`GET /`, `GET /api/state`, `GET /api/design-studio`; POST `/api/save-ai-provider`, `/api/generate-ai-review`, `/api/save-research`, `/api/save-draft`, `/api/review`, `/api/variant`, `/api/promote-variant`, `/api/publish`, `/api/recover-transaction` and `/api/design-selection` (13 routes total). Design selection requires an idempotency key, is persisted locally, and always remains `NOT_APPROVED`; it does not apply project code. Errors retain the `error` field and add stable `code`, `status`, `runId`, and redacted `details`.
 
 ## Existing features and safeguards to preserve
 

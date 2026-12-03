@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — local audit and redesign foundations (partial)
+
+- Add deterministic static page, section and CTA intelligence with explicit unresolved routes and `NOT_RUN` behavior checks.
+- Add evidence-linked specialist handoff schemas, deterministic local reviews, conflict reporting and explicit unconfigured-provider states.
+- Add three structured design concept manifests and a dashboard review-only section selection workflow with stale-input detection.
+- Add exact-revision and exact-file-hash implementation plans that require a separate exact-plan-hash approval before transactional writes.
+- Add a QA coverage report that preserves browser, visual, functional and accessibility gaps as non-pass states.
+- Add a local read-only doctor command for Node/Git, agent skill paths, optional browser/video tools and project schema diagnostics.
+- These foundations do not include actual browser previews, proprietary agent runtime testing, a complete design approval/apply UI or full end-to-end QA.
+
 ## Unreleased — guided setup and cross-agent onboarding
 
 - Add an optional interactive project-creation wizard that accepts partial business context and pre-fills the existing research schema without changing project manifest compatibility.

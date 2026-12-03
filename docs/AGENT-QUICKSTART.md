@@ -43,6 +43,15 @@ The project installation goes to `.agents/skills/unslop/`, the shared workspace 
 
 The installer requires Node.js 22+, uses only Node.js built-in modules, copies the complete skill (instructions, workflows, references, dashboard and scripts), and backs up an existing Unslop skill folder before replacing it. It does not install Node.js, Git, Codex or Antigravity for you.
 
+Run the local read-only capability check when you need to confirm the environment:
+
+```powershell
+node skills/unslop/scripts/doctor.mjs
+node skills/unslop/scripts/doctor.mjs --project <website-project>
+```
+
+It reports Node/Git, detectable skill paths, optional browser/FFmpeg capabilities and project manifest status. It does not launch Codex or Antigravity; app-level skill discovery still needs manual verification.
+
 ## Where it installs
 
 | Agent | User-wide skill location | Project skill location |
@@ -83,6 +92,9 @@ Once installed, open the website repository in the agent and use the skill. The 
 | Content production | `Use Unslop to prepare complete page drafts from the approved strategy, voice guide and evidence ledger. Do not invent proof.` |
 | Content dashboard | `Use Unslop to prepare the content dashboard for the project and tell me the exact command and URL to open it.` |
 | Final QA | `Use Unslop to review the implementation against the approved sitemap, content, accessibility basics, responsive behaviour and existing tests. Report checks and gaps honestly.` |
+| Static repository scan | `Use Unslop's read-only audit command to inspect source files. Do not edit files; preserve all browser-only checks as NOT_RUN.` |
+| Compare deterministic design directions | `Use Unslop to generate three structured design directions from the audit report, then explain which pages were unknown and that previews were not rendered.` |
+| Review specialist handoffs | `Run deterministic specialist handoffs from the audit evidence. Do not contact a remote provider or treat unconfigured roles as completed.` |
 
 ### Start a website project
 

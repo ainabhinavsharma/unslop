@@ -45,7 +45,7 @@ node --test test/website-project.test.mjs test/installer.test.mjs
 
 The full suite's CI workflow provides a no-op `ffmpeg` executable for story argument validation. On this Windows account, symlink fixture creation is denied; the CI workflow currently runs the complete suite on Ubuntu. Preserve the distinction between that local limitation and the successful main-branch CI result.
 
-## Existing compatibility regression coverage
+| Phase 9 Windows deterministic lane | `node --test test/website-project.test.mjs test/installer.test.mjs test/content-dashboard.test.mjs test/page-intelligence.test.mjs test/specialists.test.mjs test/design-concepts.test.mjs test/implementation-planner.test.mjs test/quality-gate.test.mjs test/doctor.test.mjs` | `PASS`: 43 pass, 0 fail, 0 skipped, run locally on Node 22.16.0. | This is not the hosted Windows CI result. |`r`n`r`n## Existing compatibility regression coverage
 
 - `test/website-project.test.mjs`: initialization, approval digest invalidation, validation, optional provider setup, guided setup and malformed URL rejection.
 - `test/content-dashboard.test.mjs`: drafts, hash-bound approvals, evidence checks, variants, publish guards, provider consent and dashboard views.
@@ -53,3 +53,18 @@ The full suite's CI workflow provides a no-op `ffmpeg` executable for story argu
 - `test/installer.test.mjs`: agent destinations, shared project installation and invalid agent names.
 - `test/site-crawl.test.mjs`, `test/snapshot.test.mjs`, `test/story-path.test.mjs`, `test/story.test.mjs`, `test/marketing-workflow.test.mjs`: crawler, snapshot/story, path containment, marketing workflow.
 - `docs/implementation/fixtures/project-v1.json`: synthetic schema v1 manifest. Phase 1 must add explicit fixture-based read/write and unknown-field preservation regression coverage before migrations are introduced.
+
+## Added phase coverage (local, Node 22.16.0 on Windows)
+
+| Phase | Command/evidence | Result/status | Boundary |
+|---|---|---|---|
+| 3 Page/section/CTA intelligence | `node --test test/page-intelligence.test.mjs test/audit-engine.test.mjs` | `PASS`: 10 tests | Static HTML fixtures only; runtime visibility, keyboard, links, forms and all framework routes are not covered. |
+| 4 Specialist handoffs | `node --test test/specialists.test.mjs test/page-intelligence.test.mjs test/audit-engine.test.mjs` | `PASS`: 16 tests | Adapter behavior is mocked. No Codex, Antigravity, MCP or provider integration was invoked. |
+| 5 Design concepts | `node --test test/design-concepts.test.mjs test/specialists.test.mjs test/page-intelligence.test.mjs test/audit-engine.test.mjs` | `PASS`: 19 tests | Manifest and composition tests only. No preview/browser/device test or generated asset. |
+| 6 Dashboard design selection | `node --test test/content-dashboard.test.mjs test/design-concepts.test.mjs` | `PASS`: 14 tests | API persistence, idempotency and stale input are tested. No browser E2E or assistive-technology review. |
+| 7 Transaction plan/apply | `node --test test/implementation-planner.test.mjs test/reliability.test.mjs` | `PARTIAL`: 15 pass, 1 skip | Synthetic Git repositories verify exact-hash apply and transaction rollback; symlink fixture skipped because Windows denies link creation. Target-project build and browser QA remain `NOT_RUN`. |
+| 8 Quality gate report | `node --test test/quality-gate.test.mjs test/implementation-planner.test.mjs` | `PASS`: 7 tests | Aggregator behavior only; no actual browser, visual, route, CTA, accessibility or full release matrix evidence. |
+
+All suites added in phases 3–8 are included by the Ubuntu workflow's `node --test test/*.test.mjs`. The Windows lane is extended to run the new deterministic suites. A macOS lane is configured to run the full suite. Hosted CI results must be checked before describing these additions as green on those platforms.
+
+| 9 Doctor and full local suite | `node --test test/doctor.test.mjs test/quality-gate.test.mjs test/specialists.test.mjs`; `node --test test/*.test.mjs` | `PASS` focused: 11 pass, 0 fail. Full Windows suite: 117 pass, 9 fail, 5 skipped; all nine failures occur in legacy `story-path.test.mjs` setup because this account cannot create symlinks (`EPERM`). This does not verify those cases; Ubuntu/macOS CI results remain pending. | Real agent runtimes, browser and user-project lifecycle remain not run. |

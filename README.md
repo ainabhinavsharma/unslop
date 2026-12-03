@@ -112,6 +112,28 @@ node .\skills\unslop\scripts\audit-project.mjs --root ..\example-website
 
 The command writes `audit.json` and `audit.md` under the target project's `.unslop\audits\<run-id>` directory. Use `--out DIRECTORY` to choose another output location or `--max-files N` to lower its file budget. Findings include source evidence and confidence, but remain review signals rather than proof of AI authorship or defects. Rendered visuals and interactions are reported as `NOT_RUN`; use an authorized browser review for those checks. See [the audit workflow](skills/unslop/workflows/audit-project.md) for budgets and limitations.
 
+### Current local redesign tools (partial)
+
+The feature branch adds deterministic page/section/CTA inventory to audit JSON, local evidence-linked specialist handoffs, three structured design directions, a review-only design selection screen, exact-hash transactional planning, and a QA coverage report. These are partial foundations; they do not establish browser functionality, visual previews, Codex/Antigravity runtime parity or release readiness.
+
+From the Unslop repository root, a local project can use these commands:
+
+```powershell
+node .\skills\unslop\scripts\review-specialists.mjs --audit <audit.json> --out <review-folder>
+node .\skills\unslop\scripts\generate-design-concepts.mjs --audit <audit.json> --out .unslop\design-concepts.json
+node .\skills\unslop\scripts\quality-report.mjs --audit <audit.json> --concepts .unslop\design-concepts.json --out .unslop\qa\report.json
+```
+
+The dashboard's **Design concepts** view reads `.unslop\design-concepts.json` and saves unapproved section choices for review. Concept previews remain `NOT_RUN`; a saved choice is not approval. The implementation planner blocks missing or stale approval and requires a separate invocation with the exact reviewed plan hash before writing. Its current programmatic approval record is not created by the dashboard. See the [specialist review](skills/unslop/workflows/specialist-review.md), [design concept](skills/unslop/workflows/design-studio.md), [apply plan](skills/unslop/workflows/apply-approved-design.md) and [quality gate](skills/unslop/workflows/quality-gate.md) workflows for limits and recovery details.
+
+Check local setup without changing files or making network requests:
+
+```powershell
+node .\skills\unslop\scripts\doctor.mjs --project ..\example-project
+```
+
+The doctor reports optional missing browser/video tools separately from required Node/Git setup. Detecting an agent installation does not prove that its application has loaded or executed the Unslop skill.
+
 ## Developed under the DBERT Internship Program
 
 This upgraded and extended Unslop project is developed under the **[DBERT Internship Program](https://dbert.in/)**. It is intended to be useful as both a practical tool and a structured learning project: interns can practise business research, competitor analysis, website strategy, content development, evidence handling, design critique, implementation handoffs and quality assurance using one connected workflow.
