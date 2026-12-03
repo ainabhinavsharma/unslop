@@ -11,8 +11,22 @@ test("page classification uses route, heading and JSON-LD signals and leaves amb
   assert.equal(report.pages[0].type, "pricing");
   assert.equal(report.pages[1].type, "article");
   assert.equal(report.pages[2].type, "unknown");
+  assert.equal(analyzePages([{ path: "index.html", html: "<main><h1>Make your work easier</h1></main>" }]).pages[0].type, "landing");
   assert.ok(report.pages[0].confidence > 0.5);
   assert.ok(report.pages[2].unknowns.length);
+});
+
+test("relative CTA destinations resolve from each static page path", () => {
+  const report = analyzePages([
+    { path: "index.html", html: '<a href="product.html">Product</a><a href="docs/index.html">Help</a>' },
+    { path: "docs/index.html", html: '<a href="../product.html">Product guide</a>' },
+    { path: "product.html", html: "<h1>Product</h1>" },
+    { path: "docs/other.html", html: "<h1>Reference</h1>" }
+  ], { routes: ["/", "/index.html", "/product.html", "/docs/", "/docs/index.html", "/docs/other.html"] });
+  assert.equal(report.pages[0].ctas.find((cta) => cta.label === "Product").destinationStatus, "internal-route-found");
+  assert.equal(report.pages[0].ctas.find((cta) => cta.label === "Help").destinationStatus, "internal-route-found");
+  assert.equal(report.pages[1].ctas.find((cta) => cta.label === "Product guide").destinationStatus, "internal-route-found");
+  assert.equal(report.journey.edges.length, 3);
 });
 
 test("section and CTA inventory records nested structure and never infers functionality from a label", () => {

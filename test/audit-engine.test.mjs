@@ -63,6 +63,22 @@ test("project discovery reports frameworks, build scripts and dynamic route temp
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test("static HTML routes and links are inventoried relative to their source pages", async () => {
+  const root = await fixture();
+  try {
+    await mkdir(join(root, "docs"), { recursive: true });
+    await writeFile(join(root, "index.html"), '<html><body><a href="product.html">Product</a><a href="docs/index.html">Help</a></body></html>');
+    await writeFile(join(root, "product.html"), "<html><body><h1>Product</h1></body></html>");
+    await writeFile(join(root, "docs", "index.html"), '<html><body><a href="../product.html">Product guide</a></body></html>');
+    const report = await auditProject(root);
+    assert.ok(report.project.routeInventory.includes("/index.html"));
+    assert.ok(report.project.routeInventory.includes("/"));
+    assert.ok(report.project.routeInventory.includes("/docs/index.html"));
+    const ctas = report.pageIntelligence.pages.flatMap((page) => page.ctas);
+    assert.ok(ctas.filter((cta) => ["Product", "Help", "Product guide"].includes(cta.label)).every((cta) => cta.destinationStatus === "internal-route-found"));
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("source and design signals identify repeated class patterns and off-scale spacing without auto-fixing them", async () => {
   const root = await fixture();
   try {

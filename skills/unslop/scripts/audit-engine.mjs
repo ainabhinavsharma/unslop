@@ -290,6 +290,10 @@ export async function auditProject(rootPath, { maxFiles = MAX_FILES, maxBytes = 
     if (/(?:src\/app|app)\/.*\/page\.(?:js|jsx|ts|tsx)$/.test(file.path)) routeInventory.add("/" + file.path.replace(/^(?:src\/)?app\//, "").replace(/\/page\.[^.]+$/, "").replace(/\[[^/]+\]/g, ":param"));
     if (/(?:src\/pages|pages)\/.+\.(?:js|jsx|ts|tsx)$/.test(file.path) && !/\/_(?:app|document)\./.test(file.path)) routeInventory.add("/" + file.path.replace(/^(?:src\/)?pages\//, "").replace(/\.(?:js|jsx|ts|tsx)$/, "").replace(/index$/, "").replace(/\[\.\.\.([^\]]+)\]/g, ":$1*").replace(/\[([^\]]+)\]/g, ":$1"));
     if (file.extension === ".html") {
+      const staticRoute = "/" + file.path.replace(/^\/+/, "");
+      routeInventory.add(staticRoute);
+      if (/^index\.html$/i.test(file.path)) routeInventory.add("/");
+      else if (/\/index\.html$/i.test(file.path)) routeInventory.add(staticRoute.slice(0, -"index.html".length));
       for (const match of text.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#]+)["']/gi)) {
         const href = match[1];
         if (href.startsWith("/") && !href.startsWith("//")) routeInventory.add(href);

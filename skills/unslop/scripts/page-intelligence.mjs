@@ -24,9 +24,10 @@ function classifyPage(path, html) {
     scores.set(type, (scores.get(type) || 0) + weight);
     evidence.push({ type, source, value: String(value).slice(0, 160), weight });
   };
-  const route = path.toLowerCase();
+  const route = path.toLowerCase().replace(/\\/g, "/");
+  const isRootIndex = route === "/" || route === "index.html" || route === "/index.html";
   for (const [type, pattern] of pageSignals) {
-    if (pattern.test(route)) add(type, 0.45, "route", path);
+    if (pattern.test(route)) add(type, 0.65, "route", path);
     if (pattern.test(heading)) add(type, 0.45, "title-or-h1", heading);
     if (pattern.test(bodyText.slice(0, 3500))) add(type, 0.2, "visible-source-text", bodyText.slice(0, 3500).match(pattern)?.[0] || "");
   }
@@ -42,11 +43,11 @@ function classifyPage(path, html) {
       } catch { evidence.push({ source: "json-ld", status: "unparseable" }); }
     }
   }
-  if (route === "/" || /index\.html$/i.test(path)) add("landing", 0.35, "root-route", path);
+  if (isRootIndex) add("landing", 0.45, "root-route", path);
   const ranked = [...scores].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const best = ranked[0];
-  const confidence = best ? Math.min(0.97, 0.35 + best[1] * 0.42) : 0;
-  const type = best && confidence >= 0.52 ? best[0] : "unknown";
+  const confidence = isRootIndex ? 0.78 : best ? Math.min(0.97, 0.35 + best[1] * 0.42) : 0;
+  const type = isRootIndex ? "landing" : best && confidence >= 0.52 ? best[0] : "unknown";
   const sections = [];
   const seen = new Set();
   const rawSections = [];
@@ -74,7 +75,9 @@ function classifyPage(path, html) {
     const sectionText = (label + " " + clean(sectionHtml).slice(0, 1000)).toLowerCase();
     let role = element === "header" ? "site-header" : element === "nav" ? "navigation" : element === "footer" ? "site-footer" : "unknown";
     if (!["header", "nav", "footer"].includes(element)) {
-      if (element === "form") role = "form-contact";
+      if (element === "main" || element === "article") role = "page-content";
+      else if (element === "form") role = "form-contact";
+      else if (element === "section" && /<h1\b/i.test(sectionHtml)) role = "hero-intro";
       else if (/hero|welcome|intro|headline/.test(sectionText)) role = "hero-intro";
       else if (/testimonial|trusted by|customer story|case study/.test(sectionText)) role = "social-proof";
       else if (/price|plan|compare/.test(sectionText)) role = "pricing-comparison";
@@ -83,7 +86,6 @@ function classifyPage(path, html) {
       else if (/how it works|process|step [0-9]/.test(sectionText)) role = "process";
       else if (/chart|metric|dashboard|table|analytics/.test(sectionText)) role = "data-module";
       else if (/article|documentation|guide|reference/.test(sectionText)) role = "article-documentation";
-      else if (element === "main" || element === "article") role = "page-content";
     }
     sections.push({ id: id(`${path}:${key}`), role, element, label: label || null, parent: null, _start: match.index, _end: match.end, evidence: { source: "static-html", tag: element, heading: label || null }, confidence: label ? 0.78 : 0.58 });
   }
@@ -120,7 +122,7 @@ function classifyPage(path, html) {
     const visibility = /\bhidden\b|display\s*:\s*none/i.test(attrs) ? "hidden" : /\bdisabled\b/i.test(attrs) ? "disabled" : "unknown";
     ctas.push({ id: id(`${path}:${match.index}:${label}:${href}`), page: path, section: containingSection?.id || null, label: label || null, elementType: element, href: href || null, action: element === "button" ? "event-handler-unknown" : null, role: "unknown", intent, destinationStatus, destinationEvidence, visibility, keyboardAccessible: "unknown", accessibleName: label ? "present-statically" : "missing-statically", targetBehavior: attr(attrs, "target") || "same-context-or-runtime-unknown", focusResult: "NOT_RUN", functionalCheck: { status: "NOT_RUN", outcome: "No browser interaction was performed." }, confidence: label ? 0.72 : 0.4, manualOverride: null });
   }
-  const alternatives = ranked.slice(1, 4).map(([candidate, score]) => ({ type: candidate, confidence: Math.min(0.95, 0.35 + score * 0.42), evidence: evidence.filter((item) => item.type === candidate) }));
+  const alternatives = ranked.filter(([candidate]) => candidate !== type).slice(0, 3).map(([candidate, score]) => ({ type: candidate, confidence: Math.min(0.95, 0.35 + score * 0.42), evidence: evidence.filter((item) => item.type === candidate) }));
   return { route: path, type, confidence, evidence: evidence.filter((item) => !item.type || item.type === type), alternatives, unknowns: type === "unknown" ? ["Static route and content signals did not support a confident page type."] : ["Rendered layout, runtime state, authentication and behavior were not inspected."], manualOverride: null, sections, ctas };
 }
 
@@ -129,7 +131,9 @@ export function analyzePages(pages, { routes = [] } = {}) {
   const results = pages.map(({ path, html }) => classifyPage(path, html));
   for (const page of results) for (const cta of page.ctas) {
     if (cta.destinationStatus === "internal-not-resolved" && cta.href && !cta.href.startsWith("//")) {
-      const target = new URL(cta.href, "https://unslop.invalid");
+      const sourcePath = page.route.replace(/\\/g, "/");
+      const basePath = sourcePath.startsWith("/") ? sourcePath : "/" + sourcePath;
+      const target = new URL(cta.href, "https://unslop.invalid" + (basePath.endsWith("/") ? basePath : basePath || "/"));
       const normalized = target.pathname.replace(/\/$/, "") || "/";
       cta.destinationStatus = routeSet.has(normalized) ? "internal-route-found" : "internal-route-unknown";
       cta.destinationEvidence = routeSet.has(normalized) ? `Route ${normalized} is present in the static route inventory; interaction NOT_RUN.` : `Route ${normalized} was not in the discovered inventory; route coverage may be incomplete.`;
