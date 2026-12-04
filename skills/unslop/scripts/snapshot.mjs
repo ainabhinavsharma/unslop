@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -50,15 +51,22 @@ async function browserKit() {
       return createRequire(join(process.cwd(), "package.json"))(name);
     } catch {}
   }
-  console.error("Playwright is not installed. In your project, run `npm install -D playwright` followed by `npx playwright install chromium`.");
-  process.exit(1);
+  throw new Error("Playwright is not installed. In your project, run `npm install -D playwright` followed by `npx playwright install chromium`.");
 }
 
 const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((path) => path && existsSync(path));
-const { chromium } = await browserKit();
-const browser = await chromium.launch(chrome ? { executablePath: chrome } : {});
+const runId = randomUUID();
+const startedAt = new Date().toISOString();
+let browser = null;
+let capture = { assets: [] };
+const pageErrors = [];
+const failedRequests = [];
 try {
+  const { chromium } = await browserKit();
+  browser = await chromium.launch(chrome ? { executablePath: chrome } : {});
   const page = await browser.newPage({ viewport: { width: Number(width), height: Number(height) }, colorScheme: scheme });
+  page.on("pageerror", (error) => pageErrors.push(String(error?.message || error)));
+  page.on("requestfailed", (request) => failedRequests.push({ url: redactUrl(request.url()), reason: request.failure()?.errorText || "request failed" }));
   await page.goto(target, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(600);
@@ -82,8 +90,9 @@ try {
     const pending = [...document.images].filter((image) => !image.complete);
     await Promise.race([Promise.all(pending.map(loaded)), pause(5000)]);
   });
-  const html = await page.evaluate(async ([label, scheme]) => {
+  capture = await page.evaluate(async ([label, scheme]) => {
     const LIMIT = 3_000_000;
+    const assets = [];
     const absolute = (value, base = location.href) => {
       try {
         return new URL(value, base).href;
@@ -98,7 +107,10 @@ try {
         inlined.set(
           href,
           fetch(href)
-            .then((response) => (response.ok ? response.blob() : null))
+            .then((response) => {
+              if (!response.ok) { assets.push({ url: href, status: "FAILED", reason: `HTTP ${response.status}` }); return null; }
+              return response.blob();
+            })
             .then((blob) =>
               blob && blob.size < LIMIT
                 ? new Promise((done) => {
@@ -106,9 +118,9 @@ try {
                     reader.onload = () => done(reader.result);
                     reader.readAsDataURL(blob);
                   })
-                : href,
+                : (blob && assets.push({ url: href, status: "SKIPPED", reason: "Asset exceeds 3 MB inline limit" }), href),
             )
-            .catch(() => href),
+            .catch((error) => { assets.push({ url: href, status: "FAILED", reason: String(error.message || error) }); return href; }),
         );
       }
       return inlined.get(href);
@@ -131,14 +143,17 @@ try {
       let base = location.href;
       if (sheet.href) {
         base = sheet.href;
-        text = await fetch(sheet.href).then((response) => (response.ok ? response.text() : "")).catch(() => "");
+        text = await fetch(sheet.href).then((response) => {
+          if (!response.ok) { assets.push({ url: sheet.href, status: "FAILED", reason: `Stylesheet HTTP ${response.status}` }); return ""; }
+          return response.text();
+        }).catch((error) => { assets.push({ url: sheet.href, status: "FAILED", reason: String(error.message || error) }); return ""; });
       } else if (owner && owner.textContent.trim()) {
         text = owner.textContent;
       }
       if (!text) {
         try {
           text = [...sheet.cssRules].map((rule) => rule.cssText).join("\n");
-        } catch {}
+        } catch (error) { assets.push({ url: sheet.href || "inline stylesheet", status: "WARNING", reason: String(error.message || error) }); }
       }
       const media = sheet.media && sheet.media.mediaText;
       css.push(media && media !== "all" ? `@media ${media} {\n${text}\n}` : text);
@@ -185,13 +200,49 @@ try {
       meta.content = label;
       copy.querySelector("head").prepend(meta);
     }
-    return "<!doctype html>\n" + copy.outerHTML;
+    return { html: "<!doctype html>\n" + copy.outerHTML, assets };
   }, [label ?? "", scheme]);
   mkdirSync(dirname(resolve(out)), { recursive: true });
-  writeFileSync(resolve(out), html);
+  writeFileSync(resolve(out), capture.html);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: resolve(out).replace(/\.html?$/, "") + ".live.png" });
-  console.log(`saved ${resolve(out)}${label ? ` as ${label}` : ""}`);
+  const failures = [...capture.assets.filter((asset) => asset.status === "FAILED"), ...failedRequests, ...pageErrors.map((message) => ({ status: "WARNING", reason: message }))];
+  const manifest = {
+    schemaVersion: 1,
+    runId, startedAt, finishedAt: new Date().toISOString(),
+    status: failures.length ? "PARTIAL" : capture.assets.some((asset) => asset.status === "SKIPPED") ? "WARNING" : "PASS",
+    target: redactUrl(target), viewport: { width, height }, colorScheme: scheme,
+    readiness: "networkidle + document.fonts.ready + bounded lazy-load wait",
+    html: resolve(out), screenshot: resolve(out).replace(/\.html?$/, "") + ".live.png",
+    assets: capture.assets.map((asset) => ({ ...asset, url: redactUrl(asset.url) })),
+    failedRequests: failedRequests.map((request) => ({ ...request, url: redactUrl(request.url) })), pageErrors
+  };
+  writeFileSync(resolve(out).replace(/\.html?$/, "") + ".capture.json", JSON.stringify(manifest, null, 2) + "\n");
+  console.log(`${manifest.status}: saved ${resolve(out)}${label ? ` as ${label}` : ""}; manifest ${resolve(out).replace(/\.html?$/, "") + ".capture.json"}`);
+  if (manifest.status === "PARTIAL") process.exitCode = 2;
+} catch (error) {
+  const manifest = {
+    schemaVersion: 1, runId, startedAt, finishedAt: new Date().toISOString(),
+    status: existsSync(resolve(out)) ? "PARTIAL" : "FAILED",
+    target: redactUrl(target), viewport: { width, height }, colorScheme: scheme,
+    assets: capture.assets.map((asset) => ({ ...asset, url: redactUrl(asset.url) })),
+    failedRequests: failedRequests.map((request) => ({ ...request, url: redactUrl(request.url) })),
+    pageErrors,
+    errors: [{ code: "SNAPSHOT_CAPTURE_FAILED", message: redactUrl(error.message || String(error)) }],
+    nextAction: /playwright/i.test(error.message) ? "Install Playwright and Chromium in the project, then rerun the snapshot command." : "Inspect the error and target access, then rerun the snapshot command."
+  };
+  mkdirSync(dirname(resolve(out)), { recursive: true });
+  writeFileSync(resolve(out).replace(/\.html?$/, "") + ".capture.json", JSON.stringify(manifest, null, 2) + "\n");
+  console.error(manifest.status + " [" + manifest.errors[0].code + "] runId=" + runId + ": " + manifest.errors[0].message);
+  process.exitCode = 1;
 } finally {
-  await browser.close();
+  await browser?.close();
+}
+
+function redactUrl(value) {
+  try {
+    const url = new URL(value);
+    for (const key of [...url.searchParams.keys()]) if (/token|key|password|secret|code|email|auth/i.test(key)) url.searchParams.set(key, "[REDACTED]");
+    return url.href;
+  } catch { return String(value).replace(/(token|key|password|secret|code|email)=([^&#\s]*)/gi, "$1=[REDACTED]"); }
 }

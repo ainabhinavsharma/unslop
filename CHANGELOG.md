@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased — local audit and redesign foundations (partial)
+
+- Add deterministic static page, section and CTA intelligence with explicit unresolved routes and `NOT_RUN` behavior checks.
+- Add evidence-linked specialist handoff schemas, deterministic local reviews, conflict reporting and explicit unconfigured-provider states.
+- Add three structured design concept manifests and a dashboard review-only section selection workflow with stale-input detection.
+- Add exact-revision and exact-file-hash implementation plans that require a separate exact-plan-hash approval before transactional writes.
+- Add a QA coverage report that preserves browser, visual, functional and accessibility gaps as non-pass states.
+- Add a local read-only doctor command for Node/Git, agent skill paths, optional browser/video tools and project schema diagnostics.
+- Keep the doctor command runnable from a global skill installation by shipping agent detection inside the skill payload; cover that install layout with a regression test.
+- Resolve discovered static HTML routes and page-relative CTA links, recognize the root index page as a landing page, and prevent parent main landmarks from inheriting nested section roles.
+- Inventory conventional SvelteKit and Nuxt file routes, including root/index pages, SvelteKit route groups, dynamic parameters and catch-all segments; route discovery remains static and incomplete for runtime-generated routes.
+- Resolve static CTA destinations against dynamic, optional and catch-all route templates while keeping functionality marked `NOT_RUN`.
+- Make the content dashboard's `--help` and `-h` flags show the same usage as a no-argument invocation.
+- Make quality release gates fail closed on empty/incomplete route, concept run/page/preview and specialist evidence and propagate explicit CTA, apply/recovery and accessibility failures.
+- Reconcile URL-style route inventory entries with source-relative static pages and directory index aliases in quality-gate coverage; preserve unmatched actual routes.
+- Match pricing-section signals on complete terms so words such as “planner” do not create pricing false positives.
+- Include framework route discovery regressions in the Windows deterministic CI lane.
+- Split detailed UI redesign guidance into a progressive reference so the shared skill entry stays below Antigravity's documented preload limit; enforce byte size and local-link integrity in CI.
+- These foundations do not include actual browser previews, proprietary agent runtime testing, a complete design approval/apply UI or full end-to-end QA.
+
 ## Unreleased — guided setup and cross-agent onboarding
 
 - Add an optional interactive project-creation wizard that accepts partial business context and pre-fills the existing research schema without changing project manifest compatibility.

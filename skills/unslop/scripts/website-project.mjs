@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { crawlSite, renderReport, renderSiteMap, renderContentPlan } from "./site-crawl.mjs";
+import { redactSensitive, writeFileAtomic, writeJsonAtomic } from "./reliability.mjs";
 import {
   buildBusinessIntelligence, renderBlankResearchTemplate, renderBusinessBrief, validateBusinessResearch,
   generateAiResearchReview, validateAiProviderConfig,
@@ -36,11 +37,11 @@ function projectPath(options) {
 }
 async function writeJson(file, value) {
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify(value, null, 2) + "\n");
+  await writeJsonAtomic(file, value);
 }
 async function writeText(file, value) {
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, value);
+  await writeFileAtomic(file, value);
 }
 async function readJson(file, label) {
   try { return JSON.parse(await readFile(file, "utf8")); }
@@ -80,6 +81,16 @@ async function runCrawl(url, root, options) {
 
 function splitPromptList(value) {
   return String(value ?? "").split(";").map((item) => item.trim()).filter(Boolean);
+}
+
+function renderCompetitorCrawlStatus(results) {
+  const rows=results.map((item)=>{
+    const coverage=item.coverage??{};
+    const detail=item.reason||item.errors?.[0]?.message||item.warnings?.[0]||"";
+    const clean=(value)=>String(value??"").replace(/[|\r\n]/g," ");
+    return "| "+clean(item.name)+" | "+clean(item.website||"—")+" | `"+item.status+"` | "+(coverage.inspected??0)+"/"+(coverage.expected??0)+" | "+clean(detail)+" |";
+  });
+  return ["","## Competitor crawl coverage","","| Competitor | Website | Status | Pages inspected / budget | Details |","|---|---|---:|---:|---|",...(rows.length?rows:["| — | — | `SKIPPED` | 0/0 | No competitor crawl results were recorded. |"]),""].join("\n");
 }
 
 function validateWebsiteUrl(value) {
@@ -212,23 +223,47 @@ async function analyzeProject(options) {
   let siteInventory={startUrl:manifest.website,pages:[],failures:[],warnings:[],analysis:{findings:[]}};
   if(manifest.files.siteInventory) siteInventory=await readJson(resolve(root,manifest.files.siteInventory),"site inventory");
   const competitorInventories=[];
+  const competitorCrawlResults=[];
   if(options.flags.has("--crawl-competitors")) {
     for(const competitor of research.competitors ?? []) {
-      if(!competitor.website) continue;
+      const started=Date.now();
+      if(!competitor.website) {
+        const finished=Date.now();
+        competitorCrawlResults.push({name:competitor.name||"Unnamed competitor",website:null,status:"SKIPPED",reason:"No public competitor website was supplied.",startedAt:new Date(started).toISOString(),finishedAt:new Date(finished).toISOString(),durationMs:finished-started,coverage:{expected:0,inspected:0,failed:0,notInspected:0},warnings:[],errors:[]});
+        continue;
+      }
       console.log("Crawling public competitor site: "+(competitor.name||competitor.website));
       try {
-        competitorInventories.push(await crawlSite(competitor.website,{
+        const inventory=await crawlSite(competitor.website,{
           maxPages:options.values.maxPages??12,delay:options.values.delay??1200,timeout:options.values.timeout??15000
-        }));
-      } catch(error) { console.error("Competitor crawl skipped: "+error.message); }
+        });
+        competitorInventories.push(inventory);
+        const finished=Date.now();
+        const maximum=options.values.maxPages??12;
+        competitorCrawlResults.push({
+          name:competitor.name||competitor.website,website:competitor.website,
+          status:inventory.failures.length||inventory.warnings.length?"PARTIAL":"PASS",
+          startedAt:new Date(started).toISOString(),finishedAt:new Date(finished).toISOString(),durationMs:finished-started,
+          coverage:{expected:maximum,inspected:inventory.pages.length,failed:inventory.failures.length,notInspected:Math.max(0,maximum-inventory.pages.length)},
+          warnings:inventory.warnings,
+          errors:inventory.failures.map((failure)=>({code:"PAGE_FETCH_FAILED",url:failure.url,message:failure.error}))
+        });
+      } catch(error) {
+        const finished=Date.now();
+        const maximum=options.values.maxPages??12;
+        competitorCrawlResults.push({name:competitor.name||competitor.website,website:competitor.website,status:"FAILED",startedAt:new Date(started).toISOString(),finishedAt:new Date(finished).toISOString(),durationMs:finished-started,coverage:{expected:maximum,inspected:0,failed:1,notInspected:maximum},warnings:[],errors:[{code:error.code||"COMPETITOR_CRAWL_FAILED",message:error.message}]});
+        console.error("Competitor crawl failed for "+(competitor.name||competitor.website)+" ["+(error.code||"COMPETITOR_CRAWL_FAILED")+"]: "+error.message);
+      }
     }
+  } else {
+    for(const competitor of research.competitors ?? []) competitorCrawlResults.push({name:competitor.name||"Unnamed competitor",website:competitor.website||null,status:"SKIPPED",reason:"Competitor crawling was not requested.",startedAt:null,finishedAt:null,durationMs:0,coverage:{expected:0,inspected:0,failed:0,notInspected:0},warnings:[],errors:[]});
   }
   const intel=buildBusinessIntelligence({siteInventory,research,competitorInventories});
   const strategy=resolve(root,"strategy");
   await mkdir(strategy,{recursive:true});
   await writeJson(resolve(strategy,"business-intelligence.json"),intel);
   await writeText(resolve(strategy,"business-brief.md"),renderBusinessBrief(intel));
-  await writeText(resolve(strategy,"competitor-landscape.md"),renderCompetitorLandscape(intel));
+  await writeText(resolve(strategy,"competitor-landscape.md"),renderCompetitorLandscape(intel)+renderCompetitorCrawlStatus(competitorCrawlResults));
   await writeText(resolve(strategy,"positioning-options.md"),renderPositioning(intel));
   await writeText(resolve(strategy,"opportunity-map.md"),renderOpportunityMap(intel));
   await writeText(resolve(strategy,"recommended-sitemap.md"),renderRecommendedSitemap(intel));
@@ -242,7 +277,9 @@ async function analyzeProject(options) {
       console.error("Optional AI review was not generated. Deterministic strategy reports are still available: "+error.message);
     }
   }
-  if(competitorInventories.length) await writeJson(resolve(strategy,"competitor-crawls.json"),competitorInventories);
+  await writeJson(resolve(strategy,"competitor-crawl-status.json"),{schemaVersion:1,requested:options.flags.has("--crawl-competitors"),competitors:competitorCrawlResults});
+  if(competitorInventories.length||options.flags.has("--crawl-competitors")) await writeJson(resolve(strategy,"competitor-crawls.json"),competitorInventories);
+  else await rm(resolve(strategy,"competitor-crawls.json"),{force:true});
   manifest.state.research=research.business?.name||research.business?.offer?"provided":"needs-input";
   manifest.state.intelligence="ready-for-review";
   manifest.state.approvals={positioning:null,sitemap:null};
@@ -675,5 +712,5 @@ async function main() {
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
-  main().catch((error)=>{ console.error("Unslop project workflow failed: "+error.message); process.exitCode=1; });
+  main().catch((error)=>{ console.error("Unslop project workflow failed ["+(error.code||"OPERATION_FAILED")+"] runId="+randomUUID()+": "+redactSensitive(error.message)); process.exitCode=1; });
 }

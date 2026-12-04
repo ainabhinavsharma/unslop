@@ -4,7 +4,9 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Script } from "node:vm";
+import { listRuns, sha256 } from "../skills/unslop/scripts/reliability.mjs";
 import { createDashboardServer, parseSections, parseClaimLedger } from "../skills/unslop/scripts/content-dashboard.mjs";
+import { generateDesignConcepts } from "../skills/unslop/scripts/design-concepts.mjs";
 
 const sampleDraft = [
   "# Example homepage",
@@ -116,6 +118,9 @@ test("dashboard saves drafts, invalidates stale reviews and publishes only fully
     assert.equal(initial.stats.pages, 1);
     assert.equal(initial.pages[0].hasDraft, true);
     assert.equal(initial.siteConfigured, true);
+    const runs = await listRuns(f.project);
+    assert.equal(runs[0].scope.path, "/api/state");
+    assert.equal(runs[0].status, "PASS");
 
     const sections = initial.pages[0].sections;
     let result = await post(f.base, "/api/review", {
@@ -142,6 +147,7 @@ test("dashboard saves drafts, invalidates stale reviews and publishes only fully
     result = await post(f.base, "/api/publish", { slug: "/" });
     assert.equal(result.response.status, 200, result.data.error);
     assert.equal(result.data.result.file, "index.html");
+    assert.equal(result.data.result.backup, "index.html.unslop.bak");
     const published = await readFile(join(f.site, "index.html"), "utf8");
     const backup = await readFile(join(f.site, "index.html.unslop.bak"), "utf8");
     assert.ok(published.includes("Bring requests into one clear workspace."));
@@ -151,6 +157,27 @@ test("dashboard saves drafts, invalidates stale reviews and publishes only fully
   } finally {
     await f.cleanup();
   }
+});
+
+test("dashboard surfaces and can recover an interrupted transaction", async () => {
+  const f = await fixture();
+  try {
+    const directory = join(f.project, ".unslop", "journals");
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(f.project, "interrupted.txt"), "partial result");
+    await writeFile(join(directory, "interrupted-test.json"), JSON.stringify({
+      schemaVersion: 1, transactionId: "interrupted-test", status: "recovery_required",
+      entries: [{ root: "project", path: "interrupted.txt", originalSha256: null, resultSha256: sha256("partial result"), backupPath: ".unslop/backups/interrupted-test/0.bak", state: "applied" }]
+    }));
+    const state = await (await fetch(f.base + "/api/state")).json();
+    assert.equal(state.recovery.status, "BLOCKED");
+    assert.equal(state.recovery.incompleteTransactions[0].transactionId, "interrupted-test");
+    const result = await post(f.base, "/api/recover-transaction", { transactionId: "interrupted-test" });
+    assert.equal(result.response.status, 200, result.data.error);
+    assert.equal(result.data.result.status, "rolled_back");
+    assert.equal(result.data.state.recovery.status, "PASS");
+    await assert.rejects(readFile(join(f.project, "interrupted.txt")), { code: "ENOENT" });
+  } finally { await f.cleanup(); }
 });
 
 test("publishing rejects unfinished starter placeholders even after section review", async () => {
@@ -188,6 +215,16 @@ test("dashboard browser script is syntactically valid JavaScript", async () => {
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+
+test("dashboard CLI documents itself for both --help and no-argument invocation", () => {
+  const dashboard = fileURLToPath(new URL("../skills/unslop/scripts/content-dashboard.mjs", import.meta.url));
+  for (const args of [[], ["--help"], ["-h"]]) {
+    const result = spawnSync(process.execPath, [dashboard, ...args], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Unslop Content Intelligence Dashboard/);
+    assert.match(result.stdout, /--project unslop-project/);
+  }
+});
 
 test("dashboard demo recorder script passes Node syntax checking", () => {
   const recorder = fileURLToPath(new URL("../scripts/record-content-dashboard-demo.mjs", import.meta.url));
@@ -294,4 +331,34 @@ test("dashboard keeps the original competitor messaging view alongside the guide
   assert.match(html, /data-research-tab="landscape">Competitor messaging/);
   assert.match(html, /Compare visible positioning without copying competitor language/);
   assert.match(html, /S\.researchTab==="landscape"/);
+});
+
+test("design studio API persists idempotent review-only selections and detects stale inputs", async () => {
+  const f = await fixture();
+  try {
+    await (await fetch(f.base + "/api/state")).json();
+    const pageIntelligence = { pages: [{ route: "/", type: "landing", confidence: 0.9, evidence: [], sections: [{ id: "hero", role: "hero-intro", element: "section" }, { id: "proof", role: "social-proof", element: "section" }], ctas: [] }] };
+    const report = generateDesignConcepts(pageIntelligence, { auditRunId: "audit-1", sourceRevision: "source-1" });
+    await mkdir(join(f.project, ".unslop"), { recursive: true });
+    const conceptsPath = join(f.project, ".unslop", "design-concepts.json");
+    await writeFile(conceptsPath, JSON.stringify(report));
+    const initial = await (await fetch(f.base + "/api/design-studio")).json();
+    assert.equal(initial.status, "AVAILABLE", JSON.stringify(initial));
+    const concept = initial.routes[0].concepts[0];
+    const selections = Object.fromEntries(concept.sections.map(section => [section.id, concept.id]));
+    const missingKey = await post(f.base, "/api/design-selection", { route: "/", selections });
+    assert.equal(missingKey.response.status, 409);
+    const saved = await post(f.base, "/api/design-selection", { route: "/", selections, idempotencyKey: "selection-save-001" });
+    assert.equal(saved.response.status, 200, saved.data.error);
+    assert.equal(saved.data.result.approval, "NOT_APPROVED");
+    assert.equal(saved.data.result.stale, false);
+    const replay = await post(f.base, "/api/design-selection", { route: "/", selections, idempotencyKey: "selection-save-001" });
+    assert.equal(replay.data.result.replayed, true);
+    const invalid = await post(f.base, "/api/design-selection", { route: "/", selections: { hero: "missing-concept" }, idempotencyKey: "selection-save-002" });
+    assert.equal(invalid.response.status, 409);
+    report.pages[0].concepts[0].manifestHash = "changed-input";
+    await writeFile(conceptsPath, JSON.stringify(report));
+    const stale = await (await fetch(f.base + "/api/design-studio")).json();
+    assert.equal(stale.routes[0].stale, true);
+  } finally { await f.cleanup(); }
 });

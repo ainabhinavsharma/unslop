@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import http from "node:http";
-import { readFile, writeFile, mkdir, readdir, stat, rm } from "node:fs/promises";
+import { readFile, mkdir, readdir, stat, rm, realpath } from "node:fs/promises";
 import { resolve, relative, dirname, sep, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { validateBusinessResearch, validateAiProviderConfig, generateAiResearchReview } from "./business-intel.mjs";
+import { checkConceptCombination } from "./design-concepts.mjs";
+import { applyFileTransaction, errorRecord, finishRun, listIncompleteTransactions, persistRun, recoverFileTransaction, redactSensitive, resolvePathWithinRoot, RUN_STATUSES, startRun, UnslopError, withProjectLock, writeFileAtomic, writeJsonAtomic } from "./reliability.mjs";
 
 const META_FILE = "content-dashboard.json";
 const MAP_FILE = ".unslop-content-map.json";
@@ -21,23 +23,18 @@ function pageFile(slug) {
   return (slug === "/" ? "homepage" : slugify(slug)) + ".md";
 }
 function safePath(root, child) {
-  if (!child || isAbsolute(child)) throw new Error("A relative file path is required.");
-  const base = resolve(root);
-  const target = resolve(base, child);
-  if (target !== base && !target.startsWith(base + sep)) throw new Error("The requested path is outside the allowed workspace.");
-  return target;
+  return resolvePathWithinRoot(root, child);
 }
 async function readJson(path, fallback = null) {
   try { return JSON.parse(await readFile(path, "utf8")); }
-  catch (error) { if (error.code === "ENOENT") return fallback; throw new Error("Cannot read " + path + ": " + error.message); }
+  catch (error) { if (error.code === "ENOENT") return fallback; throw new UnslopError("READ_FAILED", "Cannot read " + path + ": " + error.message, { cause: error }); }
 }
 async function readText(path, fallback = "") {
   try { return await readFile(path, "utf8"); }
-  catch (error) { if (error.code === "ENOENT") return fallback; throw error; }
+  catch (error) { if (error.code === "ENOENT") return fallback; throw new UnslopError("READ_FAILED", "Cannot read " + path + ": " + error.message, { cause: error }); }
 }
 async function writeJson(path, value) {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, JSON.stringify(value, null, 2) + "\n", "utf8");
+  await writeJsonAtomic(path, value);
 }
 function words(text) {
   return String(text ?? "").replace(/\[[^\]]*\]\([^)]*\)/g, "$1").replace(/[#*_>`|]/g, " ")
@@ -203,8 +200,12 @@ async function buildDashboardState(projectDir, siteDir = null) {
   }
   const briefsDir = resolve(root, "implementation/page-briefs");
   const draftsDir = resolve(root, "content-production/content-drafts");
-  const briefFiles = await readdir(briefsDir).catch(() => []);
-  const draftFiles = await readdir(draftsDir).catch(() => []);
+  const optionalDirectory = async (path) => readdir(path).catch((error) => {
+    if (error.code === "ENOENT") return [];
+    throw new UnslopError("DIRECTORY_READ_FAILED", "Cannot inspect " + path + ": " + error.message, { cause: error });
+  });
+  const briefFiles = await optionalDirectory(briefsDir);
+  const draftFiles = await optionalDirectory(draftsDir);
   for (const file of briefFiles.filter((item) => item.endsWith(".md"))) {
     const content = await readText(resolve(briefsDir, file));
     const pathMatch = content.match(/\*\*Path:\*\*\s*(\/[^\s]+)/);
@@ -222,7 +223,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
   for (const [index, source] of [...pagesBySlug.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const slug = source.slug;
     const file = pageFile(slug);
-    let draft = await readText(safePath(root, "content-production/content-drafts/" + file), "");
+    let draft = await readText(await safePath(root, "content-production/content-drafts/" + file), "");
     const hasDraft = Boolean(draft.trim());
     const starter = hasDraft ? draft : makeStarter(source);
     const sectionsRaw = parseSections(starter);
@@ -265,17 +266,31 @@ async function buildDashboardState(projectDir, siteDir = null) {
     potentialClaims: pages.reduce((total, page) => total + page.potentialClaims.filter((item) => !item.supported).length, 0),
     evidenceIssues: evidenceIssues.length
   };
+  const incompleteTransactions = await listIncompleteTransactions(root);
   return {
     project: { name: manifest.name || root.split(sep).pop(), website: manifest.website || "", root, stage: manifest.state?.implementation || "not prepared", aiProvider: manifest.aiProvider || { provider: "deterministic" } },
     stats, pages, claims, evidence, evidenceIssues, competitors, research, researchQuality, aiReview,
     siteConfigured: Boolean(siteDir && (await readJson(resolve(siteDir, MAP_FILE), null))?.schemaVersion === 1), siteMapPath: siteDir ? resolve(siteDir, MAP_FILE) : null,
-    updatedAt: metadata.updatedAt || null
+    updatedAt: metadata.updatedAt || null,
+    recovery: { status: incompleteTransactions.length ? "BLOCKED" : "PASS", incompleteTransactions, nextAction: incompleteTransactions.length ? "Review each transaction journal, then call /api/recover-transaction with its transactionId to verify and roll back interrupted changes." : null }
   };
+}
+async function readDesignWorkspace(root) {
+  const conceptsPath = await safePath(root, ".unslop/design-concepts.json");
+  const selectionPath = await safePath(root, ".unslop/design-selections.json");
+  const concepts = await readJson(conceptsPath, null);
+  const selections = await readJson(selectionPath, { schemaVersion: 1, routes: {}, idempotency: {} });
+  const routes = (concepts?.pages || []).map((page) => {
+    const currentHash = hash(JSON.stringify(page.concepts.map((concept) => concept.manifestHash)));
+    const stored = selections.routes?.[page.route] || null;
+    return { ...page, savedSelection: stored, stale: Boolean(stored && stored.inputHash !== currentHash), inputHash: currentHash };
+  });
+  return { status: concepts ? "AVAILABLE" : "NOT_RUN", reportPath: concepts ? conceptsPath : null, routes, skippedPages: concepts?.skippedPages || [], nextAction: concepts ? null : "Run generate-design-concepts.mjs from an audit report and save its output as .unslop/design-concepts.json." };
 }
 async function saveMetadata(root, metadata) {
   metadata.schemaVersion = 1;
   metadata.updatedAt = new Date().toISOString();
-  await writeJson(resolve(root, META_FILE), metadata);
+  await withProjectLock(root, () => writeJson(resolve(root, META_FILE), metadata));
 }
 async function pageFromState(root, siteDir, slug) {
   const state = await buildDashboardState(root, siteDir);
@@ -294,13 +309,21 @@ async function publishPage(projectDir, siteDir, slug) {
   if (placeholders.length) throw new Error("Publishing is blocked by unfinished starter placeholders. Replace them with complete page copy first.");
   const unsupported = page.potentialClaims.filter((item) => !item.supported);
   if (unsupported.length) throw new Error("Publishing is blocked by " + unsupported.length + " potential unsupported claim(s). Add a verified claim and evidence reference to content-production/claim-ledger.md, or revise the draft.");
-  const mapPath = safePath(siteDir, MAP_FILE);
+  const mapPath = await safePath(siteDir, MAP_FILE);
   const map = await readJson(mapPath);
   if (!map || map.schemaVersion !== 1 || !Array.isArray(map.pages)) throw new Error("Create " + MAP_FILE + " in the website repo. See the Content Intelligence Dashboard workflow for the safe marker mapping format.");
   const mapping = map.pages.find((item) => item.slug === slug);
   if (!mapping?.file) throw new Error("No publishing destination is mapped for " + slug + " in " + MAP_FILE + ".");
-  const destination = safePath(siteDir, mapping.file);
-  const info = await stat(destination).catch(() => null);
+  const destination = await safePath(siteDir, mapping.file);
+  // Resolve both sides of relative() through the filesystem. On Windows, a
+  // canonical real path can differ from the caller's spelling/casing and
+  // produce an invalid cross-root relative path when mixed with a raw path.
+  const canonicalSiteDir = await realpath(siteDir);
+  const destinationRelative = relative(canonicalSiteDir, destination);
+  if (!destinationRelative || destinationRelative === ".." || destinationRelative.startsWith(".." + sep) || isAbsolute(destinationRelative)) {
+    throw new Error("The mapped destination could not be safely represented relative to the website repository.");
+  }
+  const info = await stat(destination).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
   if (!info?.isFile()) throw new Error("The mapped destination must be an existing file in the website repository.");
   const original = await readFile(destination, "utf8");
   const startMarker = mapping.startMarker || "<!-- UNSLOP:START " + slug + " -->";
@@ -312,14 +335,33 @@ async function publishPage(projectDir, siteDir, slug) {
   }
   const contentStart = start + startMarker.length;
   const updated = original.slice(0, contentStart) + "\n" + page.draft.trim() + "\n" + original.slice(end);
-  const backup = destination + ".unslop.bak";
-  if (!(await stat(backup).catch(() => null))) await writeFile(backup, original, "utf8");
-  await writeFile(destination, updated, "utf8");
-  const metadata = await readJson(resolve(projectDir, META_FILE), { schemaVersion: 1, reviews: {}, variants: {}, publications: {} });
+  const backupRelative = destinationRelative + ".unslop.bak";
+  const backup = await safePath(siteDir, backupRelative);
+  const backupInfo = await stat(backup).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
+  const metadataPath = resolve(projectDir, META_FILE);
+  const metadataBytes = await readFile(metadataPath).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
+  const metadata = metadataBytes === null ? { schemaVersion: 1, reviews: {}, variants: {}, publications: {} } : JSON.parse(metadataBytes.toString("utf8"));
   metadata.publications ??= {};
   metadata.publications[slug] = { file: relative(siteDir, destination).split(sep).join("/"), publishedAt: new Date().toISOString(), hash: hash(page.draft) };
-  await saveMetadata(resolve(projectDir), metadata);
-  return { file: relative(siteDir, destination).split(sep).join("/"), backup: relative(siteDir, backup).split(sep).join("/") };
+  metadata.schemaVersion = 1;
+  metadata.updatedAt = new Date().toISOString();
+  const transactionId = randomUUID();
+  const changes = [{ root: "site", path: destinationRelative, content: updated, expectedSha256: hash(original) }];
+  if (!backupInfo) changes.push({ root: "site", path: backupRelative, content: original, expectedSha256: null });
+  changes.push({ root: "project", path: META_FILE, content: JSON.stringify(metadata, null, 2) + "\n", expectedSha256: metadataBytes === null ? null : hash(metadataBytes) });
+  const transaction = await applyFileTransaction({
+    root: projectDir,
+    roots: { project: projectDir, site: siteDir },
+    changes,
+    guards: [{ root: "project", path: "content-production/content-drafts/" + page.file, sha256: hash(page.draft) }],
+    transactionId
+  });
+  return {
+    file: destinationRelative.split(sep).join("/"),
+    backup: backupRelative.split(sep).join("/"),
+    transactionId,
+    transactionBackup: transaction.entries[0].backupPath
+  };
 }
 function readBody(req) {
   return new Promise((resolveBody, reject) => {
@@ -360,9 +402,20 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
   const root = resolve(projectDir);
   const targetSite = siteDir ? resolve(siteDir) : null;
   return http.createServer(async (req, res) => {
+    const runId = randomUUID();
+    let pathname = "unknown";
+    const run = startRun("dashboard.request", { runId, scope: { method: req.method, path: pathname } });
+    const respond = async (status, payload) => {
+      const operationStatus = status >= 500 ? "FAILED" : status >= 400 ? "BLOCKED" : "PASS";
+      const coverage = { expected: 1, inspected: operationStatus === "PASS" ? 1 : 0, failed: operationStatus === "FAILED" ? 1 : 0, notInspected: operationStatus === "BLOCKED" ? 1 : 0 };
+      const completed = finishRun(run, { status: operationStatus, summary: payload.error || pathname + " completed.", coverage, errors: payload.error ? [errorRecord({ code: payload.code, message: payload.error })] : [] });
+      await persistRun(root, completed);
+      sendJson(res, status, payload);
+    };
     try {
+      pathname = new URL(req.url, "http://127.0.0.1").pathname;
+      run.scope.path = pathname;
       validateRequestHost(req);
-      const pathname = new URL(req.url, "http://127.0.0.1").pathname;
       if (req.method === "GET" && pathname === "/") {
         const html = await readFile(new URL("../dashboard/index.html", import.meta.url));
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
@@ -370,40 +423,99 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         return;
       }
       if (req.method === "GET" && pathname === "/api/state") {
-        sendJson(res, 200, await buildDashboardState(root, targetSite));
+        const state = await buildDashboardState(root, targetSite);
+        state.designStudio = await readDesignWorkspace(root);
+        await respond(200, state);
+        return;
+      }
+      if (req.method === "GET" && pathname === "/api/design-studio") {
+        await respond(200, await readDesignWorkspace(root));
         return;
       }
       if (req.method !== "POST") {
-        sendJson(res, 404, { error: "Not found." });
+        await respond(404, { error: "Not found.", code: "NOT_FOUND" });
         return;
       }
       const body = await readBody(req);
+      if (pathname === "/api/design-selection") {
+        if (typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8 || body.idempotencyKey.length > 128) throw new UnslopError("IDEMPOTENCY_KEY_REQUIRED", "A unique idempotencyKey between 8 and 128 characters is required.", { status: "BLOCKED" });
+        if (typeof body.route !== "string" || body.route.length > 2048 || !body.selections || typeof body.selections !== "object" || Array.isArray(body.selections) || Object.keys(body.selections).length > 100) throw new UnslopError("INVALID_SELECTION", "A route and a section-to-concept selection map of at most 100 entries are required.", { status: "BLOCKED" });
+        const outcome = await withProjectLock(root, async () => {
+          const workspace = await readDesignWorkspace(root);
+          const prior = workspace.routes.find((page) => page.route === body.route);
+          if (!prior) throw new UnslopError("UNKNOWN_DESIGN_ROUTE", "No concept report is available for that route.", { status: "BLOCKED" });
+          const selectionPath = await safePath(root, ".unslop/design-selections.json");
+          const saved = await readJson(selectionPath, { schemaVersion: 1, routes: {}, idempotency: {} });
+          if (saved.idempotency?.[body.idempotencyKey]) return { ...saved.idempotency[body.idempotencyKey], replayed: true };
+          const concepts = prior.concepts;
+          const coherence = checkConceptCombination(concepts, body.selections);
+          if (coherence.status === "INVALID") throw new UnslopError("INVALID_SELECTION", "One or more section selections do not belong to this route's concept set.", { status: "BLOCKED", details: coherence.errors });
+          const record = { route: body.route, selections: body.selections, coherence, inputHash: prior.inputHash, stale: false, state: coherence.status, approval: "NOT_APPROVED", savedAt: new Date().toISOString(), idempotencyKey: body.idempotencyKey };
+          saved.routes ??= {}; saved.idempotency ??= {};
+          saved.routes[body.route] = record;
+          saved.idempotency[body.idempotencyKey] = record;
+          const keys = Object.keys(saved.idempotency);
+          for (const key of keys.slice(0, Math.max(0, keys.length - 100))) delete saved.idempotency[key];
+          await writeJsonAtomic(selectionPath, saved);
+          return record;
+        });
+        await respond(200, { ok: true, result: outcome, workspace: await readDesignWorkspace(root) });
+        return;
+      }
+      if (pathname === "/api/recover-transaction") {
+        if (typeof body.transactionId !== "string") throw new Error("A transaction ID is required.");
+        const result = await recoverFileTransaction({ root, transactionId: body.transactionId });
+        await respond(200, { ok: true, result, state: await buildDashboardState(root, targetSite) });
+        return;
+      }
       if (pathname === "/api/save-ai-provider") {
         const config = validateAiProviderConfig(body.providerConfig);
-        const manifest = await readJson(resolve(root, "project.json"));
+        const manifestPath = await safePath(root, "project.json");
+        const manifestBytes = await readFile(manifestPath);
+        const manifest = JSON.parse(manifestBytes.toString("utf8"));
         const previous = manifest.aiProvider || { provider: "deterministic" };
+        const changes = [];
         if (JSON.stringify(previous) !== JSON.stringify(config)) {
-          await rm(resolve(root, "strategy", "ai-review.md"), { force: true });
+          changes.push({ path: "strategy/ai-review.md", delete: true });
           manifest.aiReviewGeneratedAt = null;
         }
         manifest.aiProvider = config;
         manifest.updatedAt = new Date().toISOString();
-        await writeJson(resolve(root, "project.json"), manifest);
-        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        changes.push({ path: "project.json", content: JSON.stringify(manifest, null, 2) + "\n", expectedSha256: hash(manifestBytes) });
+        await applyFileTransaction({ root, transactionId: randomUUID(), changes });
+        await respond(200, { ok: true, state: await buildDashboardState(root, targetSite) });
         return;
       }
       if (pathname === "/api/generate-ai-review") {
         if (body.consent !== true) throw new Error("Confirm that you agree to send the displayed business and competitor research to the selected provider.");
         const manifest = await readJson(resolve(root, "project.json"));
-        const research = await readJson(safePath(root, manifest.files?.research || "business-research.json"), {});
-        const intel = await readJson(safePath(root, manifest.files?.intelligence || "strategy/business-intelligence.json"), {});
-        const review = await generateAiResearchReview({ providerConfig: manifest.aiProvider || { provider: "deterministic" }, research, intelligence: intel });
-        const destination = safePath(root, "strategy/ai-review.md");
+        const researchPath = await safePath(root, manifest.files?.research || "business-research.json");
+        const intelligencePath = await safePath(root, manifest.files?.intelligence || "strategy/business-intelligence.json");
+        const researchBytes = await readFile(researchPath);
+        const intelligenceBytes = await readFile(intelligencePath);
+        const research = JSON.parse(researchBytes.toString("utf8"));
+        const intel = JSON.parse(intelligenceBytes.toString("utf8"));
+        let review;
+        try { review = await generateAiResearchReview({ providerConfig: manifest.aiProvider || { provider: "deterministic" }, research, intelligence: intel }); }
+        catch (error) { throw new UnslopError("PROVIDER_FAILED", "The optional AI review failed; deterministic reports remain available: " + error.message, { status: "FAILED", cause: error }); }
+        const destination = await safePath(root, "strategy/ai-review.md");
         await mkdir(dirname(destination), { recursive: true });
-        await writeFile(destination, review, "utf8");
         manifest.aiReviewGeneratedAt = new Date().toISOString();
-        await writeJson(resolve(root, "project.json"), manifest);
-        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        const manifestPath = resolve(root, "project.json");
+        const manifestBytes = await readFile(manifestPath);
+        await applyFileTransaction({
+          root,
+          transactionId: randomUUID(),
+          changes: [
+            { path: "strategy/ai-review.md", content: review },
+            { path: "project.json", content: JSON.stringify(manifest, null, 2) + "\n", expectedSha256: hash(manifestBytes) }
+          ],
+          guards: [
+            { path: manifest.files?.research || "business-research.json", sha256: hash(researchBytes) },
+            { path: manifest.files?.intelligence || "strategy/business-intelligence.json", sha256: hash(intelligenceBytes) }
+          ]
+        });
+        await respond(200, { ok: true, state: await buildDashboardState(root, targetSite) });
         return;
       }
       if (pathname === "/api/save-research") {
@@ -412,29 +524,38 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         const report = validateBusinessResearch(body.research);
         if (!report.valid) throw new Error("Research needs correction: " + report.errors.join("; "));
         const manifest = await readJson(resolve(root, "project.json"));
-        const researchPath = safePath(root, manifest.files?.research || "business-research.json");
+        const researchPath = await safePath(root, manifest.files?.research || "business-research.json");
         const existingResearch = await readJson(researchPath, {});
         const changed = JSON.stringify(existingResearch) !== JSON.stringify(body.research);
         if (changed) {
-          await writeJson(researchPath, body.research);
+          const researchBytes = await readFile(researchPath).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
           manifest.updatedAt = new Date().toISOString();
           manifest.state ??= {};
           manifest.state.research = body.research.business?.name || body.research.business?.offer ? "provided" : "needs-input";
           manifest.state.intelligence = "stale";
           manifest.state.approvals = { positioning: null, sitemap: null };
           manifest.state.implementation = "not-prepared";
-          await writeJson(resolve(root, "project.json"), manifest);
+          const manifestPath = resolve(root, "project.json");
+          const manifestBytes = await readFile(manifestPath);
+          await applyFileTransaction({
+            root,
+            transactionId: randomUUID(),
+            changes: [
+              { path: manifest.files?.research || "business-research.json", content: JSON.stringify(body.research, null, 2) + "\n", expectedSha256: researchBytes === null ? null : hash(researchBytes) },
+              { path: "project.json", content: JSON.stringify(manifest, null, 2) + "\n", expectedSha256: hash(manifestBytes) }
+            ]
+          });
         }
-        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite), validation: report });
+        await respond(200, { ok: true, state: await buildDashboardState(root, targetSite), validation: report });
         return;
       }
       if (pathname === "/api/save-draft") {
         const { state, page } = await pageFromState(root, targetSite, body.slug);
         if (typeof body.content !== "string" || body.content.length > 200_000) throw new Error("Draft content must be text under 200 KB.");
-        const destination = safePath(root, "content-production/content-drafts/" + page.file);
+        const destination = await safePath(root, "content-production/content-drafts/" + page.file);
         await mkdir(dirname(destination), { recursive: true });
-        await writeFile(destination, body.content, "utf8");
-        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        await withProjectLock(root, () => writeFileAtomic(destination, body.content));
+        await respond(200, { ok: true, state: await buildDashboardState(root, targetSite) });
         return;
       }
       if (pathname === "/api/review") {
@@ -448,7 +569,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         metadata.reviews[body.slug] ??= {};
         metadata.reviews[body.slug][body.sectionId] = { status: body.status, hash: section.hash, updatedAt: new Date().toISOString(), note: String(body.note ?? "").slice(0, 1000) };
         await saveMetadata(root, metadata);
-        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        await respond(200, { ok: true, state: await buildDashboardState(root, targetSite) });
         return;
       }
       if (pathname === "/api/variant") {
@@ -462,7 +583,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         metadata.variants[body.slug] ??= [];
         metadata.variants[body.slug].push({ id: randomUUID(), kind: body.kind, sectionId: body.kind === "section" ? body.sectionId : null, text: body.text.trim(), createdAt: new Date().toISOString() });
         await saveMetadata(root, metadata);
-        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        await respond(200, { ok: true, state: await buildDashboardState(root, targetSite) });
         return;
       }
       if (pathname === "/api/promote-variant") {
@@ -471,19 +592,27 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         if (!variant) throw new Error("Variation not found.");
         let draft = page.draft;
         draft = variant.kind === "headline" ? replaceHeadline(draft, variant.text) : replaceSection(draft, variant.sectionId, variant.text);
-        const destination = safePath(root, "content-production/content-drafts/" + page.file);
-        await writeFile(destination, draft, "utf8");
-        sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite) });
+        const destination = await safePath(root, "content-production/content-drafts/" + page.file);
+        await withProjectLock(root, () => writeFileAtomic(destination, draft));
+        await respond(200, { ok: true, state: await buildDashboardState(root, targetSite) });
         return;
       }
       if (pathname === "/api/publish") {
         const result = await publishPage(root, targetSite, body.slug);
-        sendJson(res, 200, { ok: true, result, state: await buildDashboardState(root, targetSite) });
+        await respond(200, { ok: true, result, state: await buildDashboardState(root, targetSite) });
         return;
       }
-      sendJson(res, 404, { error: "Not found." });
+      await respond(404, { error: "Not found.", code: "NOT_FOUND" });
     } catch (error) {
-      sendJson(res, 400, { error: error.message || "Request failed." });
+      const status = RUN_STATUSES.includes(error.status) ? error.status : error.code ? "FAILED" : "BLOCKED";
+      const httpStatus = status === "FAILED" ? 500 : status === "BLOCKED" && error.code ? 409 : 400;
+      await respond(httpStatus, {
+        error: redactSensitive(error.message || "Request failed."),
+        code: error.code || (status === "FAILED" ? "OPERATION_FAILED" : "INVALID_REQUEST"),
+        status,
+        runId,
+        details: redactSensitive(error.details || null)
+      });
     }
   });
 }
@@ -491,6 +620,7 @@ function parseArgs(argv) {
   const values = {};
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i];
+    if (key === "--help" || key === "-h") { values.help = true; continue; }
     if (!["--project", "--port", "--site-dir"].includes(key)) throw new Error("Unknown option: " + key);
     const value = argv[++i];
     if (!value || value.startsWith("--")) throw new Error(key + " requires a value.");
@@ -510,6 +640,7 @@ function usage() {
 }
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+  if (options.help) { console.log(usage()); return; }
   if (!options.project) { console.log(usage()); return; }
   const projectDir = resolve(options.project);
   const port = options.port === undefined ? 4173 : Number(options.port);
@@ -527,5 +658,5 @@ async function main() {
   console.log("Press Ctrl+C to stop.");
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  main().catch((error) => { console.error("Content dashboard failed: " + error.message); process.exitCode = 1; });
+  main().catch((error) => { console.error("Content dashboard failed [" + (error.code || "OPERATION_FAILED") + "] runId=" + randomUUID() + ": " + redactSensitive(error.message)); process.exitCode = 1; });
 }

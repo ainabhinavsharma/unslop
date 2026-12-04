@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isIP } from "node:net";
 import { lookup } from "node:dns/promises";
+import { redactSensitive, writeFileAtomic, writeJsonAtomic } from "./reliability.mjs";
 
 const USER_AGENT = "UnslopWebsiteIntelligence/1.0";
 const DEFAULTS = { maxPages: 30, delay: 1000, timeout: 15000, maxBytes: 2_000_000, maxRedirects: 5 };
@@ -283,13 +284,20 @@ async function fetchRobots(start, options) {
 async function fetchSitemap(url, options, origin, maxUrls) {
   try {
     const result = await fetchBounded(url, { ...options, maxBytes: 1_000_000, maxRedirects: 2, sameOrigin: origin });
-    if (!result.response.ok) return [];
-    return [...(result.body ?? "").matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc>/gi)]
+    if (!result.response.ok) {
+      const absent = result.response.status === 404 || result.response.status === 410;
+      return { url: redactSensitive(result.url.href), status: absent ? "SKIPPED" : "WARNING", code: absent ? "SITEMAP_ABSENT" : "SITEMAP_HTTP_ERROR", httpStatus: result.response.status, discovered: 0, urls: [], message: absent ? "No sitemap was found at this location." : "Sitemap request returned HTTP " + result.response.status + "." };
+    }
+    const urls = [...(result.body ?? "").matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc>/gi)]
       .map((match) => decodeEntities(match[1].trim()))
       .map((value) => normalizeUrl(value, result.url.href))
       .filter((item) => item && sameSite(item, origin) && likelyHtmlUrl(item))
       .slice(0, maxUrls).map((item) => item.href);
-  } catch { return []; }
+    if (!urls.length) return { url: redactSensitive(result.url.href), status: "WARNING", code: "SITEMAP_NO_USABLE_URLS", httpStatus: result.response.status, discovered: 0, urls: [], message: "Sitemap was reachable but contained no usable same-origin HTML URLs." };
+    return { url: redactSensitive(result.url.href), status: "PASS", code: "SITEMAP_READ", httpStatus: result.response.status, discovered: urls.length, urls, message: "Sitemap URLs were read." };
+  } catch (error) {
+    return { url: redactSensitive(url.href), status: "WARNING", code: "SITEMAP_FETCH_FAILED", httpStatus: null, discovered: 0, urls: [], message: "Sitemap could not be fetched: " + redactSensitive(error.message) };
+  }
 }
 
 export async function crawlSite(startValue, config = {}) {
@@ -314,6 +322,7 @@ export async function crawlSite(startValue, config = {}) {
   const queue = [];
   const queued = new Set();
   const pages = [];
+  const sitemaps = [];
   const enqueue = (value, depth) => {
     const url = normalizeUrl(value, start.href);
     if (!url || !sameSite(url, origin) || !likelyHtmlUrl(url) || queued.has(url.href) || queued.size >= options.maxPages || !robots.parser.allowed(url.pathname)) return;
@@ -323,10 +332,20 @@ export async function crawlSite(startValue, config = {}) {
   enqueue(start.href, 0);
   for (const sitemap of robots.parser.sitemaps) {
     const url = normalizeUrl(sitemap);
-    if (url && sameSite(url, origin)) for (const item of await fetchSitemap(url, options, origin, options.maxPages)) enqueue(item, 0);
+    if (url && sameSite(url, origin)) {
+      const result = await fetchSitemap(url, options, origin, options.maxPages);
+      sitemaps.push(result);
+      if (result.status === "WARNING") warnings.push(result.message);
+      for (const item of result.urls) enqueue(item, 0);
+    } else {
+      sitemaps.push({ url: redactSensitive(sitemap), status: "SKIPPED", code: "SITEMAP_ORIGIN_BLOCKED", httpStatus: null, discovered: 0, urls: [], message: "Cross-origin sitemap was not fetched." });
+    }
   }
   if (!robots.parser.sitemaps.length) {
-    for (const item of await fetchSitemap(new URL("/sitemap.xml", origin), options, origin, options.maxPages)) enqueue(item, 0);
+    const result = await fetchSitemap(new URL("/sitemap.xml", origin), options, origin, options.maxPages);
+    sitemaps.push(result);
+    if (result.status === "WARNING") warnings.push(result.message);
+    for (const item of result.urls) enqueue(item, 0);
   }
   const failures = [];
   let lastRequest = 0;
@@ -357,7 +376,7 @@ export async function crawlSite(startValue, config = {}) {
   return {
     generatedAt: new Date().toISOString(), startUrl: start.href, origin,
     limits: options, robots: { delayMs: robots.parser.delay, sitemapCount: robots.parser.sitemaps.length },
-    pages, failures, warnings, analysis: analyzePages(pages),
+    sitemaps, pages, failures, warnings, analysis: analyzePages(pages),
     siteMap: buildSiteMap(pages),
     contentPlan: buildContentPlan(pages)
   };
@@ -553,10 +572,10 @@ async function main() {
   const result = await crawlSite(url, args);
   const directory = resolve(args.out);
   await mkdir(directory, { recursive: true });
-  await writeFile(resolve(directory, "site-inventory.json"), JSON.stringify(result, null, 2) + "\n");
-  await writeFile(resolve(directory, "site-audit.md"), renderReport(result));
-  await writeFile(resolve(directory, "site-map.md"), renderSiteMap(result.siteMap));
-  await writeFile(resolve(directory, "content-plan.md"), renderContentPlan(result.contentPlan));
+  await writeJsonAtomic(resolve(directory, "site-inventory.json"), result);
+  await writeFileAtomic(resolve(directory, "site-audit.md"), renderReport(result));
+  await writeFileAtomic(resolve(directory, "site-map.md"), renderSiteMap(result.siteMap));
+  await writeFileAtomic(resolve(directory, "content-plan.md"), renderContentPlan(result.contentPlan));
   console.log("Crawled " + result.analysis.pagesCrawled + " HTML page(s).");
   console.log("Wrote " + resolve(directory, "site-inventory.json"));
   console.log("Wrote " + resolve(directory, "site-audit.md"));

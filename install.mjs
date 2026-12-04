@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { cp, mkdir, rename, rm, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { detectInstalledAgents } from "./skills/unslop/scripts/agent-detection.mjs";
+
+export { detectInstalledAgents };
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SKILL_SOURCE = join(ROOT, "skills", "unslop");
@@ -23,25 +25,6 @@ function parseArgs(argv) {
   if (!["user", "project"].includes(options.scope)) throw new Error("--scope must be user or project.");
   if (!options.home) throw new Error("Could not determine the home directory.");
   return options;
-}
-
-function commandExists(command, platform = process.platform) {
-  const result = spawnSync(platform === "win32" ? "where.exe" : "which", [command], { stdio: "ignore", windowsHide: true });
-  return result.status === 0;
-}
-
-export function detectInstalledAgents({ home, env = process.env, platform = process.platform, hasCommand = commandExists, hasPath = existsSync } = {}) {
-  const codexHome = env.CODEX_HOME || join(home, ".codex");
-  const antigravityPaths = [
-    join(home, ".gemini", "config"),
-    join(home, ".gemini", "antigravity"),
-    join(home, ".gemini", "antigravity-cli"),
-    ...(platform === "darwin" ? ["/Applications/Antigravity.app"] : []),
-    ...(platform === "win32" ? [join(env.LOCALAPPDATA || "", "Programs", "Antigravity")] : [])
-  ];
-  const codex = Boolean(env.CODEX_HOME || hasCommand("codex", platform) || hasPath(codexHome));
-  const antigravity = hasCommand("agy", platform) || hasCommand("antigravity", platform) || antigravityPaths.some((path) => path && hasPath(path));
-  return { codex, antigravity };
 }
 
 export function getInstallTargets({ agent, scope, home, projectDir = process.cwd(), env = process.env }) {
@@ -73,6 +56,31 @@ async function installTo(source, destination) {
   return backedUp ? backup : null;
 }
 
+export async function installTargetsAtomically(source, targets, { install = installTo } = {}) {
+  const completed = [];
+  try {
+    for (const target of targets) {
+      const backup = await install(source, target.path);
+      completed.push({ ...target, backup });
+    }
+    return completed;
+  } catch (cause) {
+    const recoveryErrors = [];
+    for (const target of completed.reverse()) {
+      try {
+        await rm(target.path, { recursive: true, force: true });
+        if (target.backup) await rename(target.backup, target.path);
+      } catch (error) { recoveryErrors.push({ path: target.path, message: error.message }); }
+    }
+    if (recoveryErrors.length) {
+      const error = new Error("Multi-target installation failed and rollback was incomplete. Completed destinations: " + completed.map((target) => target.path).join(", ") + ". Recovery errors: " + JSON.stringify(recoveryErrors), { cause });
+      error.code = "INSTALL_RECOVERY_REQUIRED";
+      throw error;
+    }
+    throw new Error("Multi-target installation failed; all earlier destinations were rolled back: " + cause.message, { cause });
+  }
+}
+
 export async function runInstaller(options) {
   const major = Number(process.versions.node.split(".")[0]);
   if (major < 22) throw new Error("Node.js 22 or newer is required. Found " + process.version + ".");
@@ -90,8 +98,9 @@ export async function runInstaller(options) {
   const targets = options.scope === "project"
     ? getInstallTargets({ agent: "both", scope: "project", home: options.home, projectDir: options.projectDir })
     : agents.flatMap((agent) => getInstallTargets({ agent, scope: "user", home: options.home, env: process.env }));
-  for (const target of targets) {
-    const backup = await installTo(SKILL_SOURCE, target.path);
+  const installed = await installTargetsAtomically(SKILL_SOURCE, targets);
+  for (const target of installed) {
+    const backup = target.backup;
     console.log("Installed Unslop for " + target.agent + ": " + target.path);
     if (backup) console.log("Previous skill folder backed up to: " + backup);
   }

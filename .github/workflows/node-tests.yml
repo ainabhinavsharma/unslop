@@ -42,7 +42,25 @@ jobs:
         with:
           node-version: 22
       - name: Test guided project setup and installer on Windows
-        run: node --test test/website-project.test.mjs test/installer.test.mjs
+        run: node --test test/website-project.test.mjs test/installer.test.mjs test/audit-engine.test.mjs test/content-dashboard.test.mjs test/page-intelligence.test.mjs test/specialists.test.mjs test/design-concepts.test.mjs test/implementation-planner.test.mjs test/quality-gate.test.mjs test/doctor.test.mjs test/skill-compatibility.test.mjs
+
+  macos-cli-tests:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Provide ffmpeg command stub for story argument-validation tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/unslop-test-bin"
+          printf '#!/usr/bin/env sh\nexit 0\n' > "$RUNNER_TEMP/unslop-test-bin/ffmpeg"
+          chmod +x "$RUNNER_TEMP/unslop-test-bin/ffmpeg"
+          echo "$RUNNER_TEMP/unslop-test-bin" >> "$GITHUB_PATH"
+      - name: Run complete Node test suite on macOS
+        run: node --test test/*.test.mjs
 
   windows-powershell-smoke:
     runs-on: windows-latest
@@ -93,7 +111,11 @@ jobs:
               }
               try {
                 $response = Invoke-WebRequest -Uri "http://127.0.0.1:$port/api/state" -TimeoutSec 2 -UseBasicParsing
-                if ($response.StatusCode -eq 200) { $ready = $true; break }
+                if ($response.StatusCode -eq 200) {
+                  $state = $response.Content | ConvertFrom-Json
+                  $design = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/design-studio" -TimeoutSec 2
+                  if ($design.status -eq 'NOT_RUN' -and $null -ne $state.designStudio) { $ready = $true; break }
+                }
               } catch {
                 Start-Sleep -Milliseconds 350
               }
