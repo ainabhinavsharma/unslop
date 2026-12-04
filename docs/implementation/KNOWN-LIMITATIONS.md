@@ -17,7 +17,7 @@ This file records baseline gaps and current verification limits. Findings are si
 | Design | Three deterministic structured concepts and review-only section selections with coherence checks exist. Rendered full-page previews, responsive comparisons and an approval lifecycle do not. | 5, 6 |
 | Dashboard | Content and research workflows remain, with a review-only design selection API/view. Audit, approval, apply/rollback and QA do not form a complete end-to-end workspace. | 6 |
 | Browser QA | No complete route/device/browser visual and functional QA matrix. Optional browser utilities do not prove full QA. | 8 |
-| Agent compatibility | Installer payload can be tested in CI; proprietary app discovery and invocation cannot be claimed from that result. | 9 |
+| Agent compatibility | Antigravity desktop doctor and deterministic workflows were executed against a disposable synthetic project. Browser/visual/functional behavior and Codex runtime parity remain unverified. | 9 |
 | External services | Live provider, MCP, analytics and SEO integrations have no credentials/authorization in this run. | 4, 9 |
 | Governance | Baseline repository settings/API indicate merge methods, but branch-protection state needs separate verified review; no admin settings will be changed in this task. | 9 |
 

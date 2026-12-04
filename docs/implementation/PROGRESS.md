@@ -165,8 +165,19 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Behavior:** Reconciles URL-style route entries with source-relative static file identities and `/index.html` directory aliases; actual unmatched routes remain visible. A synthetic missing `/private` route remains a gap in regression coverage.
 - **Tests:** `node --test test/quality-gate.test.mjs`: 6 pass, 0 fail. The installed QA script was run against the disposable Antigravity fixture outputs; it reports 0 unmatched routes and 0 internally unknown CTAs while preserving `PARTIAL`, 0 functionally verified CTAs, 21 previews `NOT_RUN`, four specialists `NOT_CONFIGURED`, and implementation/browser/accessibility `NOT_RUN`. The full local suite now reports 129 pass, 9 Windows symlink setup failures (`EPERM`), 5 optional skips.
 - **Antigravity runtime:** A fresh desktop conversation in the isolated `antigravity-plan-smoke` project ran the installed doctor after project-local installation: exit 0, `READY_WITH_OPTIONAL_GAPS`, Node 22.16.0, Git available, schema v1, zero network requests/files changed/secrets printed. The app was asked to run the deterministic audit/review/concept/quality workflow and generated all four expected artifacts (7/7 files, 9 routes, 7 page classifications, 0 internal unknown destinations, 21 concepts, specialist and QA reports). The app switched to another project before its final command summary could be captured. Its generated pre-fix QA report marked all nine source/page route aliases as gaps; the updated installed QA script was then run locally against those same fixture artifacts and produced 0 unmatched routes. This last rerun is not an Antigravity app result.
-- **Not run:** Antigravity app invocation of the route-alias fix after it was installed; browser/rendered previews, CTA functionality, manual accessibility, implementation approval/apply and Codex app invocation.
-- **Checkpoint:** `0714f16` (`fix: avoid planner pricing false positives`); pushed to the feature branch. Hosted PR CI remains pending/unverified.
+- **Not run:** Browser/rendered previews, CTA functionality, manual accessibility, implementation approval/apply and Codex app invocation.
+- **Checkpoint:** `081c4d3` (`fix: reconcile static route aliases in QA gates`) plus docs update `fb148da`; pushed to the feature branch. Hosted PR CI remains pending/unverified.
+
+## Final Antigravity desktop workflow verification
+
+- **Environment:** Antigravity desktop, fresh conversation in the disposable `antigravity-plan-smoke` project using the project-local installed skill. SHA-256 checks confirm the installed `audit-engine.mjs`, `page-intelligence.mjs` and `quality-gate.mjs` match repository copies.
+- **Commands:** `audit-project.mjs` exit 0; `review-specialists.mjs` exit 0; `generate-design-concepts.mjs` exit 0; `quality-report.mjs` exit 1 because its correct result is `PARTIAL`.
+- **Audit evidence:** 7/7 files inspected, 9 static route entries, 7 classified pages with types about/contact/dashboard/docs/landing/pricing/product, 0 unknown pages, 22 CTAs and 0 unknown internal destinations. “Steps” and “Shift planner” section roles are both `unknown` after the heuristic fix.
+- **Concepts/specialists:** 21 concepts across 7 pages, 0 skipped pages; all previews `NOT_RUN` and approvals `NOT_APPROVED`. SEO, deterministic static accessibility and technical specialists `PASS`; business, UX, visual and QA `NOT_CONFIGURED`.
+- **Quality:** 0 unmatched routes; overall `PARTIAL`. Implementation, browser/visual/functional QA and accessibility gates are `NOT_RUN`. All 22 CTAs remain functionally unverified. The release recommendation says not to describe this run as release-ready.
+- **Safety boundary:** Antigravity reported no edits to `site` or files outside `.unslop`, and no network/provider requests. We inspected only generated artifacts in the disposable fixture.
+- **Not run:** Browser-rendered concepts, navigation/forms/buttons, manual accessibility, implementation approval/apply, Codex app parity or production validation.
+- **Checkpoint:** Antigravity app run completed against the implementations from `0714f16` and `081c4d3`; verification record will be committed separately.
 
 ## Pricing-section heuristic correction
 
@@ -175,8 +186,8 @@ For every later phase, append exact file list, schema/API/CLI impact, commands a
 - **Behavior:** Requires whole pricing-related terms rather than substring matching; “Steps” with “planner” text and “Shift planner” remain unknown, while “Pricing plans” is still classified as pricing.
 - **Tests:** `node --test test/page-intelligence.test.mjs test/audit-engine.test.mjs`: 15 pass, 0 fail. Full suite: 129 pass, 9 Windows symlink fixture setup failures (`EPERM`), 5 optional skips (143 total).
 - **Synthetic fixture:** Rebuilt reports from the refreshed installed payload: 7 pages classified (about, contact, dashboard, docs, landing, pricing, product), 9 route entries, 0 internal unknown destinations, 21 concepts, corrected “Steps” and “Shift planner” section roles, 0 route gaps. Overall quality remains `PARTIAL`; previews, CTA function, implementation, browser and accessibility are not run.
-- **Not run:** Antigravity app re-execution after this final heuristic edit, framework runtime/browser rendering, or functional behavior tests.
-- **Checkpoint:** `4b5b73d` (`feat: inventory SvelteKit and Nuxt routes`); pushed to the feature branch. Hosted PR CI remains pending/unverified.
+- **Not run:** Framework runtime/browser rendering or functional behavior tests.
+- **Checkpoint:** `0714f16` (`fix: avoid planner pricing false positives`); pushed to the feature branch. Hosted PR CI remains pending/unverified.
 
 ## Dynamic route destination matching checkpoint
 
