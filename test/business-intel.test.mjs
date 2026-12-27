@@ -345,3 +345,24 @@ test("AI review rejects oversized research before making a request", async () =>
   }), /maximum 100 KB/);
   assert.equal(called, false);
 });
+
+test("business analysis rejects invalid fields, keeps existing routes and separates same-host competitors",()=>{
+  assert.throws(()=>buildBusinessIntelligence({research:{business:{},evidence:[{id:"a",kind:42}]}}),/kind must be text/);
+  const pages=["/","/services","/pricing","/customer-story","/resources","/contact","/about"].map(path=>({url:"https://pricing.example"+path,data:{title:"Example"}}));
+  const competitors=["a","b"].map(name=>({name,website:"https://example.org/"+name,observations:[{area:"Site",claim:"Text",evidenceIds:["alpha","missing"]}]}));
+  const evidence=[{id:"alpha",status:"verified",claim:"Text",sourceTitle:"Source"}];
+  const intel=buildBusinessIntelligence({siteInventory:{pages},research:{business:{},competitors,evidence},
+    competitorInventories:competitors.map(c=>({startUrl:c.website,pages:[{url:c.website,data:{title:c.name}}]}))});
+  assert.deepEqual(intel.competitors.map(c=>c.pages[0].title),["a","b"]);
+  assert.deepEqual(intel.competitors[0].observations[0].evidenceStatus,["verified","missing"]);
+  assert.equal(intel.recommendedSitemap.filter(p=>p.condition==="keep").length,7);
+  assert.ok(intel.site.pageTypes.includes("case-study"));
+  assert.ok(intel.site.pageTypes.includes("product-or-service"));
+});
+
+test("partial AI results cannot be treated as final",async()=>{
+  const providerConfig={provider:"ollama",model:"mock"};
+  for(const reply of [{done:false,message:{content:"partial"}},{done_reason:"length",message:{content:"partial"}}])
+    await assert.rejects(generateAiResearchReview({providerConfig,fetchImpl:async()=>Response.json(reply)}),/incomplete/);
+  await assert.rejects(generateAiResearchReview({providerConfig,fetchImpl:async()=>Response.json({message:{content:"अ".repeat(18000)}})}),/50 KB/);
+});

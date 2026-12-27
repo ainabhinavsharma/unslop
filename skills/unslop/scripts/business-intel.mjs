@@ -10,11 +10,11 @@ const STOP_WORDS = new Set([
 ]);
 
 const PAGE_RULES = [
-  ["homepage", (url) => new URL(url).pathname === "/"],
+  ["homepage", path => path === "/"],
+  ["case-study", (url, title) => /case[-_ ]?stud|customer[-_ ]?stor|testimonials?/i.test(url + " " + title)],
   ["pricing", (url, title) => /pricing|plans|packages|cost/i.test(url + " " + title)],
   ["about", (url, title) => /about|company|team|story/i.test(url + " " + title)],
   ["contact", (url, title) => /contact|book|demo|request/i.test(url + " " + title)],
-  ["case-study", (url, title) => /case[-_ ]?stud|customer[-_ ]?stor|testimonials?/i.test(url + " " + title)],
   ["integrations", (url, title) => /integrations?|connectors?/i.test(url + " " + title)],
   ["resources", (url, title) => /blog|articles?|resources?|guides?|insights?/i.test(url + " " + title)],
   ["product-or-service", (url, title) => /product|platform|features?|solutions?|services?/i.test(url + " " + title)]
@@ -31,7 +31,7 @@ function uniq(values) {
 }
 function pageType(page) {
   const title = page.data?.title ?? "";
-  for (const [type, match] of PAGE_RULES) if (match(page.url, title)) return type;
+  for (const [type, match] of PAGE_RULES) if (match(new URL(page.finalUrl || page.url).pathname, title)) return type;
   return "other";
 }
 function evidenceIndex(research) {
@@ -72,8 +72,12 @@ export function validateBusinessResearch(research = {}) {
     if (!isObject(item)) { addError("evidence[" + i + "] must be an object."); continue; }
     const id = safeText(item.id);
     if (!id) addError("evidence[" + i + "] needs a unique ID such as source-001.");
+    else if (!/^[A-Za-z0-9_.-]+$/.test(id) || item.id!==id) addError("Evidence IDs must use letters, digits, underscores, dots or hyphens.");
     else if (ids.has(id)) addError("Evidence ID is duplicated: " + id + ".");
     else ids.add(id);
+    for (const key of ["kind","claim","sourceTitle","sourceUrl","accessedAt","publishedAt","notes"]) {
+      if (item[key]!==undefined && typeof item[key]!=="string") addError("evidence["+i+"]."+key+" must be text.");
+    }
     if (item.status !== undefined && !STATUSES.has(item.status)) addError("Evidence " + (id || i) + " has an unsupported status.");
     if (item.sourceUrl) {
       try {
@@ -95,6 +99,12 @@ export function validateBusinessResearch(research = {}) {
   if (research.competitors !== undefined && !Array.isArray(research.competitors)) addError("competitors must be an array.");
   for (const [i, competitor] of competitors.entries()) {
     if (!isObject(competitor)) { addError("competitors[" + i + "] must be an object."); continue; }
+    for(const key of ["name","website","positioning"]) {
+      if(competitor[key]!==undefined && typeof competitor[key]!=="string") addError("competitors["+i+"]."+key+" must be text.");
+    }
+    for(const key of ["audiences","offers"]) {
+      if(competitor[key]!==undefined && (!Array.isArray(competitor[key]) || competitor[key].some(x=>typeof x!=="string"))) addError("competitors["+i+"]."+key+" must be a text list.");
+    }
     if (competitor.website) {
       try {
         const url = new URL(competitor.website);
@@ -110,6 +120,8 @@ export function validateBusinessResearch(research = {}) {
     const observations = Array.isArray(competitor.observations) ? competitor.observations : [];
     for (const [j, observation] of observations.entries()) {
       if (!isObject(observation)) { addError("Competitor " + (competitor.name || i + 1) + " observation " + (j + 1) + " must be an object."); continue; }
+      for(const key of ["area","claim"]) if(observation[key]!==undefined && typeof observation[key]!=="string")
+        addError("competitors["+i+"].observations["+j+"]."+key+" must be text.");
       if (observation.evidenceIds !== undefined && (!Array.isArray(observation.evidenceIds) || observation.evidenceIds.some((id) => typeof id !== "string"))) {
         addError("Competitor " + (competitor.name || i + 1) + " observation " + (j + 1) + " evidenceIds must be an array of IDs.");
       }
@@ -192,12 +204,12 @@ function wordThemes(pages, limit = 8) {
 function competitorSummary(competitor, inventory, index) {
   const pages = (inventory?.pages ?? []).filter((page) => page.data);
   const observationList = (competitor.observations ?? []).map((item) => {
-    const refs = evidenceRefs(item.evidenceIds, index);
+    const refs=asArray(item.evidenceIds).map(id=>index.get(id)?.status??"missing");
     return {
       area: safeText(item.area) || "Unspecified",
       claim: safeText(item.claim),
       evidenceIds: asArray(item.evidenceIds),
-      evidenceStatus: refs.length ? refs.map((ref) => ref.status ?? "unknown") : ["unreferenced"]
+      evidenceStatus: refs.length ? refs : ["unreferenced"]
     };
   });
   return {
@@ -461,15 +473,28 @@ export async function generateAiResearchReview({
   }
   if (!response.ok) throw new Error("The configured AI provider returned HTTP " + response.status + ". Check the provider URL, model and credentials.");
   let data;
-  try { data = await response.json(); }
-  catch { throw new Error("The AI provider returned a response that was not valid JSON."); }
+  if(response.body?.getReader) {
+    const reader=response.body.getReader(), chunks=[];
+    let size=0;
+    for (;;) {
+      const {value,done}=await reader.read();
+      if(done) break;
+      size+=value.byteLength;
+      if(size>500_000){await reader.cancel();throw new Error("AI response exceeded 500 KB.");}
+      chunks.push(value);
+    }
+    try { data=JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+    catch { throw new Error("The AI provider returned a response that was not valid JSON."); }
+  } else data=await response.json();
+  const reason=config.provider==="ollama"?data?.done_reason:data?.choices?.[0]?.finish_reason;
+  if(data?.done===false || (reason && reason!=="stop")) throw new Error("AI response incomplete: "+(reason||"stream interrupted"));
   const raw = config.provider === "ollama"
     ? data?.message?.content
     : data?.choices?.[0]?.message?.content;
   const content = typeof raw === "string" ? raw.trim()
     : Array.isArray(raw) ? raw.map((part) => typeof part?.text === "string" ? part.text : "").join("").trim() : "";
   if (!content) throw new Error("The AI provider returned no text. Check that the selected model supports chat completions.");
-  if (content.length > 50_000) throw new Error("The AI review exceeded the 50 KB report limit.");
+  if (Buffer.byteLength(content) > 50_000) throw new Error("The AI review exceeded the 50 KB report limit.");
   return [
     "# AI-assisted business and competitor review",
     "",
@@ -483,22 +508,38 @@ export async function generateAiResearchReview({
 }
 
 export function buildBusinessIntelligence({ siteInventory = {}, research = {}, competitorInventories = [] } = {}) {
+  const researchQuality = validateBusinessResearch(research);
+  if(!researchQuality.valid) throw new Error("Invalid business research: "+researchQuality.errors.join(" "));
   const business = research.business && typeof research.business === "object" ? research.business : {};
   const evidence = Array.isArray(research.evidence) ? research.evidence : [];
   const competitorsInput = Array.isArray(research.competitors) ? research.competitors : [];
   const index = evidenceIndex({ evidence });
   const own = ownInventorySummary(siteInventory);
-  const competitorByOrigin = new Map();
-  for (const item of competitorInventories) {
-    if (!item?.startUrl) continue;
-    try { competitorByOrigin.set(new URL(item.startUrl).origin, item); } catch {}
+  const byUrl=new Map(), byOrigin=new Map(), origins=new Map();
+  for(const c of competitorsInput) if(c.website){
+    const origin=new URL(c.website).origin;
+    origins.set(origin,(origins.get(origin)||0)+1);
   }
-  const competitors = competitorsInput.map((competitor) => {
-    let inventory = null;
-    try { inventory = competitorByOrigin.get(new URL(competitor.website).origin) ?? competitor.inventory ?? null; } catch {}
-    return competitorSummary(competitor, inventory, index);
+  for(const item of competitorInventories) {
+    if(!item?.startUrl) continue;
+    const url=new URL(item.startUrl);
+    byUrl.set(url.href,item);
+    byOrigin.set(url.origin,byOrigin.has(url.origin)?null:item);
+  }
+  const competitors=competitorsInput.map(c=>{
+    const url=c.website?new URL(c.website):null;
+    const exact=url && byUrl.get(url.href);
+    const fallback=url && origins.get(url.origin)===1 && byOrigin.get(url.origin);
+    return competitorSummary(c,exact||fallback||c.inventory||null,index);
   });
-  const pages = recommendPages(business, own.pageTypes, competitors);
+  const retained=new Map();
+  for(const page of own.pages) {
+    const slug=new URL(page.finalUrl || page.url).pathname.replace(/\/+$/,"")||"/";
+    retained.set(slug,{slug,title:page.data.title||slug,purpose:"Review existing content and retain working visitor journeys.",
+      audience:"Current visitors",evidenceNeeded:["Confirm current facts and existing links"],condition:"keep"});
+  }
+  const additions=recommendPages(business,own.pageTypes,competitors).filter(page=>!retained.has(page.slug));
+  const pages=[...retained.values(),...additions];
   const referencedIds = new Set();
   for (const item of evidence) if (item?.id) referencedIds.add(item.id);
   for (const competitor of competitorsInput) {
@@ -510,7 +551,6 @@ export function buildBusinessIntelligence({ siteInventory = {}, research = {}, c
     for (const id of asArray(refs)) if (!index.has(id)) referencedIds.add("MISSING:" + id);
   }
   const invalidEvidence = [...referencedIds].filter((id) => id.startsWith("MISSING:"));
-  const researchQuality = validateBusinessResearch(research);
   return {
     generatedAt: new Date().toISOString(),
     researchQuality,
@@ -555,7 +595,7 @@ export function buildBusinessIntelligence({ siteInventory = {}, research = {}, c
     factLedger: factRows(business, index),
     invalidEvidenceReferences: invalidEvidence,
     positioning: positioningOptions(business, competitors),
-    opportunities: opportunityMap(own, competitors, pages),
+    opportunities: opportunityMap(own, competitors, additions),
     recommendedSitemap: pages
   };
 }
@@ -656,7 +696,7 @@ export function renderOpportunityMap(intel) {
   return lines.join("\n") + "\n";
 }
 export function renderRecommendedSitemap(intel) {
-  const lines = ["# Recommended sitemap", "", "> This is a proposed future architecture derived from the supplied business context and site inventory. It is not the same as the discovered URL map.", "",
+  const lines = ["# Recommended sitemap", "", "> This is a proposed future architecture derived from the supplied business context and site inventory. Retained routes start as keep. Use update for a rewrite, retire to exclude a route and defer for a future decision. Review conditional additions explicitly.", "",
     markdownTable(["Proposed path","Page","Purpose","Status"], intel.recommendedSitemap.map((page) => [page.slug, page.title, page.purpose, page.condition])),
     "", "## Page briefs", ""];
   for (const page of intel.recommendedSitemap) {
@@ -739,6 +779,8 @@ async function main() {
   if (args.crawlCompetitors && (args.maxPages < 1 || args.maxPages > 30)) throw new Error("--max-pages for competitor crawls must be from 1 to 30.");
   const siteInventory = await readJson(args.site, "site inventory");
   const research = await readJson(args.research, "business research");
+  const report=validateBusinessResearch(research);
+  if(!report.valid) throw new Error(report.errors.join(" "));
   const competitorInventories = [];
   if (args.crawlCompetitors) {
     for (const competitor of research.competitors ?? []) {
@@ -748,6 +790,7 @@ async function main() {
         const inventory = await crawlSite(competitor.website, { maxPages: args.maxPages, delay: args.delay, timeout: args.timeout });
         competitorInventories.push(inventory);
       } catch (error) {
+        process.exitCode=2;
         console.error("Competitor crawl skipped for " + competitor.website + ": " + error.message);
       }
     }
