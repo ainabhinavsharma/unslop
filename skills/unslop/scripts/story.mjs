@@ -1,6 +1,8 @@
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { parseStoryMeta } from "./story-meta.mjs";
 import { execFileSync } from "node:child_process";
 import { dirname, extname, join, resolve } from "node:path";
 import { resolveStoryFile } from "./story-path.mjs";
@@ -10,7 +12,7 @@ const args = process.argv.slice(2);
 const [input, out] = args.filter((arg) => !arg.startsWith("--"));
 const wide = args.includes("--wide");
 const play = args.includes("--play");
-if (!input || (!out && !play)) {
+if (!input || (!out && !play && !args.includes("--check"))) {
   console.error(usage);
   process.exit(1);
 }
@@ -28,6 +30,14 @@ async function browserKit() {
   process.exit(1);
 }
 
+const file = resolve(input);
+const root = dirname(file);
+const html = readFileSync(file, "utf8");
+let parsed;
+try { parsed = parseStoryMeta(html); }
+catch (error) { console.error(error.message); process.exit(1); }
+if (args.includes("--check")) { console.log(JSON.stringify(parsed)); process.exit(0); }
+const {steps,frameX,frameY,frameWidth}=parsed;
 if (!play) {
   try {
     execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
@@ -36,38 +46,8 @@ if (!play) {
     process.exit(1);
   }
 }
-
-const file = resolve(input);
-const root = dirname(file);
-const html = readFileSync(file, "utf8");
-// A meta tag is valid HTML whatever order its attributes are in and
-// whichever quotes they use, so read the tag first, then its attributes.
-const meta = (name) => {
-  for (const [, attrs] of html.matchAll(/<meta\s+([^>]*)>/gi)) {
-    const get = (attr) =>
-      new RegExp(`(?:^|\\s)${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i")
-        .exec(attrs)
-        ?.slice(1)
-        .find((value) => value !== undefined);
-    if (get("name")?.toLowerCase() === name) return get("content");
-  }
-  return undefined;
-};
-const steps = (meta("unslop-steps") ?? "")
-  .split(",")
-  .map((step) => step.trim())
-  .filter(Boolean);
-if (steps.length === 0) {
-  console.error('story.html needs <meta name="unslop-steps" content="Spacing, Color, Type"> listing the steps in order');
-  process.exit(1);
-}
-const frameRaw = meta("unslop-frame") ?? "0 0 960";
-const frame = frameRaw.split(/\s+/).filter(Boolean);
-const [frameX, frameY, frameWidth] = frame.map(Number);
-if (frame.length !== 3 || frame.some((value) => !Number.isFinite(Number(value))) || frameWidth <= 0) {
-  console.error(`unslop-frame must be three numbers, like "0 0 960", with a width above 0 — got "${frameRaw}"`);
-  process.exit(1);
-}
+const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((path) => path && existsSync(path));
+const { chromium } = await browserKit();
 const count = (pattern) => html.match(pattern)?.length ?? 0;
 const warn = (text) => console.warn(`warning: ${text}`);
 const swaps = count(/class="(?:[^"]*\s)?swap(?:\s[^"]*)?"/g);
@@ -381,7 +361,9 @@ const runtime = `
 
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4" };
 const server = createServer((request, response) => {
-  const path = decodeURIComponent(new URL(request.url, "http://local").pathname);
+  let path;
+  try { path = decodeURIComponent(new URL(request.url, "http://local").pathname); }
+  catch { response.writeHead(400); response.end(); return; }
   if (path === "/__stage.html") {
     response.writeHead(200, { "content-type": "text/html" });
     return response.end(stage);
@@ -391,26 +373,23 @@ const server = createServer((request, response) => {
     response.writeHead(404);
     return response.end();
   }
+  let bytes;
+  try { bytes = readFileSync(target); }
+  catch { response.writeHead(404); response.end(); return; }
   response.writeHead(200, { "content-type": types[extname(target).toLowerCase()] ?? "application/octet-stream" });
-  response.end(readFileSync(target));
+  response.end(bytes);
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 const FPS = 60;
 const LENGTH = 10;
-const frames = join(root, ".story-frames");
-if (!play) {
-  rmSync(frames, { recursive: true, force: true });
-  mkdirSync(frames, { recursive: true });
-}
-
-const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((path) => path && existsSync(path));
-const { chromium } = await browserKit();
-const browser = await chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), headless: !play });
+let frames, browser;
 const sleep = (ms) => new Promise((done) => setTimeout(done, Math.max(0, ms)));
 let total = 0;
 try {
+  if (!play) frames = mkdtempSync(join(tmpdir(),"unslop-story-"));
+  browser = await chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), headless: !play });
   const page = await browser.newPage(play ? { viewport: { width: Math.round(FRAME.width * VIEW), height: Math.round(FRAME.height * VIEW) } } : { viewport: FRAME, deviceScaleFactor: 2 });
   await page.goto(`${base}/__stage.html`, { waitUntil: "networkidle" });
   const frame = page.frames().find((item) => item !== page.mainFrame());
@@ -485,14 +464,11 @@ try {
       await page.screenshot({ path: join(frames, `f-${String(index).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 });
     }
   }
-} catch (error) {
-  if (!play) {
-    rmSync(frames, { recursive: true, force: true });
-    throw error;
-  }
-  if (browser.isConnected()) console.error(error);
+ } catch (error) {
+  if (frames) rmSync(frames, {recursive:true,force:true});
+  if (!play || !browser || browser.isConnected()) throw error;
 } finally {
-  await browser.close().catch(() => {});
+  await browser?.close().catch(() => {});
   server.close();
 }
 if (play) process.exit(0);

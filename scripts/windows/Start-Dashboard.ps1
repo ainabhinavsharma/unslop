@@ -38,7 +38,6 @@ if ($SiteDir) {
 
 Write-Host "Starting the local Unslop dashboard..." -ForegroundColor Cyan
 Write-Host "Project: $projectPath"
-Write-Host "Open: http://127.0.0.1:$Port"
 Write-Host "Keep this PowerShell window open. Press Ctrl+C to stop."
 & node @nodeArgs
 if ($LASTEXITCODE -ne 0) {

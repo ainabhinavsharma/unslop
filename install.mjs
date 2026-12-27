@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { cp, mkdir, rename, rm, stat } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
@@ -16,6 +17,7 @@ function parseArgs(argv) {
     else if (["--agent", "--scope", "--project-dir", "--home"].includes(arg)) {
       const value = argv[++i];
       if (!value || value.startsWith("--")) throw new Error("Missing value for " + arg);
+      if (arg === "--home") options.explicitHome = true;
       options[{ "--agent": "agent", "--scope": "scope", "--project-dir": "projectDir", "--home": "home" }[arg]] = value;
     } else throw new Error("Unknown option: " + arg);
   }
@@ -52,25 +54,45 @@ export function getInstallTargets({ agent, scope, home, projectDir = process.cwd
   return targets;
 }
 
-async function installTo(source, destination) {
-  await mkdir(dirname(destination), { recursive: true });
-  const staging = destination + ".installing-" + process.pid;
-  const backup = destination + ".backup-" + new Date().toISOString().replace(/[:.]/g, "-");
-  await rm(staging, { recursive: true, force: true });
-  await cp(source, staging, { recursive: true, force: true });
-  let backedUp = false;
+async function installAll(targets) {
+  const plans = [];
   try {
-    if (existsSync(destination)) {
-      await rename(destination, backup);
-      backedUp = true;
+    for (const {path} of targets) {
+      await mkdir(dirname(path), {recursive:true});
+      if (existsSync(path) && !(await stat(path)).isDirectory()) throw new Error("Expected a skill directory at " + path);
     }
-    await rename(staging, destination);
+    for (const target of targets) {
+      const stage = await mkdtemp(target.path + ".installing-");
+      plans.push({target, stage});
+      await cp(SKILL_SOURCE, stage, {recursive:true});
+    }
+    for (const plan of plans) {
+      const dest = plan.target.path;
+      if (existsSync(dest)) {
+        const backup = dest + ".backup-" + randomUUID();
+        await rename(dest, backup);
+        plan.backup = backup;
+      }
+      await rename(plan.stage, dest);
+      plan.installed = true;
+    }
   } catch (error) {
-    await rm(staging, { recursive: true, force: true });
-    if (backedUp && !existsSync(destination)) await rename(backup, destination);
+    const failures = [];
+    for (const plan of [...plans].reverse()) {
+      try {
+        if (plan.installed) await rename(plan.target.path, plan.stage);
+        if (plan.backup) await rename(plan.backup, plan.target.path);
+      } catch (rollback) { failures.push(rollback.message); }
+    }
+    if (failures.length) throw new Error(error.message + ". Check backup directories: " + failures.join(", "));
     throw error;
+  } finally {
+    for (const {stage} of plans) await rm(stage, {recursive:true, force:true});
   }
-  return backedUp ? backup : null;
+  for (const {target,backup} of plans) {
+    console.log("Installed Unslop for " + target.agent + ": " + target.path);
+    if (backup) console.log("Previous skill folder backed up to: " + backup);
+  }
 }
 
 export async function runInstaller(options) {
@@ -78,10 +100,11 @@ export async function runInstaller(options) {
   if (major < 22) throw new Error("Node.js 22 or newer is required. Found " + process.version + ".");
   const skillStat = await stat(SKILL_SOURCE).catch(() => null);
   if (!skillStat?.isDirectory()) throw new Error("Could not find skills/unslop. Run this installer from the downloaded Unslop repository.");
+  const env = options.explicitHome ? {...process.env, CODEX_HOME:""} : process.env;
   let agents;
   if (options.scope === "project") agents = ["shared"];
   else if (options.agent === "auto") {
-    const detected = detectInstalledAgents({ home: options.home, env: process.env });
+    const detected = detectInstalledAgents({home:options.home,env});
     agents = [detected.codex && "codex", detected.antigravity && "antigravity"].filter(Boolean);
     if (!agents.length) agents = ["codex", "antigravity"];
     console.log("Detected agents: " + (agents.join(", ") || "none") + (agents.length === 2 && !detected.codex && !detected.antigravity ? " (installing both supported global locations as a safe default)" : ""));
@@ -89,12 +112,8 @@ export async function runInstaller(options) {
 
   const targets = options.scope === "project"
     ? getInstallTargets({ agent: "both", scope: "project", home: options.home, projectDir: options.projectDir })
-    : agents.flatMap((agent) => getInstallTargets({ agent, scope: "user", home: options.home, env: process.env }));
-  for (const target of targets) {
-    const backup = await installTo(SKILL_SOURCE, target.path);
-    console.log("Installed Unslop for " + target.agent + ": " + target.path);
-    if (backup) console.log("Previous skill folder backed up to: " + backup);
-  }
+    : agents.flatMap(agent => getInstallTargets({agent,scope:"user",home:options.home,env}));
+  await installAll(targets);
   console.log("\nInstallation complete. Restart or reload your coding agent, then invoke the Unslop skill.");
   return targets;
 }

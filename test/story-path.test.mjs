@@ -17,8 +17,6 @@ const setup = () => {
   writeFileSync(join(root, "asset.txt"), "asset");
   writeFileSync(join(root, "sub", "inner.txt"), "inner");
   writeFileSync(join(sibling, "secret.txt"), "secret");
-  symlinkSync(join(sibling, "secret.txt"), join(root, "link-out"));
-  symlinkSync(join(root, "asset.txt"), join(root, "link-in"));
   return { root, sibling };
 };
 
@@ -57,12 +55,26 @@ test("rejects a deeper escape through a nested path", () => {
   assert.equal(resolveStoryFile(root, "/__story/sub/../../site-private/secret.txt"), null);
 });
 
-test("rejects a symlink inside root that points outside it", () => {
-  const { root } = setup();
+test("rejects a symlink inside root that points outside it", t => {
+  const { root, sibling } = setup();
+  if(!link(t,join(sibling,"secret.txt"),join(root,"link-out"))) return;
   assert.equal(resolveStoryFile(root, "/__story/link-out"), null);
 });
 
-test("serves a symlink inside root that points inside it", () => {
+test("serves a symlink inside root that points inside it", t => {
   const { root } = setup();
+  if(!link(t,join(root,"asset.txt"),join(root,"link-in"))) return;
   assert.equal(resolveStoryFile(root, "/__story/link-in"), join(root, "asset.txt"));
+});
+
+function link(t,target,path) {
+  try { symlinkSync(target,path); return true; }
+  catch(error) {
+    if(process.platform!=="win32" || error.code!=="EPERM") throw error;
+    t.skip("Windows symbolic link creation not permitted");
+    return false;
+  }
+}
+test("nested directories are never served as files",()=>{
+  assert.equal(resolveStoryFile(setup().root,"/__story/sub"),null);
 });

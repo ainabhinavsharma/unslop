@@ -109,3 +109,8 @@ test("--height 600 in space form sets the viewport height", (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(pngSize(join(dir, "out.live.png")), { width: 1440, height: 600 });
 });
+
+test("refuses misspelled options, extra labels and conflicting schemes before capture",()=>{
+  for(const args of [["--widht","390"],["first","second"],["--dark","--light"]])
+    assert.equal(run(["source.html","target.html",...args]).status,1);
+});

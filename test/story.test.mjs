@@ -21,16 +21,15 @@ const run = (meta) => {
   const dir = mkdtempSync(join(tmpdir(), "unslop-story-"));
   const file = join(dir, "story.html");
   writeFileSync(file, story(meta));
-  // 20s is plenty to get past the meta checks; on a machine with Playwright
-  // installed a valid story would keep rendering after that, so a timeout
-  // kill there still proves the meta was accepted.
-  return spawnSync(process.execPath, [script, file, join(dir, "out.mp4")], { encoding: "utf8", timeout: 20_000 });
+  return spawnSync(process.execPath, [script, file, "--check"], { encoding:"utf8", timeout:10000 });
 };
-
-// Passing this means the script got past the meta checks. It may then fail
-// at the ffmpeg or Playwright check on a machine without them, or be killed
-// by the timeout while rendering, or finish with a saved video — all fine.
-const pastMeta = (result) => !STEPS_ERROR.test(result.stderr ?? "") && !FRAME_ERROR.test(result.stderr ?? "");
+const pastMeta=result=>{
+  assert.equal(result.status,0,result.stderr);
+  const parsed=JSON.parse(result.stdout);
+  assert.deepEqual(parsed.steps,["Spacing","Color"]);
+  assert.equal(parsed.frameWidth,960);
+  return true;
+};
 
 test("missing unslop-steps meta fails with a clear error", () => {
   const result = run("");

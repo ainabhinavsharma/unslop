@@ -1,4 +1,4 @@
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, normalize, relative, sep } from "node:path";
 
 // Resolve a story-server request path to a file inside root, or null
@@ -18,6 +18,7 @@ export function resolveStoryFile(root, requestPath) {
   try {
     realRoot = realpathSync(root);
     realTarget = realpathSync(target);
+    if (!statSync(realTarget).isFile()) return null;
   } catch {
     return null;
   }

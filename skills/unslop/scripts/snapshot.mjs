@@ -29,11 +29,14 @@ for (let i = 0; i < args.length; i++) {
     else height = size("height", value);
   } else if (!arg.startsWith("--")) {
     positionals.push(arg);
+  } else if (!["--dark","--light"].includes(arg)) {
+    console.error("Unknown option: "+arg);
+    process.exit(1);
   }
 }
 const [url, out, label] = positionals;
 const scheme = args.includes("--dark") ? "dark" : args.includes("--light") ? "light" : "no-preference";
-if (!url || !out) {
+if (!url || !out || positionals.length > 3 || (args.includes("--light") && args.includes("--dark"))) {
   console.error(usage);
   process.exit(1);
 }
@@ -91,7 +94,8 @@ try {
         return value;
       }
     };
-    const inlined = new Map();
+  const unresolved = new Set();
+  const inlined = new Map();
     const inline = async (href) => {
       if (!href || href.startsWith("data:")) return href;
       if (!inlined.has(href)) {
@@ -111,7 +115,9 @@ try {
             .catch(() => href),
         );
       }
-      return inlined.get(href);
+    const result = await inlined.get(href);
+    if (result === href) unresolved.add(href);
+    return result;
     };
     const urls = async (css, base) => {
       const found = [...css.matchAll(/url\((['"]?)(?!data:)([^)'"]+)\1\)/g)];
@@ -138,7 +144,7 @@ try {
       if (!text) {
         try {
           text = [...sheet.cssRules].map((rule) => rule.cssText).join("\n");
-        } catch {}
+      } catch { if (sheet.href) unresolved.add(sheet.href); }
       }
       const media = sheet.media && sheet.media.mediaText;
       css.push(media && media !== "all" ? `@media ${media} {\n${text}\n}` : text);
@@ -153,15 +159,21 @@ try {
       if (selected) node.setAttribute("src", selected);
     });
     copy.querySelectorAll("script, noscript, link[rel='stylesheet'], link[rel='preload'], link[rel='modulepreload'], style").forEach((node) => node.remove());
-    copy.querySelectorAll("[srcset]").forEach((node) => node.removeAttribute("srcset"));
-    copy.querySelectorAll("source").forEach((node) => node.remove());
+  copy.querySelectorAll("img[srcset]").forEach(node => node.removeAttribute("srcset"));
+  copy.querySelectorAll("picture source").forEach(node => node.remove());
+  for (const node of copy.querySelectorAll("video[src], audio[src], video source[src], audio source[src]")) {
+    node.setAttribute("src",await inline(absolute(node.getAttribute("src"))));
+  }
     copy.querySelectorAll("[loading]").forEach((node) => node.removeAttribute("loading"));
     for (const node of copy.querySelectorAll("img[src], video[poster], image")) {
       const attr = node.tagName === "VIDEO" ? "poster" : node.tagName.toLowerCase() === "image" ? "href" : "src";
       const value = node.getAttribute(attr);
       if (value) node.setAttribute(attr, await inline(absolute(value)));
     }
-    copy.querySelectorAll("a[href]").forEach((node) => node.setAttribute("href", absolute(node.getAttribute("href"))));
+  copy.querySelectorAll("a[href]").forEach(node => {
+    const href = node.getAttribute("href");
+    if (!href.startsWith("#")) node.setAttribute("href",absolute(href));
+  });
     for (const node of copy.querySelectorAll("[style*='url(']")) {
       node.setAttribute("style", await urls(node.getAttribute("style"), location.href));
     }
@@ -185,10 +197,11 @@ try {
       meta.content = label;
       copy.querySelector("head").prepend(meta);
     }
-    return "<!doctype html>\n" + copy.outerHTML;
+  return {markup:"<!doctype html>\n"+copy.outerHTML, unresolved:[...unresolved]};
   }, [label ?? "", scheme]);
   mkdirSync(dirname(resolve(out)), { recursive: true });
-  writeFileSync(resolve(out), html);
+writeFileSync(resolve(out), html.markup);
+if (html.unresolved.length) console.warn("Snapshot still depends on these external or unavailable resources:\n"+html.unresolved.join("\n"));
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: resolve(out).replace(/\.html?$/, "") + ".live.png" });
   console.log(`saved ${resolve(out)}${label ? ` as ${label}` : ""}`);
