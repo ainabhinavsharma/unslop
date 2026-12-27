@@ -26,7 +26,7 @@ const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding:
 // skipped, so the test must return right after calling it — t.skip() marks
 // the test skipped but does not stop the test function.
 const skipIfNoBrowser = (t, result) => {
-  if (NO_BROWSER.test(result.stderr ?? "")) {
+  if (!process.env.UNSLOP_BROWSER_TEST && NO_BROWSER.test(result.stderr ?? "")) {
     t.skip("Playwright or Chromium is not installed here");
     return true;
   }

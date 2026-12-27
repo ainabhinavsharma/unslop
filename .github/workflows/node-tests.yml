@@ -23,14 +23,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Provide ffmpeg command stub for story argument-validation tests
+      - name: Install pinned browser and video dependencies
         run: |
-          mkdir -p "$RUNNER_TEMP/unslop-test-bin"
-          printf '#!/usr/bin/env sh\nexit 0\n' > "$RUNNER_TEMP/unslop-test-bin/ffmpeg"
-          chmod +x "$RUNNER_TEMP/unslop-test-bin/ffmpeg"
-          echo "$RUNNER_TEMP/unslop-test-bin" >> "$GITHUB_PATH"
-      - name: Run tests
-        run: node --test test/*.test.mjs
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - name: Require browser and file-system coverage
+        env:
+          UNSLOP_BROWSER_TEST: "1"
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap test/*.test.mjs | tee "$RUNNER_TEMP/results.tap"
+          grep -Eq '^# skipped 0$' "$RUNNER_TEMP/results.tap"
+      - name: Exercise complete dashboard and verify local publication
+        run: node scripts/record-content-dashboard-demo.mjs --check
+      - name: Render and inspect a short real story
+        timeout-minutes: 10
+        run: |
+          printf '%s' '<meta name="unslop-steps" content="Color"><style>.s1 body{color:blue}</style><h1>Story</h1>' > "$RUNNER_TEMP/story.html"
+          node skills/unslop/scripts/story.mjs "$RUNNER_TEMP/story.html" "$RUNNER_TEMP/story.mp4"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,nb_frames,duration -of json "$RUNNER_TEMP/story.mp4" > "$RUNNER_TEMP/stream.json"
+          node -e "const [s]=require(process.argv[1]).streams; if(s.codec_name!=='h264'||!(+s.duration>1)||!(+s.nb_frames>60)) process.exit(1)" "$RUNNER_TEMP/stream.json"
 
   windows-cli-tests:
     runs-on: windows-latest
@@ -41,8 +55,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Test guided project setup and installer on Windows
-        run: node --test test/website-project.test.mjs test/installer.test.mjs
+      - name: Run the complete Windows suite with Chrome
+        env:
+          UNSLOP_BROWSER_TEST: "1"
+          CHROME_PATH: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          if (-not (Test-Path -LiteralPath $env:CHROME_PATH)) {
+            Remove-Item Env:CHROME_PATH
+            npx playwright install chromium
+          }
+          node --test test/*.test.mjs
 
   windows-powershell-smoke:
     runs-on: windows-latest

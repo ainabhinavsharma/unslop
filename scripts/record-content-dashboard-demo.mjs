@@ -1,9 +1,11 @@
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { createDashboardServer } from "../skills/unslop/scripts/content-dashboard.mjs";
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright");
+const checkOnly=process.argv.includes("--check");
 
 const outputFile = resolve(process.env.DEMO_OUTPUT || "docs/demos/content-dashboard-walkthrough.mp4");
 const fixtureRoot = await mkdtemp(resolve(tmpdir(), "unslop-dashboard-video-"));
@@ -27,7 +29,7 @@ function run(command, args) {
   });
 }
 async function pause(page, milliseconds = 900) {
-  await page.waitForTimeout(milliseconds);
+  await page.waitForTimeout(checkOnly ? Math.min(milliseconds,100) : milliseconds);
 }
 let server;
 let browser;
@@ -204,14 +206,15 @@ try {
   const address = server.address();
   const url = "http://127.0.0.1:" + address.port;
 
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined});
   context = await browser.newContext({
     viewport: { width: 1440, height: 960 },
-    recordVideo: { dir: videoDir, size: { width: 1440, height: 960 } }
+    recordVideo: checkOnly ? undefined : { dir: videoDir, size: { width: 1440, height: 960 } }
   });
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
-  page.on("pageerror", (error) => console.error("Dashboard browser error:", error.message));
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
   await page.goto(url, { waitUntil: "networkidle" });
   await page.locator("#project").waitFor({ state: "visible" });
   await pause(page, 1500);
@@ -229,7 +232,7 @@ try {
   );
   await page.locator("#editor").fill(edited);
   await page.locator("#save").click();
-  await page.locator(".section").first().waitFor({ state: "visible" });
+  await page.getByText("Draft saved. Review the current sections before approval.",{exact:true}).waitFor();
   await pause(page, 1100);
 
   await page.locator("[data-tab='compare']").click();
@@ -239,12 +242,16 @@ try {
   await pause(page, 1000);
   page.once("dialog", (dialog) => dialog.accept());
   await page.locator("[data-promote]").first().click();
-  await page.locator("[data-review='approved']").first().waitFor({ state: "visible" });
+  await page.getByText("Variation promoted to draft",{exact:true}).waitFor();
   await pause(page, 1100);
 
   const reviewCount = await page.locator("[data-review='approved']").count();
   for (let index = 0; index < reviewCount; index++) {
-    await page.locator("[data-review='approved']").nth(index).click();
+    await Promise.all([
+      page.waitForResponse(res=>res.url().endsWith("/api/state") && res.ok()),
+      page.locator("[data-review='approved']").nth(index).click()
+    ]);
+    await page.locator(".sectiontop .status.approved").nth(index).waitFor();
     await pause(page, 220);
   }
   await pause(page, 900);
@@ -255,6 +262,7 @@ try {
   await page.locator("[data-research-tab='research']").waitFor({ state: "visible" });
   await pause(page, 1400);
   await page.locator("[data-research-tab='landscape']").click();
+  await page.getByRole("heading",{name:"Competitor messaging"}).waitFor();
   await pause(page, 1400);
   await page.locator("[data-research-tab='research']").click();
   await page.locator("#ai-provider").scrollIntoViewIfNeeded();
@@ -267,7 +275,11 @@ try {
   await page.locator("#publish").waitFor({ state: "visible" });
   page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#publish").click();
-  await page.locator("#toast").waitFor({ state: "visible" });
+  await page.locator("#toast").filter({hasText:"Published to"}).waitFor();
+  const published=await readFile(resolve(siteDir,"src/content/homepage.mdx"),"utf8");
+  if(!published.includes("A clearer path from request to finished handoff") || !published.includes("Keep the handoff visible"))
+    throw new Error("Published file did not contain both expected edits.");
+  if(errors.length) throw new Error(errors.join("\n"));
   await pause(page, 1900);
 
   await context.close();
@@ -275,6 +287,8 @@ try {
   await browser.close();
   browser = null;
 
+  if(checkOnly) console.log("Dashboard journey and published copy verified.");
+  else {
   const webmFiles = (await (await import("node:fs/promises")).readdir(videoDir)).filter((name) => name.endsWith(".webm"));
   if (!webmFiles.length) throw new Error("Playwright did not produce a browser recording.");
   await mkdir(dirname(outputFile), { recursive: true });
@@ -284,6 +298,7 @@ try {
     "-pix_fmt", "yuv420p", "-movflags", "+faststart", outputFile
   ]);
   console.log("Recorded working Unslop Content Intelligence Dashboard demo: " + outputFile);
+  }
 } finally {
   if (context) await context.close().catch(() => {});
   if (browser) await browser.close().catch(() => {});
