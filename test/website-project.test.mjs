@@ -44,8 +44,13 @@ test("one-stop workflow initializes, analyzes, requires approval and prepares pa
     assert.match(missingChoice.stderr,/Choose one positioning direction/);
     const approve=run(["approve","--project",root,"--positioning","--positioning-choice","Outcome-led","--sitemap"]);
     assert.equal(approve.status,0,approve.stderr);
+    const decision=spawnSync(process.execPath,[join(dirname(script),"design-review.mjs"),"choose","--project",root,
+      "--direction","desk","--reason","Use the request flow as the starting point."],{encoding:"utf8"});
+    assert.equal(decision.status,0,decision.stderr);
     const prepare=run(["prepare","--project",root]);
     assert.equal(prepare.status,0,prepare.stderr);
+    assert.match(readFileSync(join(root,"design","directions.md"),"utf8"),/Chosen direction.*Task desk/);
+    assert.match(readFileSync(join(root,"implementation","page-briefs","homepage.md"),"utf8"),/Current state → Available actions/);
     assert.ok(readFileSync(join(root,"implementation","implementation-prompt.md"),"utf8").includes("Evidence safeguards"));
     assert.ok(readFileSync(join(root,"implementation","page-briefs","homepage.md"),"utf8").includes("content production brief"));
     assert.ok(existsSync(join(root,"implementation","page-briefs","features.md")),"user-added sitemap page should become a page brief");

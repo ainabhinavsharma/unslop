@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { designState, changeDesign } from "./design-memory.mjs";
+import { starter as makeStarter } from "./design-concepts.mjs";
+import { copyReview } from "./design-review.mjs";
 import http from "node:http";
 import { readFile, writeFile as createFile, mkdir, readdir, stat, rm } from "node:fs/promises";
 import { atomicWrite as writeFile, lockWorkspace, routeFile as pageFile, tableCells, freshness } from "./workspace.mjs";
@@ -139,25 +142,6 @@ function potentialClaims(markdown, ledger) {
   }
   return rows;
 }
-function makeStarter(page) {
-  const title = page.title || "Page title";
-  const purpose = page.purpose || "Describe the distinct purpose of this page.";
-  return [
-    "# " + title, "",
-    "<!-- Draft from Unslop page inventory. Replace this starter with complete, evidence-backed copy. -->", "",
-    "## Hero", "",
-    "[Write a specific headline and supporting proposition for the intended audience.]", "",
-    "## " + (page.audience || "Audience and problem"), "",
-    "[Explain the visitor's context and the problem this page addresses.]", "",
-    "## How it works", "",
-    "[Explain the actual product or service mechanism. Do not invent capabilities.]", "",
-    "## Evidence and proof", "",
-    "[Add only proof that is recorded and approved in the claim ledger.]", "",
-    "## Next step", "",
-    "[Add a real CTA and its destination.]", "",
-    "<!-- Page purpose: " + purpose.replace(/-->/g, "") + " -->", ""
-  ].join("\n");
-}
 function seoChecks(page, draft) {
   const headings = [...String(draft ?? "").matchAll(/^(#{1,6})\s+(.+)$/gm)];
   const h1 = headings.filter((item) => item[1].length === 1);
@@ -232,6 +216,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
     await readJson(resolve(root, manifest.files?.approvedSitemap || "strategy/approved-sitemap.json"), []);
   const map=siteDir ? await readJson(resolve(siteDir,MAP_FILE)) : null;
   const strategyRevision=managed ? hash(JSON.stringify(manifest.state?.approvals)) : "";
+  const {plan:design}=await designState(root);
   const ready=!managed || (fresh.positioning && fresh.sitemap && manifest.state.implementation==="content-system-prepared");
   const pagesBySlug = new Map();
   for (const page of Array.isArray(approved) ? approved : []) {
@@ -272,7 +257,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
     const file = pageFile(slug);
     let draft = await readText(safePath(root, "content-production/content-drafts/" + file), "");
     const hasDraft = Boolean(draft.trim());
-    const starter = hasDraft ? draft : makeStarter(source);
+    const starter = hasDraft ? draft : makeStarter(source,design.selected);
     const sectionsRaw = parseSections(starter);
     const reviews = metadata.reviews?.[slug] ?? {};
     if(managed) for (const section of sectionsRaw) section.hash=hash(strategyRevision+section.hash);
@@ -328,6 +313,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
   };
   return {
     project: { name: manifest.name || root.split(sep).pop(), website: manifest.website || "", root, stage: manifest.state?.implementation || "not prepared", aiProvider: manifest.aiProvider || { provider: "deterministic" } },
+    design, copyFindings:copyReview(pages),
     stats, pages, claims, evidence, evidenceIssues, competitors, research, researchQuality, aiReview, unassigned,
     researchRevision:hash(JSON.stringify([research,manifest.aiProvider,intel])),
     siteConfigured:map?.schemaVersion===1,siteMapPath:siteDir?resolve(siteDir,MAP_FILE):null,
@@ -432,6 +418,11 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
       }
       const body = await readBody(req);
       unlock = await lockWorkspace(root);
+      if (pathname === "/api/design") {
+        await changeDesign(root,body);
+        sendJson(res, 200, { ok:true, state:await buildDashboardState(root,targetSite) });
+        return;
+      }
       if (["/api/save-ai-provider","/api/save-research"].includes(pathname))
         checkRevision(body.researchRevision,(await buildDashboardState(root,targetSite)).researchRevision);
       if (pathname === "/api/save-ai-provider") {

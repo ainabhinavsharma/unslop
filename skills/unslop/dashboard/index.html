@@ -11,10 +11,11 @@
 @media(max-width:780px){.research-grid,.research-source-grid{grid-template-columns:1fr}}
 .research-ai-report{white-space:pre-wrap;max-height:560px;overflow:auto;background:#f7f9f6;border:1px solid var(--line);border-radius:8px;padding:13px;font:11px/1.6 ui-monospace,monospace}.ai-consent{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:11px;margin:12px 0}.ai-consent input{margin-top:2px}
 .research-subnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.research-subnav button{border:1px solid var(--line);border-radius:7px;padding:8px 12px;background:#fff;font-size:11px;color:var(--muted);cursor:pointer}.research-subnav button.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.design{max-width:920px;overflow-wrap:anywhere;color:#354b40}.design h2{font-size:19px;letter-spacing:-.4px;margin:0}.design p{margin:8px 0 16px}.design .goal{font-size:16px;border-left:3px solid var(--green);padding-left:16px}.design details,.design section,.design #decision{padding:20px 0;border-top:1px solid #d5ded7}.design summary{cursor:pointer;font-weight:650}.design li{margin:8px 0}.design label{display:block;font-weight:600}.design :is(select,textarea,input:not([type=radio])){width:100%;background:white;color:var(--ink);padding:10px;border-radius:6px;border:1px solid #a5b5ac;margin:6px 0 14px;font-weight:400}.design .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.design .direction{display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px;padding:18px 14px;cursor:pointer;font-size:13px;font-weight:400;border-top:1px solid #d5ded7}.direction:has(input:checked){background:#fff;box-shadow:inset 3px 0 var(--green)}.direction input{accent-color:var(--green);width:16px;height:16px;margin:4px 0}.direction strong{font-size:17px;color:var(--ink)}.direction .flow,.direction .probe,.direction .source{display:block;margin:10px 0;color:var(--green)}.direction .flow{font-size:15px;font-weight:600}.direction .probe{font-style:italic;color:var(--ink)}.design .actions{flex-wrap:wrap;margin-bottom:10px}.design #decision>label:last-of-type{margin-top:16px}.design .btn{font-size:13px;min-height:38px}@media(max-width:650px){.design .pair{grid-template-columns:1fr;gap:6px}.design .direction{padding:14px 8px;gap:6px}}
 </style></head>
 <body><header class="top"><div class="brand"><span class="mark">u.</span> unslop <small>/ content intelligence</small></div><div class="topright"><span class="project" id="project">Connecting…</span><button class="btn sm" id="refresh">↻ Refresh</button></div></header>
-<div class="mobile" id="mobile"><button data-view="overview" class="active">Overview</button><button data-view="pages">Pages</button><button data-view="claims">Claims & evidence</button><button data-view="competitors">Business & competitors</button></div>
-<div class="shell"><aside class="side"><div class="navlabel">Workspace</div><nav class="nav"><button data-view="overview" class="active">◫ &nbsp; Overview</button><button data-view="pages">▤ &nbsp; Content pages</button><button data-view="claims">◎ &nbsp; Claims & evidence</button><button data-view="competitors">⇄ &nbsp; Business & competitor research</button></nav><div class="side-note"><b>Evidence before polish</b><p>Approvals stay attached to the exact text. Unsupported claims remain visible until resolved.</p></div></aside><main class="main" id="main"><div class="loading">Loading your content workspace…</div></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="mobile" id="mobile"><button data-view="overview" class="active">Overview</button><button data-view="pages">Pages</button><button data-view="claims">Claims & evidence</button><button data-view="competitors">Business & competitors</button><button data-view="design">Design review</button></div>
+<div class="shell"><aside class="side"><div class="navlabel">Workspace</div><nav class="nav"><button data-view="overview" class="active">◫ &nbsp; Overview</button><button data-view="pages">▤ &nbsp; Content pages</button><button data-view="claims">◎ &nbsp; Claims & evidence</button><button data-view="competitors">⇄ &nbsp; Business & competitor research</button><button data-view="design">◧ &nbsp; Design review</button></nav><div class="side-note"><b>Evidence before polish</b><p>Approvals stay attached to the exact text. Unsupported claims remain visible until resolved.</p></div></aside><main class="main" id="main"><div class="loading">Loading your content workspace…</div></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const S={data:null,view:"overview",slug:null,editor:"",dirty:false,tab:"write",query:"",filter:"all"};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -245,7 +246,84 @@ function researchViewActions(){
  $$("[data-remove-competitor]").forEach(button=>button.onclick=()=>{if(!captureResearch())return;S.data.research.competitors.splice(Number(button.dataset.removeCompetitor),1);render()});
  $$("[data-research-command]").forEach(button=>button.onclick=()=>toast("Save the research, then run the two commands shown above from your Unslop repository root."));
 }
-function render(){if(!S.data)return;$$("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===S.view));$("#main").innerHTML=S.view==="pages"&&S.slug?pageView():({overview,pages:pageList,claims:claimsView,competitors:researchView}[S.view]||overview)();wire();if(S.view==="competitors")researchViewActions()}
+function designView(){
+  const d=S.data.design,r=d.latest;
+  const options=items=>items.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+'</option>').join("");
+  const list=items=>items.length?'<ul>'+items.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ul>':"";
+  const trail=d.decisions.slice().reverse().map(x=>x.date.slice(0,10)+" · "+x.action+" "+x.direction+" — "+x.reason);
+  const choice=d.selected?"Chosen · "+esc(d.selected.title):d.stale?"Brief changed. Review your previous choice.":"No direction chosen";
+  const views=r?r.findings.map(f=>'<li><b>'+esc([f.severity,f.slug,f.width+" px",f.rule].join(" · "))+'</b>'+(f.repeated?" · Repeated":"")+'<br>'+esc(f.evidence)+' — '+esc(f.fix)+'</li>').join(""):"";
+  return head("Design review","Compare directions",esc(d.audience)+" · "+esc(d.subject))+
+    '<div class="design"><p class="goal"><b>'+esc(d.entry)+'</b><br>'+choice+'</p>'+
+    '<details '+(!d.ready?"open":"")+'><summary>Research gaps ('+d.gaps.length+')</summary>'+
+    list(d.gaps)+list(d.competitors.map(c=>c.source+" — "+c.lesson))+'</details>'+
+    '<form id="decision"><h2>Which structure suits this task?</h2>'+
+    '<p>Compare the same facts in each order. Use the test question with a reader before judging the result.</p>'+
+    d.concepts.map((c,i)=>'<label class="direction"><input type="radio" name="direction" value="'+esc(c.id)+'" '+
+      ((d.selected?.id===c.id||(!d.selected&&!i))?"checked":"")+'><span><strong>'+esc(c.title)+'</strong> · '+esc(c.influence)+
+      '<span class="flow">'+esc(c.flow.join(" → "))+'</span><span class="pair"><span><b>Desktop</b> '+esc(c.desktop)+
+      '</span><span><b>Mobile</b> '+esc(c.mobile)+'</span></span><span class="probe">'+esc(c.question)+'</span>'+
+      esc(c.rationale)+c.signals.map(s=>'<span class="source">'+esc(s.source+" · "+s.effect+" — "+s.lesson)+'</span>').join("")+
+      '</span></label>').join("")+
+    (d.alternatives.length?'<label class="direction"><input type="radio" name="direction" value="other" '+(d.concepts.length?"":"checked")+'><span>Other directions and prior rejections<select id="other-direction">'+
+      d.alternatives.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+(c.last==="reject"?" (rejected)":"")+'</option>').join("")+'</select>Reset a rejection or express a preference to change the shortlist.</span></label>':"")+
+    '<details id="custom-structure"><summary>Adapt the chosen structure to this project</summary>'+
+    '<p>Optional. Overrides apply only when choosing a direction. Leave fields empty to keep the displayed guidance.</p>'+
+    '<label>Reading order, separated by |<input name="flow" placeholder="Sample assignment | Marked example | Submission requirements"></label>'+
+    '<div class="pair"><label>Desktop arrangement<textarea name="desktop" maxlength="400" rows="2"></textarea></label>'+
+    '<label>Mobile arrangement<textarea name="mobile" maxlength="400" rows="2"></textarea></label></div>'+
+    '<label>Question for a visitor<input name="question" maxlength="400"></label></details>'+
+    '<label>Reason for the decision<textarea required maxlength="500" name="reason" rows="2" placeholder="What would make this easier or harder for a visitor?"></textarea></label>'+
+    '<div class="actions"><button class="btn primary" value="choose" '+(d.ready&&d.concepts.length?"":"disabled")+'>Choose direction</button>'+
+    '<button class="btn" value="prefer">Prefer</button><button class="btn danger" value="reject">Reject</button><button class="btn" value="reset">Reset feedback</button>'+
+    (d.selected?'<button class="btn" value="clear">Clear choice</button>':"")+'</div>'+
+    (d.ready?'Run prepare again after a change to refresh generated briefs. Existing drafts stay intact.':'Check research gaps and confirm the offer, audience, conversion goal and strategy before choosing.')+'</form>'+
+    '<section><h2>Reference notes</h2><p>Record a principle and when it might fail. Use aggregated observations only. Editing references prompts a fresh decision.</p>'+
+    d.sources.map(s=>'<p><b>'+esc(s.source)+'</b> · '+esc(s.date+" · "+s.effect+" "+s.direction)+'<br>'+esc(s.lesson)+' <button class="btn sm" data-remove-note="'+esc(s.id)+'">Remove</button></p>').join("")+
+    '<form id="observation"><div class="pair"><label>Source type<select name="kind">'+options(Object.entries(d.sourceKinds).map(([id,title])=>({id,title})))+
+    '</select></label><label>Source name or URL<input name="source" required maxlength="240"></label></div>'+
+    '<label>What did you observe?<textarea name="lesson" rows="2" required maxlength="600"></textarea></label>'+
+    '<div class="pair"><label>Direction<select name="direction">'+options(d.directions)+'</select></label>'+
+    '<label>Effect<select name="effect"><option value="support">Supports</option><option value="avoid">Counts against</option></select></label></div>'+
+    '<button class="btn primary" value="observe">Save observation</button></form></section>'+
+    '<section><h2>Copy review</h2>'+(list(S.data.copyFindings.map(f=>f.slug+" · line "+f.line+" — "+f.evidence+" · "+f.suggestion))||"No repeated passages or stock phrases flagged in saved drafts.")+'</section>'+
+    '<section><h2>Browser review</h2>'+(r?'<p>'+esc(r.date)+' · '+r.views.length+' views · '+r.excludedRequests+' excluded requests</p>'+
+      (r.context!==d.context||r.direction!==(d.selected?.id||null)?'<b>The direction or brief has changed since this review.</b>':'')+
+      '<p>Open <code>design/reviews/'+esc(r.id)+'/review.md</code> for screenshots.</p><ul>'+views+'</ul>':
+      '<p>Check a running local preview at desktop and mobile widths. Run from the Unslop repository and substitute your preview address.</p>'+
+      '<code>node skills/unslop/scripts/design-review.mjs inspect --project &quot;'+esc(S.data.project.root)+'&quot; --url http://127.0.0.1:3000/</code>')+'</section>'+
+    '<details><summary>Recent decisions · '+d.sharedCount+' imported reference sets</summary>'+(list(trail)||"No decisions yet.")+'</details></div>';
+}
+function designActions(){
+  async function save(input,form){
+    if(S.designSaving)return;
+    if($$(".design form").some(f=>f!==form&&f.dataset.dirty)&&!confirm("Discard changes in the other form?"))return;
+    S.designSaving=true;
+    try{
+      const result=await api("/api/design",{...input,revision:S.data.design.revision});
+      S.designDirty=false;S.data=result.state;render();toast("Design review updated");
+    }catch(e){toast(e.message)}finally{S.designSaving=false}
+  }
+  for(const f of $$(".design form")){
+    f.oninput=()=>{S.designDirty=true;f.dataset.dirty="true"};
+    f.onsubmit=e=>{
+      e.preventDefault();
+      const data=Object.fromEntries(new FormData(f));
+      if(data.direction==="other")data.direction=$("#other-direction").value;
+      const action=e.submitter?.value||(f.id==="observation"?"observe":"choose");
+      if(f.id==="decision" && action!=="choose" && (data.flow||data.desktop||data.mobile||data.question)){
+        toast("Choose a direction to keep custom details or clear those fields first.");return;
+      }
+      save({...data,action},f);
+    };
+  }
+  const other=$("#other-direction");
+  if(other)other.onchange=()=>{$("#decision input[value=other]").checked=true};
+  $$("[data-remove-note]").forEach(b=>b.onclick=()=>{
+    if(confirm("Remove this observation and recalculate directions?"))save({action:"remove",id:b.dataset.removeNote});
+  });
+}
+function render(){if(!S.data)return;$$("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===S.view));$("#main").innerHTML=S.view==="pages"&&S.slug?pageView():({overview,pages:pageList,claims:claimsView,competitors:researchView,design:designView}[S.view]||overview)();wire();if(S.view==="competitors")researchViewActions();if(S.view==="design")designActions()}
 function wire(){const assign=$("#assign-draft");if(assign)assign.onclick=assignDraft;$$("[data-view]").forEach(b=>b.onclick=()=>{if(!leave())return;S.view=b.dataset.view;S.slug=null;S.dirty=false;S.tab="write";render()});$$("[data-go]").forEach(b=>b.onclick=()=>{if(!leave())return;S.view=b.dataset.go;S.slug=null;S.dirty=false;render()});$$("[data-page]").forEach(b=>b.onclick=()=>{if(!leave())return;S.slug=b.dataset.page;S.view="pages";S.dirty=false;S.tab="write";S.editor=selected().draft||selected().starter;render()});const q=$("#q");if(q)q.oninput=()=>{S.query=q.value;const pos=q.selectionStart;render();$("#q").focus();$("#q").setSelectionRange(pos,pos)};const f=$("#f");if(f){f.value=S.filter;f.onchange=()=>{S.filter=f.value;render()}}const e=$("#editor");if(e)e.oninput=()=>{S.editor=e.value;S.dirty=true;$("#save").disabled=false;$$("[data-review],#publish").forEach(b=>b.disabled=true)};const save=$("#save");if(save)save.onclick=saveDraft;$$("[data-review]").forEach(b=>{b.disabled=S.dirty||!selected()?.hasDraft;b.onclick=()=>review(b.dataset.id,b.dataset.review)});$$("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render()});const kind=$("#kind");if(kind)kind.onchange=()=>$("#sectionchoice").style.display=kind.value==="section"?"block":"none";const add=$("#addvariant");if(add)add.onclick=addVariant;$$("[data-promote]").forEach(b=>b.onclick=()=>promote(b.dataset.promote));const pub=$("#publish");if(pub)pub.onclick=publish}
 async function saveDraft(){
   const p=selected(),content=$("#editor").value;
@@ -272,10 +350,11 @@ async function addVariant(){if(S.dirty){toast("Save your edits before creating a
 async function promote(id){if(S.dirty){toast("Save your edits first");return}if(!confirm("Promote this variation? Changed section approvals will be reset."))return;try{await api("/api/promote-variant",{slug:S.slug,id,revision:selected().revision});await refresh();toast("Variation promoted to draft")}catch(e){toast(e.message)}}
 async function publish(){if(S.dirty||!confirm("Publish this approved copy to the mapped website file? A backup will be kept beside the file."))return;try{const r=await api("/api/publish",{slug:S.slug,revision:selected().revision,destinationRevision:selected().destinationRevision});await refresh();toast("Published to "+r.result.file+" · backup: "+r.result.backup)}catch(e){toast(e.message)}}
 function leave(){
-  if((S.dirty || S.researchDirty || S.providerDirty) && !confirm("Discard unsaved changes?"))return false;
+  if(S.designSaving)return false;
+  if((S.designDirty || S.dirty || S.researchDirty || S.providerDirty) && !confirm("Discard unsaved changes?"))return false;
   if(S.savedResearch)S.data.research=S.savedResearch;
   S.savedResearch=null;
-  S.dirty=S.providerDirty=S.researchDirty=false;
+  S.designDirty=S.dirty=S.providerDirty=S.researchDirty=false;
   return true;
 }
 function captureResearch(){
@@ -284,6 +363,6 @@ function captureResearch(){
   S.data.research=readResearchForm();S.researchDirty=true;
   return true;
 }
-window.addEventListener("beforeunload",e=>{if(S.dirty||S.providerDirty||S.researchDirty){e.preventDefault();e.returnValue=""}});
+window.addEventListener("beforeunload",e=>{if(S.designDirty||S.dirty||S.providerDirty||S.researchDirty){e.preventDefault();e.returnValue=""}});
 $("#refresh").onclick=()=>{if(leave())refresh()};refresh();
 </script></body></html>

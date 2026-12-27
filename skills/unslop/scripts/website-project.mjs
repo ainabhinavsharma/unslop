@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { designState, writePlan } from "./design-memory.mjs";
+import { outlineFor } from "./design-concepts.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm, copyFile } from "node:fs/promises";
 import { atomicWrite as writeFile, digest, fingerprint, freshness, inputs, lockWorkspace, routeFile, tableCells } from "./workspace.mjs";
@@ -201,6 +203,9 @@ async function initProject(options) {
     "  node skills/unslop/scripts/website-project.mjs approve --project " + quotedRoot + " --positioning --positioning-choice \"Outcome-led\" --sitemap",
     "",
     "Change Outcome-led to the option that was actually selected. Edit the recommended sitemap before approving it if necessary.","",
+    "Compare different reading orders in the dashboard under Design review, or refresh the written plan with","",
+    "  node skills/unslop/scripts/design-review.mjs plan --project " + quotedRoot,"",
+    "Read design/directions.md and record your preferred direction and reason before preparing briefs.","",
     "## Step 6 — Prepare implementation briefs","",
     "  node skills/unslop/scripts/website-project.mjs prepare --project " + quotedRoot,
     "",
@@ -284,6 +289,7 @@ async function analyzeProject(options) {
   manifest.state.implementation="not-prepared";
   manifest.lastAnalysisAt=new Date().toISOString();
   await saveManifest(root,manifest);
+  await writePlan(root,(await designState(root)).plan);
   console.log("Strategy reports are ready in "+strategy);
   console.log("Review the reports, then approve positioning and sitemap before preparing implementation.");
 }
@@ -356,7 +362,7 @@ function parseApprovedSitemap(markdown, suggestedPages) {
   return pages;
 }
 
-function implementationPrompt(manifest,intel) {
+function implementationPrompt(manifest,intel,plan) {
   const b=intel.business;
   const approvedPositioning=manifest.state.approvals.positioning.selected;
   return [
@@ -373,7 +379,15 @@ function implementationPrompt(manifest,intel) {
     "- **Direction:** "+approvedPositioning.angle,
     "- **Approved hypothesis:** "+approvedPositioning.hypothesis,
     "",
+    "## Design direction","",
+    "Refresh design/directions.md and compare its current choice to this brief. If the decision has changed, run prepare again before implementation.",
+    plan.selected ? "Chosen approach · "+plan.selected.title+" — "+plan.selected.flow.join(" → ") :
+      "Compare the shortlisted structures using identical approved facts before choosing an approach.",
+    ...(plan.selected ? [plan.selected.desktop,"Mobile · "+plan.selected.mobile,"Task test · "+plan.selected.question] : []),
+    "Keep only sections that resolve a real visitor question. Check all reference observations against project evidence.",
+    "Run design-review.mjs inspect against local routes at both widths and review the screenshots with the visitor task in mind.","",
     "## Read before editing","",
+    "- ../design/directions.md",
     "- ../strategy/business-brief.md",
     "- ../strategy/competitor-landscape.md",
     "- ../strategy/opportunity-map.md",
@@ -509,7 +523,8 @@ function contentProductionReadme() {
  ].join("\n")+"\n";
 }
 
-function pageBrief(page) {
+function pageBrief(page,plan) {
+  const {outline,question}=outlineFor(page,plan.selected);
   return [
     "# "+page.title+" — content production brief","",
     "- **Path:** "+page.slug,
@@ -520,12 +535,15 @@ function pageBrief(page) {
     "## Evidence required","",
     ...page.evidenceNeeded.map((item)=>"- [ ] "+item),
     "",
+    "## Reading order to test","",
+    outline.join(" → "),"",question,"",
+    "Adapt this sequence to the available facts. Omit unsupported sections and avoid repeating the homepage across routes.","",
     "## Editorial assignment","",
     "- Write complete, publication-ready page copy, not just a wireframe or section labels.",
     "- Follow the approved positioning, shared brand voice, glossary and claim ledger.",
     "- Give this page a distinct message; do not repeat the homepage hero.",
     "- Include a clear H1, supporting copy, complete section headings and body copy.",
-    "- Include real CTA destination, FAQs, metadata and contextual internal links.",
+    "- Link to the real next step and write accurate metadata. Include FAQs only for recurring questions.",
     "- Use evidence-backed proof only; list missing evidence instead of inventing it.",
     "- Produce the full draft in content-production/content-drafts/"+routeFile(page.slug)+".",
     "",
@@ -570,12 +588,14 @@ async function prepareProject(options) {
     if(ambiguous.length) throw new Error("Move ambiguous legacy drafts to unique backup names, then prepare again and assign reviewed copies. Conflicts: "+ambiguous.join(", "));
   }
   manifest.routeFiles=Object.fromEntries(approvedPages.map((page,i)=>[page.slug,files[i]]));
+  const {plan}=await designState(root);
+  await writePlan(root,plan);
   const output=(file,text)=>generate(root,manifest,file,text);
   await mkdir(briefs,{recursive:true});
-  await output(resolve(implementation,"implementation-prompt.md"),implementationPrompt(manifest,intel));
+  await output(resolve(implementation,"implementation-prompt.md"),implementationPrompt(manifest,intel,plan));
   for(let i=0;i<approvedPages.length;i++) {
     const page=approvedPages[i];
-    await output(resolve(briefs,files[i]),pageBrief(page));
+    await output(resolve(briefs,files[i]),pageBrief(page,plan));
   }
   const contentRoot=resolve(root,"content-production");
   await mkdir(resolve(contentRoot,"content-drafts"),{recursive:true});
