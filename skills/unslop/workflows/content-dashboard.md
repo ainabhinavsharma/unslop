@@ -79,7 +79,7 @@ A publish operation:
 1. Requires a saved draft and explicit approval for every current section.
 2. Blocks unfinished starter placeholders.
 3. Blocks heuristic material-claim flags until a matching claim is added to the ledger with a verified evidence ID.
-4. Requires the evidence ID to exist in `business-research.json` and that evidence record to have a `verified`, `approved` or `current` status.
+4. Requires the evidence ID to exist in `business-research.json` and every linked evidence record to have `verified` status. Use exact, case-sensitive IDs separated by commas. The matching ledger row also needs an approved status and wording consistent with its caveat.
 5. Replaces only the text between the mapped marker pair.
 6. Creates a one-time `.unslop.bak` copy beside the destination before the first write.
 
@@ -117,3 +117,11 @@ Continue to follow [the content production workflow](content-production.md), [ma
 ---
 
 Unslop adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky, under CC BY 4.0. Preserve upstream attribution.
+
+## Reviewing an upgraded workspace
+
+Use the bundled dashboard with the server from the same release. Reload any older browser tabs. Save edits before reviewing. A conflict means the server has a different revision. Copy any unsaved changes somewhere safe before reloading and comparing revisions.
+
+A project generated with website-project.mjs needs current analysis, both approvals and preparation before publishing. Older standalone content workspaces without strategy files use section approvals and the publishing map. Unassigned drafts appear in Pages. Copy a reviewed draft to an empty target and archive the original separately after checking the result.
+
+For a competitor, use one line per observation with area, observation and comma-separated source IDs separated by vertical bars. Save research and provider changes before requesting an AI review. Confirm the saved endpoint and model. The result is discarded if its inputs change during the request.

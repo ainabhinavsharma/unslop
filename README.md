@@ -1,5 +1,7 @@
 # Unslop
 
+**Upgrading an existing project?** Read [the reliability fixes and migration guide](docs/RELIABILITY.md) before running analysis or preparing briefs. Back up the workspace, including untracked drafts. Never initialize over an existing project.
+
 ## One-click install for Codex and Google Antigravity
 
 Unslop now includes a shared installer for both agents. Install Node.js 22+ and Git, clone this repository, then run a single command:
@@ -378,7 +380,7 @@ This is the most important human review stage. Do not skip it.
 1. Read strategy/business-brief.md.
 2. Read strategy/competitor-landscape.md and check the sources and dates.
 3. Read strategy/positioning-options.md. Choose the direction that accurately represents the business.
-4. Read strategy/recommended-sitemap.md. Add, remove or edit page rows as appropriate.
+4. Read strategy/recommended-sitemap.md. Retained pages start as `keep`. Use `update` to revise, `retire` to exclude an existing page or `defer` to postpone a suggestion. Every remaining row, including a conditional recommendation, enters the approved scope.
 5. Ask the business owner or supervisor to approve the direction and page list.
 
 Then record the decisions. The example below uses Outcome-led; use the exact option name that appears in your positioning report:
@@ -539,7 +541,7 @@ Before publishing, make sure:
 - The final draft is saved.
 - Every current section has been reviewed and approved.
 - Starter placeholders such as [Write a headline] have been replaced with complete copy.
-- Potential material-claim warnings have been resolved or supported by a matching claim-ledger record and an evidence item marked verified, approved or current.
+- Potential material-claim warnings have been resolved or supported by a matching claim-ledger record and an evidence item marked `verified` in business-research.json.
 - The correct page-to-file mapping and markers are in place.
 
 Select **Publish approved copy** on the page. The first publish creates a .unslop.bak copy beside the target file. Later publishing updates the managed content area; Git history should be used to review and roll back subsequent changes.

@@ -231,6 +231,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
   const approved=managed ? (fresh.sitemap ? manifest.state.approvals.sitemap.pages : []) :
     await readJson(resolve(root, manifest.files?.approvedSitemap || "strategy/approved-sitemap.json"), []);
   const map=siteDir ? await readJson(resolve(siteDir,MAP_FILE)) : null;
+  const strategyRevision=managed ? hash(JSON.stringify(manifest.state?.approvals)) : "";
   const ready=!managed || (fresh.positioning && fresh.sitemap && manifest.state.implementation==="content-system-prepared");
   const pagesBySlug = new Map();
   for (const page of Array.isArray(approved) ? approved : []) {
@@ -274,6 +275,7 @@ async function buildDashboardState(projectDir, siteDir = null) {
     const starter = hasDraft ? draft : makeStarter(source);
     const sectionsRaw = parseSections(starter);
     const reviews = metadata.reviews?.[slug] ?? {};
+    if(managed) for (const section of sectionsRaw) section.hash=hash(strategyRevision+section.hash);
     const sections = sectionsRaw.map((section) => ({
       ...section,
       reviewStatus: reviews[section.id]?.hash === section.hash ? reviews[section.id].status : "pending",
@@ -430,7 +432,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
       }
       const body = await readBody(req);
       unlock = await lockWorkspace(root);
-      if (body.researchRevision && ["/api/save-ai-provider","/api/save-research"].includes(pathname))
+      if (["/api/save-ai-provider","/api/save-research"].includes(pathname))
         checkRevision(body.researchRevision,(await buildDashboardState(root,targetSite)).researchRevision);
       if (pathname === "/api/save-ai-provider") {
         const config = validateAiProviderConfig(body.providerConfig);
@@ -490,6 +492,20 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         }
         sendJson(res, 200, { ok: true, state: await buildDashboardState(root, targetSite), validation: report });
         return;
+      }
+      if (pathname === "/api/assign-draft") {
+        const {state,page}=await pageFromState(root,targetSite,body.slug);
+        checkRevision(body.revision,page.revision);
+        if(!state.unassigned.includes(body.file)) throw conflict("Choose an unassigned file in the current workspace.");
+        const drafts=resolve(root,"content-production/content-drafts");
+        const source=safePath(drafts,body.file),target=safePath(drafts,page.file);
+        const content=await readFile(source,"utf8");
+        if(!content.trim() || Buffer.byteLength(content)>200000) throw new Error("Select a non-empty draft up to 200 KB.");
+        await createFile(target,content,{flag:"wx"}).catch(error=>{
+          if(error.code==="EEXIST") throw conflict("Target already has a file. No changes made.");
+          throw error;
+        });
+        sendJson(res,200,{ok:true});return;
       }
       if (pathname === "/api/save-draft") {
         const { state, page } = await pageFromState(root, targetSite, body.slug);

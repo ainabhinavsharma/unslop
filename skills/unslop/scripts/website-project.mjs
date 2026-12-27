@@ -559,6 +559,16 @@ async function prepareProject(options) {
   const briefs=resolve(implementation,"page-briefs");
   const files=approvedPages.map(page=>routeFile(page.slug));
   if(new Set(files).size!==files.length) throw new Error("Conflicting page filenames. No briefs were written.");
+  if (!manifest.routeFiles && manifest.preparedAt) {
+    // Legacy installs flattened multiple paths into a single writable draft.
+    const oldNames=approvedPages.map(page=>page.slug==="/"?"homepage.md":
+      (page.slug.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70)||"page")+".md");
+    const existing=await readdir(resolve(root,"content-production/content-drafts")).catch(e=>{
+      if(e.code==="ENOENT") return []; throw e;
+    });
+    const ambiguous=existing.filter(name=>oldNames.filter(x=>x===name).length>1);
+    if(ambiguous.length) throw new Error("Move ambiguous legacy drafts to unique backup names, then prepare again and assign reviewed copies. Conflicts: "+ambiguous.join(", "));
+  }
   manifest.routeFiles=Object.fromEntries(approvedPages.map((page,i)=>[page.slug,files[i]]));
   const output=(file,text)=>generate(root,manifest,file,text);
   await mkdir(briefs,{recursive:true});

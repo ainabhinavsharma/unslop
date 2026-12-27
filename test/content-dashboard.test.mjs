@@ -71,6 +71,10 @@ async function fixture() {
   };
 }
 async function post(base, path, body) {
+  if(["/api/save-research","/api/save-ai-provider"].includes(path)){
+    const state=await (await fetch(base+"/api/state")).json();
+    body={researchRevision:state.researchRevision,...body};
+  }
   if (["/api/save-draft","/api/review","/api/publish","/api/promote-variant"].includes(path)) {
     const state=await (await fetch(base+"/api/state")).json();
     const page=state.pages.find(p=>p.slug===body.slug);
@@ -390,4 +394,77 @@ test("browser edits source records, saves separate references and guards review"
   await tab.locator('[data-go="pages"]').click();
   assert.equal(await tab.locator("#editor").inputValue(),"# Unsaved");
   assert.deepEqual(errors,[]);
+});
+
+test("unassigned drafts are recoverable without overwriting an existing draft", async t=>{
+  const f=await fixture(); t.after(f.cleanup);
+  const dir=join(f.project,"content-production/content-drafts");
+  await writeFile(join(dir,"old.md"),"Recovered");
+  const target=join(dir,"homepage.md");
+  const state=async()=> (await (await fetch(f.base+"/api/state")).json());
+  const assign=async()=>post(f.base,"/api/assign-draft",{slug:"/",file:"old.md",revision:(await state()).pages[0].revision});
+  assert.deepEqual((await state()).unassigned,["old.md"]);
+  assert.equal((await assign()).response.status,409);
+  assert.equal(await readFile(target,"utf8"),sampleDraft);
+  await rm(target);
+  assert.equal((await assign()).response.status,200);
+  assert.equal(await readFile(target,"utf8"),"Recovered");
+  assert.equal(await readFile(join(dir,"old.md"),"utf8"),"Recovered");
+});
+
+test("late provider results cannot overwrite newer research", {timeout:15000},async t=>{
+  const {createServer}=await import("node:http");
+  const f=await fixture();t.after(f.cleanup);
+  let started,finish;
+  const incoming=new Promise(done=>started=done);
+  const provider=createServer((req,res)=>{
+    req.resume();
+    finish=()=>res.end(JSON.stringify({message:{content:"Outdated review"}}));
+    started();
+  });
+  await new Promise(done=>provider.listen(0,"127.0.0.1",done));
+  t.after(()=>{provider.closeAllConnections();provider.close()});
+  const configured=await post(f.base,"/api/save-ai-provider",{providerConfig:{provider:"ollama",model:"test",baseUrl:"http://127.0.0.1:"+provider.address().port}});
+  const {researchRevision}=configured.data.state;
+  const pending=post(f.base,"/api/generate-ai-review",{consent:true,researchRevision});
+  await incoming;
+  const updated=await post(f.base,"/api/save-research",{research:{business:{name:"Revised"}}});
+  finish();
+  assert.equal(updated.response.status,200);
+  assert.equal((await pending).response.status,409);
+  const result=await (await fetch(f.base+"/api/state")).json();
+  assert.equal(result.research.business.name,"Revised");
+  assert.equal(result.aiReview,"");
+});
+
+test("an approved route cannot publish after a strategy change and retired briefs stay retired",async t=>{
+  const f=await fixture();t.after(f.cleanup);
+  const {inputs}=await import("../skills/unslop/scripts/workspace.mjs");
+  const {createHash}=await import("node:crypto");
+  const manifestFile=join(f.project,"project.json");
+  const manifest=JSON.parse(await readFile(manifestFile,"utf8"));
+  manifest.lastAnalysisAt="2026-01-01";
+  manifest.state.intelligence="ready-for-review";
+  manifest.files.positioning="strategy/positioning.md";
+  manifest.files.sitemap="strategy/sitemap.md";
+  for(const path of [manifest.files.positioning,manifest.files.sitemap]) await writeFile(join(f.project,path),"Approved");
+  const revision=await inputs(f.project,manifest);
+  manifest.analysisInputs=revision;
+  const approval={sha256:createHash("sha256").update("Approved").digest("hex"),researchSha256:revision.research,intelligenceSha256:revision.intelligence};
+  manifest.state.approvals={positioning:approval,sitemap:{...approval,pages:[{slug:"/",title:"Approved"}]}};
+  await writeFile(manifestFile,JSON.stringify(manifest));
+  const briefs=join(f.project,"implementation/page-briefs");
+  await mkdir(briefs,{recursive:true});
+  await writeFile(join(briefs,"retired.md"),"- **Path:** /retired");
+  const state=async()=> (await (await fetch(f.base+"/api/state")).json());
+  const pages=(await state()).pages;
+  assert.deepEqual(pages.map(p=>p.slug),["/"]);
+  assert.ok(!pages[0].publishIssue);
+  for(const section of pages[0].sections) await post(f.base,"/api/review",{slug:"/",sectionId:section.id,status:"approved"});
+  assert.equal((await state()).pages[0].status,"approved");
+  await writeFile(join(f.project,manifest.files.research),JSON.stringify({business:{name:"Updated"}}));
+  assert.equal((await state()).pages.length,0);
+  const result=await fetch(f.base+"/api/publish",{method:"POST",body:JSON.stringify({slug:"/",revision:pages[0].revision,destinationRevision:pages[0].destinationRevision})});
+  assert.notEqual(result.status,200);
+  assert.equal(await readFile(join(f.site,"index.html"),"utf8"),f.original);
 });
