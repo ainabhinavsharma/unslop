@@ -28,7 +28,7 @@ Create a `content-production/` workspace containing:
 For every page in the approved sitemap:
 
 1. State page role, audience, search intent, awareness level, conversion goal and message-match requirements.
-2. Draft a distinctive hero: eyebrow where useful, clear H1, supporting proposition and primary/secondary CTA only when both destinations exist.
+2. Choose an opening that resolves the visitor's first question. Use the chosen reading order in `design/directions.md` where relevant. A visible heading and a direct answer may be enough.
 3. Write a complete section sequence. Each section must add a new reason to understand, trust or act; do not repeat benefits with different adjectives.
 4. Explain capabilities through concrete workflows and outcomes. Separate what the product does from what it may help a customer achieve.
 5. Add proof modules only where evidence exists. Otherwise add a clearly marked editorial placeholder in the internal draft and list the required evidence in the claim ledger; never render fake proof on the live site.
@@ -40,7 +40,7 @@ For every page in the approved sitemap:
 
 - **Homepage:** clarify the offer quickly, establish relevance, explain mechanism, show evidence, differentiate, handle objections and offer a next step. Use only sections that add information.
 - **Product/service:** audience fit, job-to-be-done, capabilities, workflow, outcomes, constraints, proof, implementation/support and CTA.
-- **Pricing:** exact approved price, billing cadence, inclusions, limits, terms and FAQ. If any are unknown, do not invent a plan or amount.
+- **Pricing:** exact approved price, billing cadence, inclusions, limits and terms. Include questions only when supported by research. If any are unknown, do not invent a plan or amount.
 - **About:** real origin, team, operating principles and verifiable experience. Avoid generic mission copy.
 - **Case study:** customer permission, context, challenge, approach, measured outcome, method and limitations. No fabricated customer stories.
 - **Use case/industry:** audience-specific context and workflow grounded in actual capability; avoid thin doorway pages.

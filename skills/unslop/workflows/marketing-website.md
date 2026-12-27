@@ -58,7 +58,7 @@ For each page:
 
 1. State the audience, page goal, intent, promise and primary action.
 2. Create the section outline and explain each section's job.
-3. Draft headings, body copy, feature explanations, proof captions, CTAs, FAQs and metadata.
+3. Draft page-specific headings, body copy, evidence captions, real next steps and metadata. Answer recurring questions where they arise.
 4. Map important claims to the fact ledger. Flag unsupported claims for review.
 5. Check repetition across sections and pages. Each section should add a new argument, explanation, example or proof point.
 6. Check terminology and voice against the shared brand brief.
@@ -68,7 +68,7 @@ Use references/marketing-content.md for positioning, voice and page-writing rule
 
 ## Phase 4: design and implement
 
-1. Establish the product-specific visual direction using the existing Unslop five-line direction process.
+1. Follow [Design review](design-review.md) to research, compare and adapt alternative structures before committing to the five-line direction.
 2. Keep approved text locked when requested. Otherwise, size and compose the design around the actual final copy, not placeholder lengths.
 3. Choose section layouts based on the message: product demos for product explanations, comparison layouts for meaningful choices, process diagrams for multi-step services and real imagery where it adds context.
 4. Preserve the existing framework, tokens and accessible components unless there is a clear reason to change them.
@@ -77,7 +77,7 @@ Use references/marketing-content.md for positioning, voice and page-writing rule
 
 ## Phase 5: quality assurance
 
-Review content and implementation separately, then together.
+Review content and implementation separately, then together. Run the local review on representative routes and compare the results with previous screenshots. Test links, forms, recovery and reading order by hand.
 
 **Content:** clarity, specificity, differentiation, completeness, evidence, factual accuracy, voice, repetition, CTA accuracy and page intent.
 

@@ -391,6 +391,18 @@ node skills/unslop/scripts/website-project.mjs approve --project ../example-proj
 
 The approval is attached to the reviewed research and strategy files. If those files change later, the old approval becomes invalid and must be recorded again. This is intentional: the agent should not silently build from a strategy that has changed since it was approved.
 
+### Choose a design direction
+
+Open **Design review** in the dashboard or run the following from the repository root.
+
+```bash
+node skills/unslop/scripts/design-review.mjs plan --project ../example-project
+```
+
+Read `design/directions.md` in the project. Compare the proposed reading orders, desktop and mobile arrangements and visitor tests using the same facts. Record observations and rejections with reasons. Adapt the strongest option to your project before preparing briefs. Existing saved drafts stay intact.
+
+After implementation, point the reviewer at a running local preview. It records desktop and mobile screenshots, highlights repeated layouts and reports problems such as horizontal overflow and missing link targets. [See setup, examples, privacy and limitations](skills/unslop/workflows/design-review.md).
+
 ## 6. Prepare the website implementation
 
 Run:
@@ -459,6 +471,10 @@ See the number of website pages, drafts, approved pages and evidence flags. The 
 **Content pages**
 
 Select a page to open its Markdown editor. You can write or update the draft, then choose **Save draft**. New pages may start with a suggested outline; that starter is not finished website copy.
+
+**Design review**
+
+Record a source, what you saw and how it affects a direction. Choose, prefer or reject a structure and explain why. The same screen shows repeated passages in saved drafts and the most recent browser findings. Refresh after running the CLI. Run `prepare` again after changing your choice.
 
 **Compare variations**
 
@@ -597,7 +613,9 @@ Unslop can also be used without the full project lifecycle. Ask your coding agen
 
 ### Existing visual-design workflow
 
-The original visual-design approach remains available: audit the interface, choose a product-specific design direction and improve spacing, colour, icons, copy, typography, layout, detail, visuals and motion.\n\n**Marketing website workflow:** use this when creating or substantially improving a marketing website. It connects business understanding, positioning, sitemap planning, complete page content, visual implementation and QA. Read [the marketing website workflow](skills/unslop/workflows/marketing-website.md), [content guidelines](skills/unslop/references/marketing-content.md) and [the original skill guide](skills/unslop/SKILL.md).
+The original visual-design approach remains available: audit the interface, choose a product-specific design direction and improve spacing, colour, icons, copy, typography, layout, detail, visuals and motion.
+
+**Marketing website workflow:** use this when creating or substantially improving a marketing website. It connects business understanding, positioning, sitemap planning, complete page content, visual implementation and QA. Read [the marketing website workflow](skills/unslop/workflows/marketing-website.md), [content guidelines](skills/unslop/references/marketing-content.md) and [the original skill guide](skills/unslop/SKILL.md).
 
 ## 12. Project structure
 

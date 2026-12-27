@@ -4,10 +4,10 @@ How to replace decorative filler with a visual that belongs to this product, and
 
 ## Decide what the visual is
 
-1. **Does the screen need one?** Dashboards, settings and most app screens do not. Landing heroes and empty states usually do.
-2. **Is there an image tool?** For a landing hero, generate a scene from the world as the background of the whole hero, with the subject on one side and calm space for the headline on the other. Then show the product rising from the bottom edge. This is the strongest hero.
-3. **Show the product.** Below the scene, or as the visual when there is no tool, build a preview in code of what the page already promises. Pick the one moment that proves the headline, not the whole app. A scheduling tool shows one week with a booked slot, a code review tool shows one diff with a comment, a habit app shows a streak on one card. Use the project's own components when they exist, otherwise careful HTML in the new palette, with plausible data and real looking names. Frame it like a window or a device only if that helps it read.
-4. **Write the scene as one sentence.** Use the world and character from the direction and write the subject as one plain sentence before generating anything. If you cannot say it in one sentence, it is not clear yet.
+1. **What does the visitor need to see?** Compare the value of an image with a short answer, table, sample or working control. Omit the image when it adds no information.
+2. **What is available?** Prefer a permitted, accurate source. Never stage a photograph as evidence of real events.
+3. **How will the visual work?** Test crops, captions, text alternatives and loading behaviour on both desktop and mobile. Keep essential instructions in accessible text.
+4. **When illustrating a scene**, write its subject and purpose in one sentence. Use the guidance below only if an illustration serves that purpose.
 
 These examples only show the shape of a good sentence. Do not reuse them, derive yours from the product in front of you.
 

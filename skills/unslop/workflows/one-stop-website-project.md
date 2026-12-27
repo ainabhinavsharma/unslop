@@ -101,6 +101,8 @@ node <skill folder>/scripts/website-project.mjs approve --project unslop-project
 
 Approvals record the selected positioning angle and exact sitemap pages. The approved pages are saved to strategy/approved-sitemap.json, and page briefs are generated from this approved list rather than the initial recommendations. Approvals are tied to hashes of the approved files and underlying research/intelligence. If the research or strategy changes, the approval is invalidated and must be recorded again. Positioning approval is blocked if the minimum business context is missing.
 
+After recording approvals, follow [Design review](design-review.md). Refresh the plan, compare ideas against the same approved facts and record a direction and reason. The design choice is separate from the strategy approvals. Revisit it if research or the approved scope changes.
+
 ### Stage 5 — Prepare page briefs and build prompt
 
 ```bash
@@ -121,7 +123,7 @@ The coding agent should work in this order:
 1. Inspect the project framework, routes, tokens, assets, component library and scripts.
 2. Establish shared messaging, approved product terminology and brand voice.
 3. Write the approved page content; mark unsupported claims and unresolved FAQs rather than inventing them.
-4. Create page layouts based on the final content and the existing Unslop visual direction.
+4. Build the chosen structure around the approved content. Run the rendered review on a local preview and verify the actual visitor task manually.
 5. Implement shared navigation, footer, responsive patterns, forms and working CTAs.
 6. Add metadata, semantic headings, useful internal links and appropriate structured data.
 7. Preserve the approved sitemap and positioning. Ask before broadening scope.
