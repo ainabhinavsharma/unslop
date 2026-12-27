@@ -1,0 +1,42 @@
+// A complete, offline teaching example. Only published text is substituted.
+export const original = "# Unlock your creative potential\n\nElevate your journey with a truly transformative creative experience.\n\n## Endless possibilities\n\nExperience the magic of making.";
+export const suggested = "# A pottery class for beginners\n\nMake a clay mug by hand at our Saturday class in Jaipur. No experience needed.\n\n## What to bring\n\nWear clothes that can get muddy. We provide clay, tools and an apron.";
+export const alternate = "Make your own clay mug in Jaipur";
+const escape=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const common=`*{box-sizing:border-box}body{margin:0;font:18px/1.5 Arial;color:#2e251d;background:#fcf8ef;overflow-wrap:anywhere}header{display:flex;align-items:center;justify-content:space-between;margin:0 6%;height:78px;border-bottom:1px solid #2b180e30}header b{font:bold 33px Georgia;letter-spacing:-2px}header span{font-size:15px}h1,h2,p{margin:0}button,a{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:default}footer{padding:30px 6%;font-size:14px}a{text-decoration:none}@media(max-width:600px){header{height:64px}header span{font-size:13px}}`;
+const legacy=`body{background:#f6f6ff;color:#30274a}main{text-align:center}.lead{padding:65px 20px 72px;background:linear-gradient(121deg,#f8eaff,#e4eaff 70%,#e4f9fe)}h1{font:750 clamp(46px,6.8vw,92px)/1.04 Arial;letter-spacing:-.064em;max-width:840px;margin:26px auto 18px;background:linear-gradient(130deg,#4b30b2,#893de8);background-clip:text;color:transparent}p{max-width:620px;margin:auto;color:#564b71;font-size:21px}a{display:inline-block;padding:16px 32px;border-radius:40px;color:white;background:linear-gradient(135deg,#a147eb,#5134ce);margin-top:32px;box-shadow:0 8px 24px #663ac940}small{background:white;padding:9px 17px;color:#5f35bf;border-radius:30px}.cards{display:grid;grid-template-columns:repeat(3,1fr);width:1020px;margin:28px auto;gap:24px}article{background:white;border-radius:20px;padding:24px;box-shadow:0 6px 20px #36126112}article b{color:#7247db;font-size:31px}article p{font-size:16px}h2{font-size:21px;margin:10px auto}@media(max-width:600px){.lead{padding:52px 18px}p{font-size:18px}}`;
+const modern=`header b{color:#a53520}.lead{display:grid;grid-template-columns:1fr .98fr;gap:5vw;padding:3.4vw 6%;align-items:center}h1{font:normal clamp(48px,5.4vw,105px)/1.015 Georgia;letter-spacing:-.058em;margin:20px 0}p{color:#584637;max-width:570px;font-size:clamp(17px,1.42vw,23px)}.tag{font:bold 14px Arial;color:#97341c;letter-spacing:.08em;text-transform:uppercase}.art{background:#e7bd87;overflow:hidden;line-height:0;border-radius:49% 49% 5px 5px;max-width:610px}svg{width:100%}.line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:15px 0;border-top:1px solid #bbab96;margin:22px 0 2px;flex-wrap:wrap}.counter{display:flex;align-items:center;gap:16px}button{border:1px solid #997a61;background:transparent;border-radius:50%;height:42px;width:42px;font-size:23px}#save{background:#86321e;border:0;color:white;padding:14px 16px;border-radius:6px;font-size:17px;font-weight:600;width:100%;height:auto}.more{margin:0 6%;padding:32px 0;border-top:1px solid #d4bfa9}h2{font:normal 36px Georgia;margin-bottom:12px}.detail{font-weight:bold;margin-top:18px;font-size:17px}#receipt{font-size:15px;color:#60401b}#receipt:not(:empty){margin-top:12px}@media(max-width:760px){.lead{grid-template-columns:1fr;padding:32px 6%}.art{max-width:440px;margin:8px auto}h1{font-size:48px}.tag{font-size:12px}.line{margin-top:15px}header b{font-size:28px}}`;
+const art=`<div class="art"><svg viewBox="0 0 550 565" role="img" aria-label="Illustration of a terracotta mug and a small blue bowl in the studio">
+<defs>
+<linearGradient id="clay"><stop stop-color="#a63719"/><stop offset=".22" stop-color="#d05e35"/><stop offset=".6" stop-color="#cc542c"/><stop offset="1" stop-color="#792610"/></linearGradient>
+<linearGradient id="table" x2="0.2" y2="1"><stop stop-color="#ba7646"/><stop offset="1" stop-color="#e49b55"/></linearGradient>
+<filter id="grain"><feTurbulence baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/></filter>
+<pattern id="leaf" width="51" height="72" patternUnits="userSpaceOnUse"><path d="M25 63Q2 56 6 22Q28 27 25 63M30 62Q29 15 46 13Q50 49 30 62" fill="#ffda9f"/></pattern>
+</defs>
+<rect width="550" height="565" fill="#f2c787"/><path d="M0 425L410 0H0 M300 427L550 146V354L448 427" fill="#ce8b53"/>
+<path d="M0 358L550 329V565H0" fill="url(#table)"/>
+<ellipse cx="306" cy="430" rx="219" ry="38" fill="#75371c" opacity=".59"/>
+<path d="M334 212C496 107 535 363 338 368" fill="none" stroke="#963314" stroke-width="39"/><path d="M337 207C501 91 519 345 336 356" fill="none" stroke="#cf582e" stroke-width="25"/>
+<path d="M98 167H374L361 397Q351 460 142 430Q110 424 109 394Z" fill="url(#clay)"/>
+<ellipse cx="236" cy="169" rx="138" ry="37" fill="#f9c687"/><ellipse cx="236" cy="169" rx="128" ry="30" fill="#662a18"/>
+<path d="M124 173Q234 150 352 174Q248 225 124 173" fill="#8c361c"/>
+<path d="M102 241Q220 292 370 243L365 346Q221 394 106 350Z" fill="url(#leaf)"/>
+<path d="M105 254Q226 302 366 255M110 374Q227 416 360 374" stroke="#ffc688" fill="none" stroke-width="4"/>
+<ellipse cx="428" cy="504" rx="138" ry="28" fill="#763413" opacity=".6"/>
+<path d="M267 416Q282 527 430 506Q484 500 503 416Z" fill="#1f4050"/><ellipse cx="385" cy="416" rx="118" ry="32" fill="#fde0aa"/><ellipse cx="385" cy="416" rx="110" ry="25" fill="#26586d"/><ellipse cx="388" cy="424" rx="78" ry="14" fill="#54818b"/>
+<rect width="550" height="565" filter="url(#grain)" opacity=".17" style="mix-blend-mode:multiply"/></svg></div>`;
+export function renderSite(copy,layout){
+ const blocks=copy.trim().split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const title=escape((blocks.shift()||'Mitti').replace(/^#\s*/,'')),intro=escape(blocks.shift()||'');
+ const details=blocks.map(s=>s.startsWith('## ')?'<h2>'+escape(s.slice(3))+'</h2>':'<p>'+escape(s)+'</p>').join('');
+ const top='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | Mitti</title><style>'+common+(layout?modern:legacy)+'</style><header><b>mitti.</b><span>Pottery studio &nbsp; / &nbsp; Jaipur</span></header>';
+ const end='<footer>Mitti is a fictional studio for the Unslop tutorial. No bookings or payments.</footer></html>';
+ if(!layout)return top+'<main><section class="lead"><small>✦ &nbsp; Discover something extraordinary</small><h1>'+title+'</h1><p>'+intro+'</p><a href="#">Get started &nbsp; →</a></section><section class="cards"><article><b>✧</b>'+details+'</article><article><b>◇</b><h2>Unique experiences</h2><p>Designed just for you.</p></article><article><b>✳</b><h2>Inspiring moments</h2><p>Unlock new horizons.</p></article></section></main>'+end;
+ return top+`<main><section class="lead"><div><div class="tag">Hand building &nbsp; / &nbsp; Beginner class</div><h1>${title}</h1><p>${intro}</p><div class="detail">Saturday &nbsp; · &nbsp; 10 am – noon &nbsp; · &nbsp; ₹900 per person</div><div class="line"><div class="counter"><button aria-label="One fewer guest" id="minus" disabled>−</button><span id="guests">1 guest</span><button aria-label="One more guest" id="plus">+</button></div><strong id="total" aria-live="polite">₹900 total</strong></div><button id="save">Save my visit plan ↓</button><div id="receipt" role="status"></div></div>${art}</section><section class="more">${details}</section></main>
+<script>
+let count=1;const el=id=>document.getElementById(id);
+function update(n){count=Math.max(1,Math.min(6,n));el('minus').disabled=count===1;el('plus').disabled=count===6;el('guests').textContent=count+(count===1?' guest':' guests');el('total').textContent='₹'+(count*900).toLocaleString('en-IN')+' total';el('receipt').textContent=''}
+el('minus').onclick=()=>update(count-1);el('plus').onclick=()=>update(count+1);
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([document.querySelector('h1').textContent,'\\nSaturday, 10 am to noon. Jaipur.\\n',el('guests').textContent,' — ',el('total').textContent,'\\n',document.querySelector('.more').innerText,'\\nDemo only. No reservation or payment.'],{type:'text/plain;charset=utf-8'}));a.download='Mitti-visit.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);el('receipt').textContent='Visit plan downloaded. No reservation has been made.'}
+</script>`+end
+}

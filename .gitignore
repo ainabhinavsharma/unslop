@@ -9,3 +9,5 @@ examples/*
 !examples/assets/
 examples/assets/*
 !examples/assets/blob.webp
+/.unslop-practice/
+/.unslop-practice-*/

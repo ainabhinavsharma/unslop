@@ -2,6 +2,17 @@
 
 **Upgrading an existing project?** Read [the reliability fixes and migration guide](docs/RELIABILITY.md) before running analysis or preparing briefs. Back up the workspace, including untracked drafts. Never initialize over an existing project.
 
+## Try Unslop on a practice website
+
+Want to see exactly what changes? Help two friends price a pottery class at the fictional Mitti studio. Try the broken button, publish a new headline through the real dashboard, compare the two layouts and download a short video of your result.
+
+1. [Download the repository ZIP](https://github.com/ainabhinavsharma/unslop/archive/refs/heads/main.zip) and extract it. Install [Node.js 22 or newer](https://nodejs.org/) if needed.
+2. On Windows, double-click **START-HERE.cmd** inside the extracted folder. On macOS or Linux, run `node tutorial/start.mjs --open` from the repository folder.
+3. In desktop Chrome or Edge, select **Install & start practice**. The kit installs the skill in a local practice folder. No API key, agent account or global install is needed.
+4. Follow the [practice guide](tutorial/README.md). Choose **Compare** to see exactly what publishing changed and **Record** to generate a video from your published copy.
+
+The sample layout and calculator come with the tutorial. For your own site, the coding agent implements your selected design. The local practice server never publishes your website online.
+
 ## One-click install for Codex and Google Antigravity
 
 Unslop now includes a shared installer for both agents. Install Node.js 22+ and Git, clone this repository, then run a single command:
