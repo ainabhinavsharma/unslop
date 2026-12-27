@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, copyFile } from "node:fs/promises";
+import { atomicWrite as writeFile, digest, fingerprint, freshness, inputs, lockWorkspace, routeFile, tableCells } from "./workspace.mjs";
 import { dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
@@ -58,12 +59,21 @@ async function saveManifest(root, manifest) {
 async function digestFile(file) {
   return createHash("sha256").update(await readFile(file)).digest("hex");
 }
-function safeSlug(value, index) {
-  if (String(value ?? "").trim() === "/") return "homepage";
-  const slug = String(value ?? "").toLowerCase().replace(/^https?:\/\/[^/]+/,"")
-    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70);
-  return slug || "page-" + String(index + 1).padStart(2,"0");
+// Only regenerate a file when its last generated version is still intact.
+async function generate(root, manifest, file, text) {
+  const key = file.slice(root.length + 1).split(sep).join("/");
+  const current = await fingerprint(file);
+  manifest.generated ??= {};
+  if (current && current !== manifest.generated[key] && current !== digest(text)) {
+    const proposal = resolve(root, ".unslop-suggestions", digest(text).slice(0,16), key);
+    await writeText(proposal, text);
+    console.warn("Kept owner edits in " + key + ". Review new suggestion: " + proposal);
+    return;
+  }
+  await writeText(file,text);
+  manifest.generated[key] = digest(text);
 }
+
 async function runCrawl(url, root, options) {
   const inventory = await crawlSite(url, {
     maxPages: options.values.maxPages ?? 30,
@@ -97,18 +107,20 @@ async function collectProjectDetails(options) {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   const buffered = [];
   const waiting = [];
+  let closed = false;
   rl.on("line", (line) => {
     const next = waiting.shift();
     if (next) next(line);
     else buffered.push(line);
   });
   rl.on("close", () => {
+    closed = true;
     while (waiting.length) waiting.shift()("");
   });
   const ask = async (label, fallback = "") => {
     const suffix = fallback ? " [" + fallback + "]" : "";
     process.stdout.write(label + suffix + ": ");
-    const raw = buffered.length ? buffered.shift() : await new Promise((resolveAnswer) => waiting.push(resolveAnswer));
+    const raw = buffered.length ? buffered.shift() : closed ? "" : await new Promise((resolveAnswer) => waiting.push(resolveAnswer));
     const answer = String(raw ?? "").trim();
     return answer || fallback;
   };
@@ -131,11 +143,15 @@ async function collectProjectDetails(options) {
 }
 
 async function initProject(options) {
-  const guided = options.flags.has("--interactive") ? await collectProjectDetails(options) : null;
   const root = projectPath(options);
+  const occupied = (await readdir(root)).filter(name => name !== ".unslop-write.lock");
+  if (occupied.length) throw new Error("Choose an empty directory. To resume an existing project, run status --project " + JSON.stringify(root));
+  const guided = options.flags.has("--interactive") ? await collectProjectDetails(options) : null;
   const url = guided?.website ?? validateWebsiteUrl(options.values.url ?? options.positional[0] ?? "");
   const name = guided?.name ?? options.values.name ?? "";
   if (!url && !name) throw new Error("Provide a website URL or a project name.");
+  const inventory = url ? await runCrawl(url,root,options) : null;
+  const quotedRoot = "'" + root.replaceAll("'", "''") + "'";
   const manifest = {
     schemaVersion: VERSION, name: name || url, website: url,
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
@@ -156,44 +172,43 @@ async function initProject(options) {
     "## Step 1 — Add business information and sources","",
     "The easiest way is to use the Business & competitors editor in the Content Intelligence Dashboard. From the Unslop repository root, run:",
     "",
-    "  node skills/unslop/scripts/content-dashboard.mjs --project " + root,
+    "  node skills/unslop/scripts/content-dashboard.mjs --project " + quotedRoot,
     "",
     "On Windows, run:",
     "",
-    "  .\\scripts\\windows\\Start-Dashboard.ps1 -Project " + root,
+    "  .\\scripts\\windows\\Start-Dashboard.ps1 -Project " + quotedRoot,
     "",
     "Fill in the business facts, add evidence sources, link evidence IDs to important facts and record competitor observations. Save your research. Leave unknown facts blank; do not invent figures, testimonials or product capabilities.","",
     "You can also edit business-research.json directly for bulk changes or automation. The dashboard saves to this same file; there is no second data store.","",
     "## Step 2 — Validate the research","",
-    "  node skills/unslop/scripts/website-project.mjs validate --project " + root,
+    "  node skills/unslop/scripts/website-project.mjs validate --project " + quotedRoot,
     "",
     "Fix structural errors. Warnings and missing information are review prompts; minimum business context is required before positioning can be approved.","",
     "## Step 3 — Optional AI review","",
     "Deterministic analysis is the default. To configure an optional reviewer, run:",
     "",
-    "  node skills/unslop/scripts/website-project.mjs configure-ai --project " + root,
+    "  node skills/unslop/scripts/website-project.mjs configure-ai --project " + quotedRoot,
     "",
     "Choose deterministic-only, local Ollama or an OpenAI-compatible endpoint. The API key is read from an environment variable and never stored in this project. No research is sent to a provider until an explicit AI review is requested. Remote endpoints must use HTTPS.","",
     "To generate the optional review after choosing a provider, add --ai-enrich to the analysis command. The AI report is not verified evidence and must be checked by a person.","",
     "## Step 4 — Generate strategy reports","",
-    "  node skills/unslop/scripts/website-project.mjs analyze --project " + root + " --crawl-competitors",
+    "  node skills/unslop/scripts/website-project.mjs analyze --project " + quotedRoot + " --crawl-competitors",
     "",
     "Read the business brief, competitor landscape, positioning options, opportunity map and recommended sitemap. Check source dates and caveats.","",
     "## Step 5 — Approve the strategy","",
     "After the business owner or designated reviewer confirms the content, record the approval:",
     "",
-    "  node skills/unslop/scripts/website-project.mjs approve --project " + root + " --positioning --positioning-choice \"Outcome-led\" --sitemap",
+    "  node skills/unslop/scripts/website-project.mjs approve --project " + quotedRoot + " --positioning --positioning-choice \"Outcome-led\" --sitemap",
     "",
     "Change Outcome-led to the option that was actually selected. Edit the recommended sitemap before approving it if necessary.","",
     "## Step 6 — Prepare implementation briefs","",
-    "  node skills/unslop/scripts/website-project.mjs prepare --project " + root,
+    "  node skills/unslop/scripts/website-project.mjs prepare --project " + quotedRoot,
     "",
     "The command creates page briefs and a content-production workspace. It does not implement or publish website changes by itself.","",
     "## Keep the research reliable","",
     "Use real sources, record the date checked and keep every important claim traceable. Replace all sample/example material before publishing. Strategy approvals become stale when the underlying research changes."
   ].join("\n")+"\n");
   if (url) {
-    const inventory = await runCrawl(url,root,options);
     manifest.state.siteInventory = inventory.warnings.length || inventory.failures.length ? "complete-with-warnings" : "complete";
     await saveManifest(root,manifest);
     console.log("Site inventory saved to " + resolve(root,"site"));
@@ -206,6 +221,8 @@ async function analyzeProject(options) {
   const root=projectPath(options);
   const manifest=await readManifest(root);
   const research=await readJson(resolve(root,manifest.files.research),"business research");
+  const sourceRevision=await inputs(root,manifest);
+  const partial=[];
   const validation=validateBusinessResearch(research);
   if(!validation.valid) throw new Error("Business research needs correction before analysis:\\n- "+validation.errors.join("\\n- "));
   for(const warning of validation.warnings) console.warn("Research note: "+warning);
@@ -220,29 +237,47 @@ async function analyzeProject(options) {
         competitorInventories.push(await crawlSite(competitor.website,{
           maxPages:options.values.maxPages??12,delay:options.values.delay??1200,timeout:options.values.timeout??15000
         }));
-      } catch(error) { console.error("Competitor crawl skipped: "+error.message); }
+        if (!competitorInventories.at(-1).analysis.pagesCrawled) partial.push("No HTML for " + competitor.website);
+      } catch(error) { partial.push(competitor.website + ": " + error.message); console.error("Competitor crawl skipped: "+error.message); }
     }
   }
   const intel=buildBusinessIntelligence({siteInventory,research,competitorInventories});
   const strategy=resolve(root,"strategy");
   await mkdir(strategy,{recursive:true});
+  const latest=await inputs(root,manifest);
+  if (sourceRevision.research!==latest.research || sourceRevision.inventory!==latest.inventory)
+    throw new Error("Inputs changed during analysis. Retry with the current research.");
   await writeJson(resolve(strategy,"business-intelligence.json"),intel);
-  await writeText(resolve(strategy,"business-brief.md"),renderBusinessBrief(intel));
-  await writeText(resolve(strategy,"competitor-landscape.md"),renderCompetitorLandscape(intel));
-  await writeText(resolve(strategy,"positioning-options.md"),renderPositioning(intel));
-  await writeText(resolve(strategy,"opportunity-map.md"),renderOpportunityMap(intel));
-  await writeText(resolve(strategy,"recommended-sitemap.md"),renderRecommendedSitemap(intel));
+  for (const [file,render] of Object.entries({"business-brief.md":renderBusinessBrief,
+      "competitor-landscape.md":renderCompetitorLandscape, "opportunity-map.md":renderOpportunityMap,
+      "recommended-sitemap.md":renderRecommendedSitemap})) {
+    await generate(root,manifest,resolve(strategy,file),render(intel));
+  }
+  const positioning=resolve(strategy,"positioning-options.md");
+  const prior=await fingerprint(positioning);
+  if (prior && prior!==manifest.analysisInputs?.positioning) {
+    const backup=positioning+"."+prior.slice(0,16)+".bak";
+    await copyFile(positioning,backup);
+    console.warn("Archived edited positioning at "+backup+". Change research to revise the generated options.");
+  }
+  await writeText(positioning,renderPositioning(intel));
+  manifest.analysisInputs=await inputs(root,manifest);
   await rm(resolve(strategy,"ai-review.md"),{force:true});
+  manifest.aiReviewGeneratedAt=null;
   if(options.flags.has("--ai-enrich")) {
     try {
       const review=await generateAiResearchReview({providerConfig:manifest.aiProvider||{provider:"deterministic"},research,intelligence:intel});
       await writeText(resolve(strategy,"ai-review.md"),review);
       console.log("Optional AI review saved to "+resolve(strategy,"ai-review.md"));
     } catch(error) {
+      partial.push("AI: "+error.message);
       console.error("Optional AI review was not generated. Deterministic strategy reports are still available: "+error.message);
     }
   }
   if(competitorInventories.length) await writeJson(resolve(strategy,"competitor-crawls.json"),competitorInventories);
+  else await rm(resolve(strategy,"competitor-crawls.json"),{force:true});
+  manifest.analysisResult={status:partial.length?"partial":"success",issues:partial};
+  if(partial.length) process.exitCode=2;
   manifest.state.research=research.business?.name||research.business?.offer?"provided":"needs-input";
   manifest.state.intelligence="ready-for-review";
   manifest.state.approvals={positioning:null,sitemap:null};
@@ -260,6 +295,7 @@ async function approveProject(options) {
   const sitemap=options.flags.has("--sitemap");
   if(!positioning&&!sitemap) throw new Error("Choose --positioning and/or --sitemap.");
   if(manifest.state.intelligence!=="ready-for-review") throw new Error("Run analyze and review the strategy before approving.");
+  if (!(await freshness(root,manifest)).valid) throw new Error("Analysis inputs or positioning changed. Re-run analyze and review the current reports.");
   const intel=await readJson(resolve(root,manifest.files.intelligence),"business intelligence");
   if(positioning && intel.positioning.status==="insufficient-business-context") throw new Error("The business brief is incomplete. Add the offer, primary audience and a customer problem or desired outcome before approving positioning.");
   let selectedPositioning=null;
@@ -283,6 +319,7 @@ async function approveProject(options) {
     manifest.files.approvedSitemap="strategy/approved-sitemap.json";
     await writeJson(resolve(root,manifest.files.approvedSitemap),approvedPages);
   }
+  manifest.state.implementation="not-prepared";
   await saveManifest(root,manifest);
   console.log("Approval recorded. If an approved strategy file changes, its approval becomes invalid.");
 }
@@ -294,10 +331,12 @@ function parseApprovedSitemap(markdown, suggestedPages) {
   const pages=[];
   for(let index=headerIndex+2;index<lines.length;index++) {
     const line=lines[index].trim();
-    if(!line.startsWith("|")) break;
-    const cells=line.split("|").slice(1,-1).map((cell)=>cell.trim().replace(/\\\|/g,"|"));
-    if(cells.length<4||!cells[0].startsWith("/")) continue;
-    const slug=cells[0];
+    if (!line || line.startsWith("## ")) break;
+    const cells=tableCells(line);
+    if(!line.startsWith("|") || cells.length!==4 || !/^\/(?!\/)[^?#\\\s|]*$/.test(cells[0]) || !cells[1] || !cells[2])
+      throw new Error("Invalid sitemap row at line "+(index+1)+". Use a root-relative path and four columns.");
+    if (/^(retire|defer|exclude)$/i.test(cells[3])) continue;
+    const slug=cells[0].replace(/\/+$/,"")||"/";
     const original=suggestedPages.find((page)=>page.slug===slug);
     pages.push({
       slug,
@@ -488,7 +527,7 @@ function pageBrief(page) {
     "- Include a clear H1, supporting copy, complete section headings and body copy.",
     "- Include real CTA destination, FAQs, metadata and contextual internal links.",
     "- Use evidence-backed proof only; list missing evidence instead of inventing it.",
-    "- Produce the full draft in content-production/content-drafts/"+safeSlug(page.slug,0)+".md.",
+    "- Produce the full draft in content-production/content-drafts/"+routeFile(page.slug)+".",
     "",
     "## Status","",
     "Not written. This file is a page brief, not publishable website copy."
@@ -511,26 +550,32 @@ async function prepareProject(options) {
       throw new Error("Business research or intelligence changed after approval. Re-run analyze, review the reports and approve again.");
     }
   }
+  const fresh=await freshness(root,manifest);
+  if(!fresh.valid || !fresh.sitemap || !fresh.positioning) throw new Error("Strategy has changed. Analyze and approve again.");
   const intel=await readJson(resolve(root,manifest.files.intelligence),"business intelligence");
   const approvedPages=approvals.sitemap.pages;
   if(!Array.isArray(approvedPages)||!approvedPages.length) throw new Error("Approved sitemap pages are missing. Re-approve the sitemap.");
   const implementation=resolve(root,"implementation");
   const briefs=resolve(implementation,"page-briefs");
+  const files=approvedPages.map(page=>routeFile(page.slug));
+  if(new Set(files).size!==files.length) throw new Error("Conflicting page filenames. No briefs were written.");
+  manifest.routeFiles=Object.fromEntries(approvedPages.map((page,i)=>[page.slug,files[i]]));
+  const output=(file,text)=>generate(root,manifest,file,text);
   await mkdir(briefs,{recursive:true});
-  await writeText(resolve(implementation,"implementation-prompt.md"),implementationPrompt(manifest,intel));
+  await output(resolve(implementation,"implementation-prompt.md"),implementationPrompt(manifest,intel));
   for(let i=0;i<approvedPages.length;i++) {
     const page=approvedPages[i];
-    await writeText(resolve(briefs,safeSlug(page.slug,i)+".md"),pageBrief(page));
+    await output(resolve(briefs,files[i]),pageBrief(page));
   }
   const contentRoot=resolve(root,"content-production");
   await mkdir(resolve(contentRoot,"content-drafts"),{recursive:true});
-  await writeText(resolve(contentRoot,"production-plan.md"),contentProductionPlan(manifest,intel,approvedPages));
-  await writeText(resolve(contentRoot,"brand-voice.md"),brandVoiceTemplate(intel));
-  await writeText(resolve(contentRoot,"terminology-glossary.md"),glossaryTemplate(intel));
-  await writeText(resolve(contentRoot,"claim-ledger.md"),claimLedgerTemplate(intel));
-  await writeText(resolve(contentRoot,"seo-topic-map.md"),seoTopicMapTemplate(approvedPages));
-  await writeText(resolve(contentRoot,"content-review.md"),contentReviewTemplate(approvedPages));
-  await writeText(resolve(contentRoot,"README.md"),contentProductionReadme());
+  await output(resolve(contentRoot,"production-plan.md"),contentProductionPlan(manifest,intel,approvedPages));
+  await output(resolve(contentRoot,"brand-voice.md"),brandVoiceTemplate(intel));
+  await output(resolve(contentRoot,"terminology-glossary.md"),glossaryTemplate(intel));
+  await output(resolve(contentRoot,"claim-ledger.md"),claimLedgerTemplate(intel));
+  await output(resolve(contentRoot,"seo-topic-map.md"),seoTopicMapTemplate(approvedPages));
+  await output(resolve(contentRoot,"content-review.md"),contentReviewTemplate(approvedPages));
+  await output(resolve(contentRoot,"README.md"),contentProductionReadme());
   manifest.state.implementation="content-system-prepared";
   manifest.files.contentProduction="content-production";
   manifest.preparedAt=new Date().toISOString();
@@ -541,9 +586,15 @@ async function prepareProject(options) {
 async function refreshProject(options) {
   const root=projectPath(options);
   const manifest=await readManifest(root);
-  const url=options.values.url??manifest.website;
+  const url=validateWebsiteUrl(options.values.url??manifest.website);
   if(!url) throw new Error("No website URL. Provide refresh --url https://example.com.");
+  const researchFile=resolve(root,manifest.files.research);
+  const research=await readJson(researchFile,"business research");
   const inventory=await runCrawl(url,root,options);
+  if (options.values.url) {
+    research.business.website=url;
+    await writeJson(researchFile,research);
+  }
   manifest.website=url;
   manifest.files.siteInventory="site/site-inventory.json";
   manifest.state.siteInventory=inventory.warnings.length||inventory.failures.length?"complete-with-warnings":"complete";
@@ -578,6 +629,10 @@ async function configureAiProvider(options) {
     if(provider==="ollama" && !baseUrl) baseUrl="http://127.0.0.1:11434";
     if(provider==="openai-compatible" && !baseUrl) baseUrl="https://api.openai.com/v1";
     const config=validateAiProviderConfig({provider,baseUrl,model,apiKeyEnv});
+    if(JSON.stringify(manifest.aiProvider)!==JSON.stringify(config)) {
+      await rm(resolve(root,"strategy/ai-review.md"),{force:true});
+      manifest.aiReviewGeneratedAt=null;
+    }
     manifest.aiProvider=config;
     manifest.updatedAt=new Date().toISOString();
     await saveManifest(root,manifest);
@@ -619,10 +674,11 @@ async function statusProject(options) {
   console.log("Workspace: "+root);
   console.log("Site inventory: "+manifest.state.siteInventory);
   console.log("Research: "+manifest.state.research);
-  console.log("Intelligence: "+manifest.state.intelligence);
-  console.log("Positioning: "+(manifest.state.approvals?.positioning?"approved":"pending"));
-  console.log("Sitemap: "+(manifest.state.approvals?.sitemap?"approved":"pending"));
-  console.log("Implementation: "+manifest.state.implementation);
+  const fresh=await freshness(root,manifest);
+  console.log("Intelligence: "+(fresh.valid?manifest.state.intelligence:manifest.lastAnalysisAt?"stale":manifest.state.intelligence));
+  console.log("Positioning: "+(fresh.positioning?"approved":"pending"));
+  console.log("Sitemap: "+(fresh.sitemap?"approved":"pending"));
+  console.log("Implementation: "+(fresh.positioning&&fresh.sitemap?manifest.state.implementation:"not-prepared"));
   const ai=manifest.aiProvider??{provider:"deterministic"};
   console.log("AI assistance: "+(ai.provider==="deterministic"?"Deterministic only":ai.provider+(ai.model?" · "+ai.model:"")));
 }
@@ -663,15 +719,14 @@ async function main() {
   const [command,...argv]=process.argv.slice(2);
   if(!command||command==="help"||command==="--help") { console.log(usage()); return; }
   const options=parseOptions(argv);
-  if(command==="init") return initProject(options);
-  if(command==="configure-ai") return configureAiProvider(options);
-  if(command==="validate") return validateProject(options);
-  if(command==="analyze") return analyzeProject(options);
-  if(command==="approve") return approveProject(options);
-  if(command==="prepare") return prepareProject(options);
-  if(command==="refresh") return refreshProject(options);
-  if(command==="status") return statusProject(options);
-  throw new Error("Unknown command: "+command+"\n\n"+usage());
+  if(options.positional.length>(command==="init" && !options.values.url ? 1 : 0)) throw new Error("Unexpected positional argument. Quote project paths containing spaces.");
+  const handlers={init:initProject,"configure-ai":configureAiProvider,validate:validateProject,analyze:analyzeProject,approve:approveProject,prepare:prepareProject,refresh:refreshProject,status:statusProject};
+  if(!Object.hasOwn(handlers,command)) throw new Error("Unknown command: "+command+"\n\n"+usage());
+  if(["status","validate"].includes(command)) return handlers[command](options);
+  const root=projectPath(options);
+  if(command==="init") await mkdir(root,{recursive:true});
+  const unlock=await lockWorkspace(root);
+  try { await handlers[command](options); } finally { await unlock(); }
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import http from "node:http";
-import { readFile, writeFile, mkdir, readdir, stat, rm } from "node:fs/promises";
+import { readFile, writeFile as createFile, mkdir, readdir, stat, rm } from "node:fs/promises";
+import { atomicWrite as writeFile, lockWorkspace, routeFile as pageFile, tableCells, freshness } from "./workspace.mjs";
 import { resolve, relative, dirname, sep, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -16,9 +17,6 @@ function hash(value) {
 function slugify(value) {
   return String(value ?? "").toLowerCase().replace(/^https?:\/\/[^/]+/,"")
     .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70) || "page";
-}
-function pageFile(slug) {
-  return (slug === "/" ? "homepage" : slugify(slug)) + ".md";
 }
 function safePath(root, child) {
   if (!child || isAbsolute(child)) throw new Error("A relative file path is required.");
@@ -96,7 +94,7 @@ function replaceHeadline(markdown, replacement) {
   return lines.join("\n");
 }
 function parseTable(line) {
-  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim().replace(/\\\|/g, "|"));
+  return tableCells(line);
 }
 export function parseClaimLedger(markdown, evidence = []) {
   const lines = String(markdown ?? "").split(/\r?\n/);
@@ -321,22 +319,16 @@ async function publishPage(projectDir, siteDir, slug) {
   await saveMetadata(resolve(projectDir), metadata);
   return { file: relative(siteDir, destination).split(sep).join("/"), backup: relative(siteDir, backup).split(sep).join("/") };
 }
-function readBody(req) {
-  return new Promise((resolveBody, reject) => {
-    let body = "";
-    req.on("data", (chunk) => {
-      body += chunk;
-      if (body.length > 1_000_000) {
-        reject(new Error("Request body exceeds 1 MB."));
-        req.destroy();
-      }
-    });
-    req.on("end", () => {
-      try { resolveBody(JSON.parse(body || "{}")); }
-      catch { reject(new Error("Request body must be valid JSON.")); }
-    });
-    req.on("error", reject);
-  });
+async function readBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 1_000_000) throw new Error("Request body exceeds 1 MB.");
+    chunks.push(chunk);
+  }
+  try { return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)) || "{}"); }
+  catch { throw new Error("Request body must be valid UTF-8 JSON."); }
 }
 function sendJson(res, status, payload) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
@@ -360,6 +352,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
   const root = resolve(projectDir);
   const targetSite = siteDir ? resolve(siteDir) : null;
   return http.createServer(async (req, res) => {
+    let unlock;
     try {
       validateRequestHost(req);
       const pathname = new URL(req.url, "http://127.0.0.1").pathname;
@@ -378,6 +371,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         return;
       }
       const body = await readBody(req);
+      unlock = await lockWorkspace(root);
       if (pathname === "/api/save-ai-provider") {
         const config = validateAiProviderConfig(body.providerConfig);
         const manifest = await readJson(resolve(root, "project.json"));
@@ -408,7 +402,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
       }
       if (pathname === "/api/save-research") {
         if (!body.research || typeof body.research !== "object" || Array.isArray(body.research)) throw new Error("Research must be a JSON object.");
-        if (JSON.stringify(body.research).length > 200_000) throw new Error("Research file must be under 200 KB.");
+        if (Buffer.byteLength(JSON.stringify(body.research)) > 200_000) throw new Error("Research file must be under 200 KB.");
         const report = validateBusinessResearch(body.research);
         if (!report.valid) throw new Error("Research needs correction: " + report.errors.join("; "));
         const manifest = await readJson(resolve(root, "project.json"));
@@ -430,7 +424,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
       }
       if (pathname === "/api/save-draft") {
         const { state, page } = await pageFromState(root, targetSite, body.slug);
-        if (typeof body.content !== "string" || body.content.length > 200_000) throw new Error("Draft content must be text under 200 KB.");
+        if (typeof body.content !== "string" || Buffer.byteLength(body.content) > 200_000) throw new Error("Draft content must be text under 200 KB.");
         const destination = safePath(root, "content-production/content-drafts/" + page.file);
         await mkdir(dirname(destination), { recursive: true });
         await writeFile(destination, body.content, "utf8");
@@ -455,7 +449,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
         const { page } = await pageFromState(root, targetSite, body.slug);
         if (!page.hasDraft) throw new Error("Save a draft before creating variations.");
         if (!["headline", "section"].includes(body.kind)) throw new Error("Variation type must be headline or section.");
-        if (typeof body.text !== "string" || !body.text.trim() || body.text.length > 10_000) throw new Error("Variation text is required and must be under 10 KB.");
+        if (typeof body.text !== "string" || !body.text.trim() || Buffer.byteLength(body.text) > 10_000) throw new Error("Variation text is required and must be under 10 KB.");
         if (body.kind === "section" && !page.sections.some((item) => item.id === body.sectionId)) throw new Error("Choose a current section for this variation.");
         const metadata = await readJson(resolve(root, META_FILE), { schemaVersion: 1, reviews: {}, variants: {}, publications: {} });
         metadata.variants ??= {};
@@ -484,7 +478,7 @@ export function createDashboardServer({ projectDir, siteDir = null }) {
       sendJson(res, 404, { error: "Not found." });
     } catch (error) {
       sendJson(res, 400, { error: error.message || "Request failed." });
-    }
+    } finally { if (unlock) await unlock(); }
   });
 }
 function parseArgs(argv) {

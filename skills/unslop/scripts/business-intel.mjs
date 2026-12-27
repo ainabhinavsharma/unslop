@@ -773,7 +773,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   if (process.argv[2] === "--template" && process.argv[3]) {
-    writeFile(resolve(process.argv[3]), JSON.stringify(renderBlankResearchTemplate(), null, 2) + "\n")
+    writeFile(resolve(process.argv[3]), JSON.stringify(renderBlankResearchTemplate(), null, 2) + "\n", {flag:"wx"})
       .then(() => console.log("Wrote research template to " + resolve(process.argv[3])))
       .catch((error) => { console.error(error.message); process.exitCode = 1; });
   } else {

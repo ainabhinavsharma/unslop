@@ -295,3 +295,24 @@ test("dashboard keeps the original competitor messaging view alongside the guide
   assert.match(html, /Compare visible positioning without copying competitor language/);
   assert.match(html, /S\.researchTab==="landscape"/);
 });
+
+test("parallel variation saves persist every acknowledged write",async t=>{
+  const f=await fixture(); t.after(f.cleanup);
+  const results=await Promise.all(Array.from({length:8},(_,i)=>post(f.base,"/api/variant",{slug:"/",kind:"headline",text:"Option "+i})));
+  for(const r of results) assert.equal(r.response.status,200,r.data.error);
+  const state=await (await fetch(f.base+"/api/state")).json();
+  assert.equal(new Set(state.pages[0].variants.map(v=>v.text)).size,8);
+});
+
+test("split UTF-8 clients preserve Hindi and emoji",async t=>{
+  const f=await fixture(); t.after(f.cleanup);
+  const {request}=await import("node:http");
+  const content="# नमस्ते 🌼";
+  const bytes=Buffer.from(JSON.stringify({slug:"/",content}));
+  const cut=bytes.indexOf(Buffer.from("न"))+1;
+  await new Promise((done,fail)=>{
+    const req=request(f.base+"/api/save-draft",{method:"POST"},res=>{res.resume();res.on("end",done)});
+    req.on("error",fail);req.write(bytes.subarray(0,cut));setTimeout(()=>req.end(bytes.subarray(cut)),60);
+  });
+  assert.equal(await readFile(join(f.project,"content-production/content-drafts/homepage.md"),"utf8"),content);
+});
