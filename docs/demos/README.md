@@ -25,7 +25,7 @@ The GitHub Actions workflow creates:
 
 ## Re-record the demo
 
-In GitHub, open **Actions → Record Content Intelligence Dashboard demo → Run workflow**. The workflow installs the required browser and video tools, runs the script, then commits a refreshed MP4 if the output changed.
+In GitHub, open **Actions → Record Content Intelligence Dashboard demo → Run workflow**. The workflow installs the required browser and video tools, runs the script, then uploads the MP4 as a review artifact. Updating the checked-in video is a separate maintainer decision.
 
 To record locally from the Unslop repository root:
 

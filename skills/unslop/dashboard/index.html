@@ -203,7 +203,7 @@ async function generateAiReview(){
  try{await api("/api/generate-ai-review",{consent:true});await refresh();toast("AI review generated. Check evidence IDs and human-review caveats before using it.")}catch(e){toast(e.message)}
 }
 function researchViewActions(){
- $("[data-research-tab]").forEach(button=>button.onclick=()=>{S.researchTab=button.dataset.researchTab;render()});
+ $$("[data-research-tab]").forEach(button=>button.onclick=()=>{S.researchTab=button.dataset.researchTab;render()});
 
  const save=$("#save-research");if(save)save.onclick=saveResearch;
  const saveProvider=$("#save-ai-provider");if(saveProvider)saveProvider.onclick=saveAiProvider;

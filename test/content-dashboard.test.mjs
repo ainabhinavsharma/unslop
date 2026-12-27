@@ -181,7 +181,7 @@ test("dashboard browser script is syntactically valid JavaScript", async () => {
   assert.equal(scripts.length, 1, "dashboard should contain one inline application script");
   assert.doesNotThrow(() => new Script(scripts[0][1], { filename: "dashboard/index.html" }));
   const many = String.fromCharCode(36, 36);
-  for (const selector of ["[data-view]", "[data-go]", "[data-page]", "[data-review]", "[data-tab]", "[data-promote]"]) {
+  for (const selector of ["[data-view]", "[data-go]", "[data-page]", "[data-review]", "[data-tab]", "[data-promote]", "[data-research-tab]"]) {
     assert.ok(scripts[0][1].includes(many + '("' + selector + '").forEach'), "multi-element selector must use $ for " + selector);
   }
 });
