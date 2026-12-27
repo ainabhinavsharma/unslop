@@ -68,6 +68,9 @@ async function assertPublicHost(url, allowPrivate) {
   }
 }
 
+function entity(code) {
+  return code>0 && code<=0x10ffff && !(code>=0xd800 && code<=0xdfff) ? String.fromCodePoint(code) : "\ufffd";
+}
 function decodeEntities(value) {
   return value
     .replace(/&nbsp;/gi, " ")
@@ -76,8 +79,8 @@ function decodeEntities(value) {
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+    .replace(/&#(\d+);/g, (_, n) => entity(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => entity(parseInt(n, 16)));
 }
 
 function attr(attrs, name) {
@@ -95,13 +98,6 @@ function textContent(html) {
     .trim();
 }
 
-function collectTags(html, tag) {
-  const values = [];
-  const regex = new RegExp("<" + tag + "\\b([^>]*)>([\\s\\S]*?)<\\/" + tag + "\\s*>", "gi");
-  for (const match of html.matchAll(regex)) values.push({ attrs: match[1], text: textContent(match[2]) });
-  return values;
-}
-
 export function extractPageData(html, pageUrl) {
   const titleMatch = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html);
   const metas = [...html.matchAll(/<meta\b([^>]*)>/gi)].map((match) => ({
@@ -115,11 +111,13 @@ export function extractPageData(html, pageUrl) {
   const contentHtml = mainMatch ? mainMatch[2] : (/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i.exec(html)?.[1] ?? html);
   const content = textContent(contentHtml);
   const headings = [];
-  for (let level = 1; level <= 3; level++) {
-    for (const item of collectTags(contentHtml, "h" + level)) if (item.text) headings.push({ level, text: item.text });
+  for(const match of contentHtml.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi)){
+    const text=textContent(match[2]);
+    if(text) headings.push({level:Number(match[1]),text});
   }
   const links = [];
-  for (const match of contentHtml.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+  const navigable=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi," ");
+  for (const match of navigable.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
     const href = attr(match[1], "href");
     if (!href) continue;
     const url = normalizeUrl(href, pageUrl);
@@ -168,7 +166,7 @@ export function extractPageData(html, pageUrl) {
 }
 
 export function parseRobots(text, userAgent = "UnslopWebsiteIntelligence") {
-  const groups = [];
+  const groups = [], declarations=new Set();
   let group = null;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/#.*$/, "").trim();
@@ -177,6 +175,7 @@ export function parseRobots(text, userAgent = "UnslopWebsiteIntelligence") {
     if (index < 0) continue;
     const key = line.slice(0, index).trim().toLowerCase();
     const value = line.slice(index + 1).trim();
+    if(key==="sitemap" && value){ declarations.add(value); continue; }
     if (key === "user-agent") {
       if (!group || group.hasRules) {
         group = { agents: [], rules: [], delay: null, hasRules: false, sitemaps: [] };
@@ -190,8 +189,6 @@ export function parseRobots(text, userAgent = "UnslopWebsiteIntelligence") {
       } else if (key === "crawl-delay" && Number.isFinite(Number(value))) {
         group.delay = Number(value) * 1000;
         group.hasRules = true;
-      } else if (key === "sitemap" && value) {
-        group.sitemaps.push(value);
       }
     }
   }
@@ -200,13 +197,13 @@ export function parseRobots(text, userAgent = "UnslopWebsiteIntelligence") {
   const selected = matching.length ? matching : groups.filter((item) => item.agents.includes("*"));
   const rules = selected.flatMap((item) => item.rules).filter((rule) => rule.path);
   const delay = selected.reduce((max, item) => Math.max(max, item.delay ?? 0), 0);
-  const sitemaps = [...new Set(groups.flatMap((item) => item.sitemaps))];
+  const sitemaps=[...declarations];
   return {
     delay, sitemaps,
     allowed(pathname) {
       let winner = null;
       for (const rule of rules) {
-        const escaped = rule.path.replace(/[.+?^{}()|[\]\\$]/g, "\\$&").replace(/\*/g, ".*");
+        const escaped = rule.path.replace(/\$/,"").replace(/[.+?^{}()|[\]\\$]/g, "\\$&").replace(/\*/g, ".*");
         const pattern = "^" + escaped + (rule.path.endsWith("$") ? "$" : "");
         if (!new RegExp(pattern).test(pathname)) continue;
         if (!winner || rule.path.length > winner.path.length || (rule.path.length === winner.path.length && rule.type === "allow")) winner = rule;
@@ -227,6 +224,7 @@ async function fetchBounded(value, options = {}) {
   let url = value instanceof URL ? new URL(value.href) : new URL(value);
   for (let hop = 0; hop <= (options.maxRedirects ?? DEFAULTS.maxRedirects); hop++) {
     await assertPublicHost(url, options.allowPrivate ?? false);
+    await options.beforeRequest?.(url);
     const response = await fetch(url, {
       redirect: "manual",
       headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml,text/plain,application/xml;q=0.9,*/*;q=0.1" },
@@ -280,16 +278,18 @@ async function fetchRobots(start, options) {
   }
 }
 
-async function fetchSitemap(url, options, origin, maxUrls) {
-  try {
-    const result = await fetchBounded(url, { ...options, maxBytes: 1_000_000, maxRedirects: 2, sameOrigin: origin });
-    if (!result.response.ok) return [];
-    return [...(result.body ?? "").matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc>/gi)]
-      .map((match) => decodeEntities(match[1].trim()))
-      .map((value) => normalizeUrl(value, result.url.href))
-      .filter((item) => item && sameSite(item, origin) && likelyHtmlUrl(item))
-      .slice(0, maxUrls).map((item) => item.href);
-  } catch { return []; }
+async function sitemapEntries(url,options,origin) {
+  const result=await fetchBounded(url,{...options,maxBytes:1_000_000,maxRedirects:2,sameOrigin:origin});
+  if(!result.response.ok) throw new Error("HTTP "+result.response.status);
+  const xml=result.body??"";
+  const index=/<sitemapindex\b/i.test(xml);
+  if(!index && !/<urlset\b/i.test(xml)) throw new Error("Unrecognized sitemap format");
+  const entries=[];
+  for(const match of xml.matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc>/gi)){
+    const target=normalizeUrl(decodeEntities(match[1].trim()),result.url.href);
+    if(target && sameSite(target,origin) && (index || likelyHtmlUrl(target))) entries.push(target);
+  }
+  return {index,entries};
 }
 
 export async function crawlSite(startValue, config = {}) {
@@ -305,58 +305,90 @@ export async function crawlSite(startValue, config = {}) {
   if (!Number.isInteger(options.maxPages) || options.maxPages < 1 || options.maxPages > 200) throw new Error("--max-pages must be an integer from 1 to 200.");
   if (!Number.isInteger(options.delay) || options.delay < 0 || options.delay > 300000) throw new Error("--delay must be an integer from 0 to 300000 milliseconds.");
   if (!Number.isInteger(options.timeout) || options.timeout < 1000 || options.timeout > 120000) throw new Error("--timeout must be from 1000 to 120000 milliseconds.");
+  if(!likelyHtmlUrl(start)) throw new Error("Choose an HTML start URL without query parameters.");
   await assertPublicHost(start, options.allowPrivate);
   const robots = await fetchRobots(start, options);
   const warnings = [];
   if (robots.warning) warnings.push(robots.warning);
   if (!robots.parser.allowed(start.pathname)) throw new Error("The start URL is disallowed by robots.txt: " + start.pathname);
   const origin = start.origin;
-  const queue = [];
-  const queued = new Set();
-  const pages = [];
-  const enqueue = (value, depth) => {
-    const url = normalizeUrl(value, start.href);
-    if (!url || !sameSite(url, origin) || !likelyHtmlUrl(url) || queued.has(url.href) || queued.size >= options.maxPages || !robots.parser.allowed(url.pathname)) return;
+  const queue=[], queued=new Set(), pages=[], failures=[], aliases=new Map(), finished=new Set();
+  const skipped=new Set();
+  const enqueue=(value,depth)=>{
+    const url=normalizeUrl(value,start.href);
+    if(!url || !sameSite(url,origin) || !likelyHtmlUrl(url) || queued.has(url.href) || finished.has(url.href) || !robots.parser.allowed(url.pathname)) return;
+    if(queued.size>=options.maxPages){skipped.add(url.href);return;}
     queued.add(url.href);
-    queue.push({ url, depth });
+    queue.push({url,depth});
   };
-  enqueue(start.href, 0);
-  for (const sitemap of robots.parser.sitemaps) {
-    const url = normalizeUrl(sitemap);
-    if (url && sameSite(url, origin)) for (const item of await fetchSitemap(url, options, origin, options.maxPages)) enqueue(item, 0);
-  }
-  if (!robots.parser.sitemaps.length) {
-    for (const item of await fetchSitemap(new URL("/sitemap.xml", origin), options, origin, options.maxPages)) enqueue(item, 0);
-  }
-  const failures = [];
-  let lastRequest = 0;
-  let attempts = 0;
-  while (queue.length && attempts < options.maxPages) {
-    const item = queue.shift();
-    attempts++;
-    const wait = Math.max(options.delay, robots.parser.delay) - (Date.now() - lastRequest);
-    if (lastRequest && wait > 0) await new Promise((done) => setTimeout(done, wait));
-    lastRequest = Date.now();
-    try {
-      const result = await fetchBounded(item.url, { ...options, sameOrigin: origin });
-      const contentType = result.response.headers.get("content-type") ?? "";
-      const record = { url: item.url.href, finalUrl: result.url.href, status: result.response.status, contentType, depth: item.depth };
-      if (result.response.ok && /text\/html|application\/xhtml\+xml/i.test(contentType)) {
-        record.data = extractPageData(result.body ?? "", result.url.href);
-        record.links = record.data.links.map((link) => link.url);
-        pages.push(record);
-        for (const link of record.links) enqueue(link, item.depth + 1);
-      } else {
-        record.note = result.response.ok ? "Skipped non-HTML response." : "HTTP response was not successful.";
-        pages.push(record);
+  let lastRequest=Date.now(),requests=0;
+  const maxRequests=options.maxPages*2+10;
+  const beforeRequest=async url=>{
+    if(!robots.parser.allowed(url.pathname)) throw new Error("Disallowed by robots.txt: "+url.pathname);
+    if(++requests>maxRequests) throw new Error("Request budget exceeded");
+    const wait=Math.max(options.delay,robots.parser.delay)-(Date.now()-lastRequest);
+    if(wait>0) await new Promise(done=>setTimeout(done,wait));
+    lastRequest=Date.now();
+  };
+  const scheduled={...options,beforeRequest,sameOrigin:origin};
+  enqueue(start.href,0);
+  const declared=robots.parser.sitemaps;
+  const maps=(declared.length?declared:["/sitemap.xml"]).map(value=>({url:normalizeUrl(value,origin),depth:0}));
+  const seenMaps=new Set();
+  while(queue.length || (maps.length && queued.size<options.maxPages)){
+    if(requests>=maxRequests){warnings.push("Request budget reached.");break;}
+    if(!queue.length){
+      if(seenMaps.size>=8){warnings.push("Sitemap limit reached (8 files).");break;}
+      const {url,depth}=maps.shift();
+      if(!url || !sameSite(url,origin) || seenMaps.has(url.href)) continue;
+      seenMaps.add(url.href);
+      try{
+        const {index,entries}=await sitemapEntries(url,scheduled,origin);
+        if(index){
+          if(depth>=2){warnings.push("Sitemap depth limit reached.");continue;}
+          for(const child of entries.slice(0,8)) maps.push({url:child,depth:depth+1});
+          if(entries.length>8) warnings.push("Sitemap index truncated to 8 children.");
+        } else for(const child of entries) enqueue(child.href,0);
+      }catch(error){
+        if(declared.length || error.message!=="HTTP 404") warnings.push("Sitemap "+url.href+": "+error.message);
       }
-    } catch (error) { failures.push({ url: item.url.href, error: error.message }); }
+      continue;
+    }
+    const item=queue.shift();
+    if(finished.has(item.url.href)) continue;
+    try {
+      const result=await fetchBounded(item.url,scheduled);
+      const canonical=result.url.href;
+      if(item.url.href!==canonical) aliases.set(item.url.href,canonical);
+      if(finished.has(canonical)) continue;
+      const contentType=result.response.headers.get("content-type")??"";
+      const record={url:canonical,requestedUrl:item.url.href,finalUrl:canonical,status:result.response.status,contentType,depth:item.depth};
+      if(result.response.ok && /text\/html|application\/xhtml\+xml/i.test(contentType)){
+        record.data=extractPageData(result.body??"",canonical);
+        record.links=record.data.links.map(link=>link.url).filter(value=>new URL(value).origin===origin);
+        for(const link of record.links) enqueue(link,item.depth+1);
+      } else if(!result.response.ok){
+        record.note="HTTP response was not successful.";
+        failures.push({url:canonical,status:record.status,error:"HTTP "+record.status});
+      } else {
+        record.note="Skipped non-HTML response.";
+        warnings.push(record.note+" "+canonical);
+      }
+      finished.add(canonical);
+      pages.push(record);
+    }catch(error){failures.push({url:item.url.href,error:error.message});}
   }
-  if (queue.length) warnings.push("Page limit reached; " + queue.length + " discovered URLs were not visited.");
+  for(const page of pages){
+    if(page.links) page.links=[...new Set(page.links.map(url=>aliases.get(url)||url))];
+  }
+  if(skipped.size) warnings.push("Page limit reached. "+skipped.size+" additional discovered URLs were not queued.");
+  if(maps.length && queued.size>=options.maxPages && declared.length) warnings.push("Page limit reached before all sitemaps could be inspected.");
+  if(!pages.some(page=>page.data)) warnings.push("No usable HTML pages inspected. This audit is incomplete.");
   if (failures.length) warnings.push(failures.length + " URL(s) could not be fetched; see failures in the JSON inventory.");
   return {
     generatedAt: new Date().toISOString(), startUrl: start.href, origin,
     limits: options, robots: { delayMs: robots.parser.delay, sitemapCount: robots.parser.sitemaps.length },
+    aliases:Object.fromEntries(aliases), requestsAfterRobots:requests, skippedAtLimit:skipped.size,
     pages, failures, warnings, analysis: analyzePages(pages),
     siteMap: buildSiteMap(pages),
     contentPlan: buildContentPlan(pages)
@@ -373,6 +405,11 @@ export function analyzePages(pages) {
     if (!data.description) add("medium", "missing-description", page, "Page has no meta description.");
     if (data.h1.length === 0) add("medium", "missing-h1", page, "Page has no H1 heading.");
     if (data.h1.length > 1) add("low", "multiple-h1", page, "Page has multiple H1 headings.", data.h1.join(" | "));
+    let previous=0;
+    for(const heading of data.headings??[]) {
+      if(heading.level>previous+1) add("medium","heading-gap",page,"Skipped heading level before H"+heading.level+".",heading.text);
+      previous=heading.level;
+    }
     if (data.wordCount < 100) add("low", "thin-content", page, "Extracted main content is very short; review whether the page answers its visitor's questions.", data.wordCount + " words extracted");
     if (data.imagesMissingAlt > 0) add("medium", "missing-image-alt", page, data.imagesMissingAlt + " image(s) have no alt attribute.");
     if (!data.ctas.length) add("low", "no-obvious-cta", page, "No obvious text-based CTA was detected; inspect manually because this heuristic can miss context-specific actions.");
@@ -400,6 +437,9 @@ export function analyzePages(pages) {
 
 
 export function buildSiteMap(pages) {
+  const internal=page=>(page.links??[]).filter(link=>{
+    try{return new URL(link,page.url).origin===new URL(page.url).origin;}catch{return false;}
+  });
   const records = pages.filter((page) => page.data).map((page) => ({
     url: page.url,
     path: new URL(page.url).pathname,
@@ -408,7 +448,7 @@ export function buildSiteMap(pages) {
     h1: page.data.h1,
     status: page.status,
     inboundLinks: pages.filter((candidate) => (candidate.links ?? []).includes(page.url)).map((candidate) => candidate.url),
-    outgoingLinks: (page.links ?? []).length
+    outgoingLinks: internal(page).length
   }));
   const byUrl = new Map(records.map((record) => [record.url, record]));
   const sections = new Map();
@@ -426,7 +466,7 @@ export function buildSiteMap(pages) {
     })),
     pages: records,
     orphanPages: records.filter((record) => record.path !== "/" && record.inboundLinks.length === 0).map((record) => record.url),
-    unvisitedInternalLinks: [...new Set(pages.flatMap((page) => page.links ?? []))].filter((url) => !byUrl.has(url))
+    unvisitedInternalLinks: [...new Set(pages.flatMap(internal))].filter((url) => !byUrl.has(url))
   };
 }
 
@@ -558,6 +598,7 @@ async function main() {
   await writeFile(resolve(directory, "site-map.md"), renderSiteMap(result.siteMap));
   await writeFile(resolve(directory, "content-plan.md"), renderContentPlan(result.contentPlan));
   console.log("Crawled " + result.analysis.pagesCrawled + " HTML page(s).");
+  if (!result.analysis.pagesCrawled || result.failures.length) process.exitCode=2;
   console.log("Wrote " + resolve(directory, "site-inventory.json"));
   console.log("Wrote " + resolve(directory, "site-audit.md"));
   console.log("Wrote " + resolve(directory, "site-map.md"));

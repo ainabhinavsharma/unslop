@@ -143,3 +143,47 @@ test("crawler refuses a start path disallowed by robots.txt", async (t) => {
     /disallowed by robots.txt/
   );
 });
+
+test("robots exact matches, sitemap scope, ordered headings and navigation",()=>{
+  const robots=parseRobots("Sitemap: https://example.org/a.xml\nUser-agent: *\nDisallow: /archive$");
+  assert.equal(robots.allowed("/archive"),false);
+  assert.equal(robots.allowed("/archive/text"),true);
+  assert.deepEqual(robots.sitemaps,["https://example.org/a.xml"]);
+  const url="https://example.org/";
+  const data=extractPageData('<nav><a href="/a">Go</a></nav><main><h1>Hello</h1><h3>Three</h3>&#1114112;<a href="https://other.example">Away</a></main>',url);
+  assert.match(data.textExcerpt,/�/);
+  const record={url,status:200,data,links:data.links.map(l=>l.url)};
+  assert.ok(analyzePages([record]).findings.some(f=>f.type==="heading-gap"));
+  assert.deepEqual(buildSiteMap([record]).unvisitedInternalLinks,["https://example.org/a"]);
+});
+
+test("request policy covers redirect hops, caps, 404s, indexes and aliases",async t=>{
+  const visits=[];
+  const server=createServer((req,res)=>{
+    const p=req.url;visits.push(p);
+    const html=s=>{res.writeHead(200,{"content-type":"text/html"});res.end(s)};
+    if(p==="/robots.txt")return res.end("User-agent: *\nDisallow: /retired");
+    if(p==="/sitemap.xml")return res.end("<sitemapindex><loc>/child.xml</loc></sitemapindex>");
+    if(p==="/child.xml")return res.end("<urlset><loc>/article</loc></urlset>");
+    if(p==="/old" || p==="/alias"){res.writeHead(302,{location:p==="/old"?"/retired":"/article"});return res.end();}
+    if(p==="/missing"){res.writeHead(404);return res.end();}
+    if(p==="/")return html('<nav><a href="/alias">One</a><a href="/article">Two</a></nav><main>Content</main>');
+    return html("<h1>Article</h1>");
+  });
+  await new Promise(done=>server.listen(0,"127.0.0.1",done));
+  t.after(()=>new Promise(done=>server.close(done)));
+  const run=(path,maxPages=1)=>crawlSite("http://127.0.0.1:"+server.address().port+path,{allowPrivate:true,delay:0,maxPages});
+  await assert.rejects(run("/?page=1"),/without query/);
+  assert.match((await run("/old")).failures[0].error,/robots/);
+  assert.ok(!visits.includes("/retired"));
+  assert.ok((await run("/")).warnings.some(w=>/limit/.test(w)));
+  const failed=await run("/missing");
+  assert.equal(failed.failures[0].status,404);
+  assert.ok(failed.warnings.some(w=>/incomplete/.test(w)));
+  assert.equal((await run("/seed",3)).analysis.pagesCrawled,2);
+  assert.ok(visits.includes("/child.xml"));
+  const aliases=await run("/",4);
+  assert.equal(aliases.analysis.pagesCrawled,2);
+  assert.ok(Object.keys(aliases.aliases).some(k=>k.endsWith("/alias")));
+  assert.equal(aliases.siteMap.orphanPages.length,0);
+});
