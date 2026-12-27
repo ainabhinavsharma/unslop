@@ -71,6 +71,11 @@ async function fixture() {
   };
 }
 async function post(base, path, body) {
+  if (["/api/save-draft","/api/review","/api/publish","/api/promote-variant"].includes(path)) {
+    const state=await (await fetch(base+"/api/state")).json();
+    const page=state.pages.find(p=>p.slug===body.slug);
+    body={revision:page.revision,destinationRevision:page.destinationRevision,sectionHash:page.sections.find(s=>s.id===body.sectionId)?.hash,...body};
+  }
   const response = await fetch(base + path, {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
   });
@@ -308,11 +313,81 @@ test("split UTF-8 clients preserve Hindi and emoji",async t=>{
   const f=await fixture(); t.after(f.cleanup);
   const {request}=await import("node:http");
   const content="# नमस्ते 🌼";
-  const bytes=Buffer.from(JSON.stringify({slug:"/",content}));
+  const {revision}=(await (await fetch(f.base+"/api/state")).json()).pages[0];
+  const bytes=Buffer.from(JSON.stringify({slug:"/",revision,content}));
   const cut=bytes.indexOf(Buffer.from("न"))+1;
   await new Promise((done,fail)=>{
     const req=request(f.base+"/api/save-draft",{method:"POST"},res=>{res.resume();res.on("end",done)});
     req.on("error",fail);req.write(bytes.subarray(0,cut));setTimeout(()=>req.end(bytes.subarray(cut)),60);
   });
   assert.equal(await readFile(join(f.project,"content-production/content-drafts/homepage.md"),"utf8"),content);
+});
+
+test("review conflicts, unsupported claims, variants and duplicate markers",async t=>{
+  const f=await fixture(); t.after(f.cleanup);
+  const page=async()=> (await (await fetch(f.base+"/api/state")).json()).pages[0];
+  const save=async content=>{const r=await post(f.base,"/api/save-draft",{slug:"/",content});assert.equal(r.response.status,200,r.data.error)};
+  const prior=await page();
+  await save("# Example homepage\nChanged");
+  const stale=await post(f.base,"/api/review",{slug:"/",sectionId:prior.sections[0].id,revision:prior.revision,sectionHash:prior.sections[0].hash,status:"approved"});
+  assert.equal(stale.response.status,409);
+  await save("Preamble\n# Intro\nText");
+  assert.equal(new Set((await page()).sections.map(s=>s.id)).size,2);
+  assert.notEqual(parseSections("# Intro")[0].hash,parseSections("## Intro")[0].hash);
+  await save("Plain text");
+  const id=(await page()).sections[0].id;
+  await post(f.base,"/api/variant",{slug:"/",kind:"section",sectionId:id,text:"New text"});
+  const promote=await post(f.base,"/api/promote-variant",{slug:"/",id:(await page()).variants[0].id});
+  assert.equal(promote.response.status,200,promote.data.error);
+  assert.equal((await page()).draft,"New text");
+  await writeFile(join(f.project,"business-research.json"),JSON.stringify({business:{},evidence:[{id:"source-alpha",status:"verified"}]}));
+  await writeFile(join(f.project,"content-production/claim-ledger.md"),"| Claim | Evidence ID / source | Status |\n|---|---|---|\n| 50 users | source-alpha | verified |");
+  await save("# Guaranteed results\n99%.\n50 users\n150 users");
+  assert.deepEqual((await page()).potentialClaims.map(c=>c.supported),[false,false,true,false]);
+  await save("# Hello\n<!-- UNSLOP:END / -->");
+  assert.match((await page()).publishIssue,/unique markers/);
+  await save("# Hello\nStable");
+  const sectionId=(await page()).sections[0].id;
+  await post(f.base,"/api/review",{slug:"/",sectionId,status:"approved"});
+  const before=await page();
+  await writeFile(join(f.site,"index.html"),"External change\n"+f.original);
+  assert.equal((await post(f.base,"/api/publish",{slug:"/",destinationRevision:before.destinationRevision})).response.status,409);
+  assert.equal((await post(f.base,"/api/publish",{slug:"/"})).response.status,200);
+  await post(f.base,"/api/review",{slug:"/",sectionId,status:"rejected",note:"Revise"});
+  assert.equal((await page()).status,"changes requested");
+});
+
+test("browser edits source records, saves separate references and guards review", {skip:!process.env.UNSLOP_BROWSER_TEST},async t=>{
+  const {createRequire}=await import("node:module");
+  const {chromium}=createRequire(import.meta.url)("playwright");
+  const f=await fixture();t.after(f.cleanup);
+  const research={business:{name:"Old"},evidence:["a","b"].map(id=>({id,status:"user-provided"})),
+    competitors:[{name:"Example",website:"https://example.org",observations:["a","b"].map(id=>({area:id,claim:id,evidenceIds:[id]}))}]};
+  await writeFile(join(f.project,"business-research.json"),JSON.stringify(research));
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined});
+  t.after(()=>browser.close());
+  const tab=await browser.newPage(),errors=[];
+  tab.setDefaultTimeout(10000);tab.on("pageerror",e=>errors.push(e.message));
+  await tab.goto(f.base);
+  await tab.locator('[data-page="/"]').waitFor();
+  await tab.locator('.side [data-view="competitors"]').click();
+  await tab.locator('#add-evidence').click();
+  assert.equal(await tab.locator('[data-evidence-card]').count(),3);
+  await tab.locator('#business-name').fill("Saved name");
+  await tab.locator('#save-research').click();
+  await tab.getByText("Research saved. Run Analyze to refresh strategy and approvals.",{exact:true}).waitFor();
+  const stored=JSON.parse(await readFile(join(f.project,"business-research.json")));
+  assert.equal(stored.business.name,"Saved name");
+  assert.deepEqual(stored.competitors[0].observations.map(x=>x.evidenceIds),[["a"],["b"]]);
+  await tab.locator('[data-research-tab="landscape"]').click();
+  await tab.getByRole("heading",{name:"Competitor messaging"}).waitFor();
+  await tab.locator('.side [data-view="pages"]').click();
+  await tab.setViewportSize({width:390,height:844});
+  await tab.locator('[data-page="/"] button').press("Enter");
+  await tab.locator("#editor").fill("# Unsaved");
+  assert.ok(await tab.locator("[data-review]").first().isDisabled());
+  tab.once("dialog",d=>d.dismiss());
+  await tab.locator('[data-go="pages"]').click();
+  assert.equal(await tab.locator("#editor").inputValue(),"# Unsaved");
+  assert.deepEqual(errors,[]);
 });

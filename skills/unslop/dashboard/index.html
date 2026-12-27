@@ -27,12 +27,12 @@ function head(k,t,s,actions=""){return '<div class="heading"><div><div class="ey
 function metric(label,value,note,kind=""){return '<div class="metric '+kind+'"><div class="metric-label">'+label+'<i class="dot"></i></div><div class="metric-value">'+value+'</div><div class="metric-note">'+note+'</div></div>'}
 function status(s){return '<span class="status '+cls(s)+'">'+esc(s)+'</span>'}
 function pages(){return S.data.pages.filter(p=>(S.filter==="all"||p.status===S.filter)&&(!S.query||(p.title+" "+p.slug).toLowerCase().includes(S.query.toLowerCase())))}
-function table(rows){return rows.length?'<div class="table-wrap"><table><thead><tr><th>Page</th><th>Status</th><th>Sections</th><th>SEO</th><th>Words</th><th></th></tr></thead><tbody>'+rows.map(p=>'<tr data-page="'+esc(p.slug)+'"><td><div class="pagename">'+esc(p.title)+'</div><div class="path">'+esc(p.slug)+'</div></td><td>'+status(p.status)+'</td><td>'+p.sections.filter(s=>s.reviewStatus==="approved").length+'/'+p.sections.length+' approved</td><td><span class="bar"><i style="width:'+p.seo.score+'%"></i></span>'+p.seo.score+'%</td><td>'+p.wordCount+'</td><td>→</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><b>No matching pages</b>Adjust the search or status filter.</div>'}
-function overview(){const d=S.data,s=d.stats;return head("Content workspace","Content, with a clear line of sight","Review every page, make evidence visible and publish only what has been approved.",'<button class="btn" data-go="pages">Browse pages →</button>')+'<div class="metrics">'+metric("Website pages",s.pages,"Approved sitemap and crawled inventory")+metric("Drafts in progress",s.drafts,(s.pages-s.drafts)+" pages still need copy","warn")+metric("Approved pages",s.approved,"Reviewed against current text")+metric("Evidence flags",s.potentialClaims+s.evidenceIssues,s.potentialClaims+" claim flags · "+s.evidenceIssues+" ledger issues",(s.potentialClaims+s.evidenceIssues)?"alert":"")+'</div><section class="panel"><div class="panel-head"><div><h2>Content inventory</h2><p>Page status, section approvals and on-page quality</p></div><div class="tools"><input class="search" id="q" placeholder="Search pages…" value="'+esc(S.query)+'"><select class="filter" id="f"><option value="all">All statuses</option>'+["draft","approved","published","changes requested","not drafted"].map(v=>'<option>'+v+'</option>').join("")+'</select></div></div>'+table(pages())+'</section><div class="two"><section class="panel"><div class="panel-head"><div><h2>Review queue</h2><p>Pages with pending decisions</p></div></div><div class="panel-body">'+(d.pages.filter(p=>p.status==="in review"||p.status==="changes requested").map(p=>'<div class="listrow"><div><b>'+esc(p.title)+'</b><p>'+esc(p.slug)+' · '+p.sections.filter(s=>s.reviewStatus==="rejected").length+' changes requested</p></div>'+status(p.status)+'</div>').join("")||'<div class="notice good">No outstanding section review decisions.</div>')+'</div></section><section class="panel"><div class="panel-head"><div><h2>SEO opportunities</h2><p>Heuristic checks, not ranking predictions</p></div></div><div class="panel-body">'+(d.pages.filter(p=>p.seo.score<70).slice(0,5).map(p=>'<div class="listrow"><div><b>'+esc(p.title)+'</b><p>'+p.seo.checks.filter(c=>!c.passed).length+' checks need attention</p></div><b>'+p.seo.score+'%</b></div>').join("")||'<div class="notice">No low-scoring pages in this inventory.</div>')+'</div></section></div>'}
-function pageList(){return head("Content inventory","All website pages","Select a page to edit copy, compare variations and review individual sections.")+'<section class="panel"><div class="panel-head"><div><h2>Page inventory</h2><p>'+S.data.stats.pages+' pages in this project</p></div><div class="tools"><input class="search" id="q" placeholder="Search pages…" value="'+esc(S.query)+'"><select class="filter" id="f"><option value="all">All statuses</option>'+["draft","approved","published","changes requested","not drafted"].map(v=>'<option>'+v+'</option>').join("")+'</select></div></div>'+table(pages())+'</section>'}
+function table(rows){return rows.length?'<div class="table-wrap"><table><thead><tr><th>Page</th><th>Status</th><th>Sections</th><th>SEO</th><th>Words</th><th></th></tr></thead><tbody>'+rows.map(p=>'<tr data-page="'+esc(p.slug)+'"><td><button type="button" class="pagename btn sm">'+esc(p.title)+'</button><div class="path">'+esc(p.slug)+'</div></td><td>'+status(p.status)+'</td><td>'+p.sections.filter(s=>s.reviewStatus==="approved").length+'/'+p.sections.length+' approved</td><td><span class="bar"><i style="width:'+p.seo.score+'%"></i></span>'+p.seo.score+'%</td><td>'+p.wordCount+'</td><td>→</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><b>No matching pages</b>Adjust the search or status filter.</div>'}
+function overview(){const d=S.data,s=d.stats;return head("Content workspace","Content, with a clear line of sight","Review every page, make evidence visible and publish only what has been approved.",'<button class="btn" data-go="pages">Browse pages →</button>')+'<div class="metrics">'+metric("Website pages",s.pages,"Approved sitemap and crawled inventory")+metric("Drafts in progress",s.drafts,(s.pages-s.drafts)+" pages still need copy","warn")+metric("Approved pages",s.approved,"Reviewed against current text")+metric("Evidence flags",s.potentialClaims+s.evidenceIssues,s.potentialClaims+" claim flags · "+s.evidenceIssues+" ledger issues",(s.potentialClaims+s.evidenceIssues)?"alert":"")+'</div><section class="panel"><div class="panel-head"><div><h2>Content inventory</h2><p>Page status, section approvals and on-page quality</p></div><div class="tools"><input class="search" id="q" placeholder="Search pages…" value="'+esc(S.query)+'"><select class="filter" id="f"><option value="all">All statuses</option>'+["draft","in review","approved","published","changes requested","not drafted"].map(v=>'<option>'+v+'</option>').join("")+'</select></div></div>'+table(pages())+'</section><div class="two"><section class="panel"><div class="panel-head"><div><h2>Review queue</h2><p>Pages with pending decisions</p></div></div><div class="panel-body">'+(d.pages.filter(p=>p.status==="in review"||p.status==="changes requested").map(p=>'<div class="listrow"><div><b>'+esc(p.title)+'</b><p>'+esc(p.slug)+' · '+p.sections.filter(s=>s.reviewStatus==="rejected").length+' changes requested</p></div>'+status(p.status)+'</div>').join("")||'<div class="notice good">No outstanding section review decisions.</div>')+'</div></section><section class="panel"><div class="panel-head"><div><h2>SEO opportunities</h2><p>Heuristic checks, not ranking predictions</p></div></div><div class="panel-body">'+(d.pages.filter(p=>p.seo.score<70).slice(0,5).map(p=>'<div class="listrow"><div><b>'+esc(p.title)+'</b><p>'+p.seo.checks.filter(c=>!c.passed).length+' checks need attention</p></div><b>'+p.seo.score+'%</b></div>').join("")||'<div class="notice">No low-scoring pages in this inventory.</div>')+'</div></section></div>'}
+function pageList(){return (S.data.unassigned?.length?'<div class="notice">Unassigned drafts in content-production/content-drafts. Review these files before copying their contents to the intended page. '+esc(S.data.unassigned.join(", "))+'</div>':"")+head("Content inventory","All website pages","Select a page to edit copy, compare variations and review individual sections.")+'<section class="panel"><div class="panel-head"><div><h2>Page inventory</h2><p>'+S.data.stats.pages+' pages in this project</p></div><div class="tools"><input class="search" id="q" placeholder="Search pages…" value="'+esc(S.query)+'"><select class="filter" id="f"><option value="all">All statuses</option>'+["draft","in review","approved","published","changes requested","not drafted"].map(v=>'<option>'+v+'</option>').join("")+'</select></div></div>'+table(pages())+'</section>'}
 function selected(){return S.data.pages.find(p=>p.slug===S.slug)}
-function sectionsHtml(p){return p.sections.length?p.sections.map(s=>'<div class="section"><div class="sectiontop"><b>'+esc(s.title)+'</b>'+status(s.reviewStatus)+'</div><div class="path">H'+(s.level||"—")+' · '+s.body.split(/\s+/).filter(Boolean).length+' words</div><div class="sectionbody">'+esc(s.body||"No body copy yet")+'</div><div class="sectactions"><button class="btn sm" data-review="approved" data-id="'+esc(s.id)+'">✓ Approve</button><button class="btn sm danger" data-review="rejected" data-id="'+esc(s.id)+'">Request changes</button><button class="btn sm" data-review="pending" data-id="'+esc(s.id)+'">Reset</button></div></div>').join(""):'<div class="empty"><b>No sections yet</b>Save a Markdown draft with headings to create section review controls.</div>'}
-function seoHtml(p){return '<section class="panel"><div class="panel-head"><h2>SEO quality</h2><div class="score">'+p.seo.score+'</div></div><div class="panel-body">'+p.seo.checks.map(c=>'<div class="check"><span>'+esc(c.label)+'<br><span class="metric-note">'+esc(c.detail)+'</span></span><b class="'+(c.passed?"pass":"fail")+'">'+(c.passed?"✓":"!")+'</b></div>').join("")+'</div></section>'}
+function sectionsHtml(p){return p.sections.length?p.sections.map(s=>'<div class="section"><div class="sectiontop"><b>'+esc(s.title)+'</b>'+status(s.reviewStatus)+'</div><div class="path">H'+(s.level||"—")+' · '+s.body.split(/\s+/).filter(Boolean).length+' words</div><div class="sectionbody">'+esc(s.body||"No body copy yet")+'</div>'+(s.reviewNote?'<p class="notice">Review note · '+esc(s.reviewNote)+'</p>':"")+'<div class="sectactions"><button class="btn sm" data-review="approved" data-id="'+esc(s.id)+'">✓ Approve</button><button class="btn sm danger" data-review="rejected" data-id="'+esc(s.id)+'">Request changes</button><button class="btn sm" data-review="pending" data-id="'+esc(s.id)+'">Reset</button></div></div>').join(""):'<div class="empty"><b>No sections yet</b>Save a Markdown draft with headings to create section review controls.</div>'}
+function seoHtml(p){return '<section class="panel"><div class="panel-head"><h2>SEO quality</h2><div class="score">'+p.seo.score+'</div></div><div class="panel-body">'+p.seo.checks.map(c=>'<div class="check"><span>'+esc(c.label)+'<br><span class="metric-note">'+esc(c.detail)+'</span></span><b class="'+(c.passed?"pass":"fail")+'">'+(c.passed===null?"Unknown":c.passed?"✓":"!")+'</b></div>').join("")+'</div></section>'}
 function variantHtml(v,p) {
   const current = v.kind === "headline"
     ? (p.draft.match(/^#\s+(.+)$/m)?.[1] || "No current H1")
@@ -83,9 +83,9 @@ function pageView() {
     ' statements to review</p></div><span class="tag ' + (!flags.length ? "good" : "needs-evidence") + '">' +
     (!flags.length ? "Clear" : "Review") + '</span></div>' +
     '<button id="publish" class="btn primary" style="width:100%;margin-top:11px" ' +
-    (!allApproved || flags.length || S.dirty || !p.hasDraft || !S.data.siteConfigured ? "disabled" : "") +
+    (!allApproved || flags.length || S.dirty || !p.hasDraft || p.publishIssue ? "disabled" : "") +
     '>Publish approved copy ↗</button><p class="metric-note" style="line-height:1.5;margin-top:8px">' +
-    (S.data.siteConfigured ? "Writes to an explicitly mapped file and unique marker pair." : "Publishing is not configured. Start with --site-dir.") +
+    esc(p.publishIssue || "Writes to a checked destination with unique markers.") +
     '</p></div></section>';
   const claimsPanel =
     '<section class="panel"><div class="panel-head"><h2>Claim alerts</h2></div><div class="panel-body">' +
@@ -126,14 +126,14 @@ function researchView(){
    researchField("Notes / limitations","evidence-notes-"+i,item.notes||"",{area:true})+
    '</div></article>').join("");
  const competitorHtml=competitors.map((item,i)=>{
-   const observations=(item.observations||[]).map(o=>(o.area||"Observation")+" | "+(o.claim||"")).join("\n");
+  const observations=(item.observations||[]).map(o=>(o.area||"Observation")+" | "+(o.claim||"")+" | "+(o.evidenceIds||[]).join(", ")).join("\n");
    return '<article class="research-card" data-competitor-card="'+i+'"><div class="research-title"><h3>Competitor '+(i+1)+'</h3><button class="btn sm danger" data-remove-competitor="'+i+'">Remove</button></div><div class="research-grid">'+
     researchField("Competitor / alternative name","competitor-name-"+i,item.name||"")+
     researchField("Public website URL","competitor-url-"+i,item.website||"")+
     researchField("Positioning observed (not a verified product claim)","competitor-positioning-"+i,item.positioning||"")+
     researchField("Audiences (one per line)","competitor-audiences-"+i,item.audiences||[],{area:true})+
     researchField("Offers / products shown (one per line)","competitor-offers-"+i,item.offers||[],{area:true})+
-    researchField("Observations (one per line: area | what you actually saw)","competitor-observations-"+i,observations,{area:true,placeholder:"Homepage message | The page describes an intake workflow"})+
+    researchField("Observations (one per line: area | observation | source IDs separated by commas)","competitor-observations-"+i,observations,{area:true,placeholder:"Homepage message | The page describes an intake workflow"})+
     researchField("Evidence IDs supporting these observations","competitor-evidence-"+i,item.evidenceIds||[],{hint:"Comma-separated IDs from the source records above"})+
     '</div><div class="research-small">Do not infer quality, popularity, market share or customer sentiment from a headline or a limited page crawl.</div></article>'
  }).join("");
@@ -176,50 +176,102 @@ function readResearchForm(){
   const val=id=>card.querySelector("#"+id)?.value?.trim()||"";
   const lines=val("competitor-observations-"+index).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const refs=val("competitor-evidence-"+index).split(/[\n,]/).map(x=>x.trim()).filter(Boolean);
-  const observations=lines.map(line=>{const i=line.indexOf("|");return {area:i<0?"Public website observation":line.slice(0,i).trim(),claim:i<0?line:line.slice(i+1).trim(),evidenceIds:refs}});
+    const observations=lines.map(line=>{
+      const parts=line.split("|").map(x=>x.trim());
+      const area=parts.length===1?"Public website observation":parts.shift();
+      const evidenceIds=parts.length>1?parts.pop().split(",").map(x=>x.trim()).filter(Boolean):refs;
+      const claim=parts.join(" | ");
+      const prior=(old.observations||[]).find(o=>o.area===area && o.claim===claim);
+      return {...prior,area,claim,evidenceIds};
+    });
   return {...old,name:val("competitor-name-"+index),website:val("competitor-url-"+index),positioning:val("competitor-positioning-"+index),audiences:val("competitor-audiences-"+index).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),offers:val("competitor-offers-"+index).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),evidenceIds:refs,observations};
  });
  return research;
 }
 async function saveResearch(){
  try{
+  const pendingProvider=S.providerDirty?["ai-provider","ai-base-url","ai-model","ai-key-env"].map(id=>[id,$("#"+id).value]):[];
   const research=readResearchForm();
-  await api("/api/save-research",{research});
+  await api("/api/save-research",{research,researchRevision:S.data.researchRevision});
+  S.researchDirty=false;S.savedResearch=null;
   await refresh();
+  for(const [id,value] of pendingProvider) $("#"+id).value=value;
   toast("Research saved. Run Analyze to refresh strategy and approvals.");
  }catch(e){toast(e.message)}
 }
 async function saveAiProvider(){
  try{
+  if(S.researchDirty){toast("Save research before changing providers.");return}
   const providerConfig={provider:$("#ai-provider").value,baseUrl:$("#ai-base-url").value.trim(),model:$("#ai-model").value.trim(),apiKeyEnv:$("#ai-key-env").value.trim()};
-  await api("/api/save-ai-provider",{providerConfig});
+  await api("/api/save-ai-provider",{providerConfig,researchRevision:S.data.researchRevision});
+  S.providerDirty=false;
   await refresh();
   toast("AI provider settings saved. No key was stored.");
  }catch(e){toast(e.message)}
 }
 async function generateAiReview(){
- if(!$("#ai-consent")?.checked){toast("Please tick the consent box before sending any research to an AI provider.");return}
- if(!confirm("Send the business facts, evidence source details and competitor observations to the selected AI provider for this review?"))return;
- try{await api("/api/generate-ai-review",{consent:true});await refresh();toast("AI review generated. Check evidence IDs and human-review caveats before using it.")}catch(e){toast(e.message)}
+  if(S.researchDirty || S.providerDirty){toast("Save changes before generating a review.");return}
+  const ai=S.data.project.aiProvider;
+  if(!$("#ai-consent")?.checked){toast("Confirm consent before generating a review.");return}
+  if(!confirm("Send saved research "+S.data.researchRevision.slice(0,10)+" to "+(ai.baseUrl||ai.provider)+" using "+(ai.model||"default")+"?"))return;
+  try{await api("/api/generate-ai-review",{consent:true,researchRevision:S.data.researchRevision});await refresh();toast("AI review generated. Check evidence and caveats.")}catch(e){toast(e.message)}
 }
 function researchViewActions(){
- $$("[data-research-tab]").forEach(button=>button.onclick=()=>{S.researchTab=button.dataset.researchTab;render()});
+  $$("[data-research-tab]").forEach(button=>button.onclick=()=>{if(!leave())return;S.researchTab=button.dataset.researchTab;render()});
+  $$(".research-section input,.research-section textarea,.research-section select").forEach(field=>field.oninput=()=>{
+    if(field.id==="ai-consent")return;
+    if(field.id.startsWith("ai-")) S.providerDirty=true;
+    else S.researchDirty=true;
+  });
 
  const save=$("#save-research");if(save)save.onclick=saveResearch;
  const saveProvider=$("#save-ai-provider");if(saveProvider)saveProvider.onclick=saveAiProvider;
  const generate=$("#generate-ai-review");if(generate)generate.onclick=generateAiReview;
- const addEvidence=$("#add-evidence");if(addEvidence)addEvidence.onclick=()=>{S.data.research=readResearchForm();S.data.research.evidence.push({id:"source-"+String(S.data.research.evidence.length+1).padStart(3,"0"),kind:"first-party",status:"user-provided",claim:"",sourceTitle:"",sourceUrl:"",publishedAt:"",accessedAt:new Date().toISOString().slice(0,10),notes:""});render()};
- const addCompetitor=$("#add-competitor");if(addCompetitor)addCompetitor.onclick=()=>{S.data.research=readResearchForm();S.data.research.competitors.push({name:"",website:"",positioning:"",audiences:[],offers:[],evidenceIds:[],observations:[]});render()};
- $$("[data-remove-evidence]").forEach(button=>button.onclick=()=>{S.data.research=readResearchForm();S.data.research.evidence.splice(Number(button.dataset.removeEvidence),1);render()});
- $$("[data-remove-competitor]").forEach(button=>button.onclick=()=>{S.data.research=readResearchForm();S.data.research.competitors.splice(Number(button.dataset.removeCompetitor),1);render()});
+ const addEvidence=$("#add-evidence");if(addEvidence)addEvidence.onclick=()=>{if(!captureResearch())return;S.data.research.evidence.push({id:"source-"+String(S.data.research.evidence.length+1).padStart(3,"0"),kind:"first-party",status:"user-provided",claim:"",sourceTitle:"",sourceUrl:"",publishedAt:"",accessedAt:new Date().toISOString().slice(0,10),notes:""});render()};
+ const addCompetitor=$("#add-competitor");if(addCompetitor)addCompetitor.onclick=()=>{if(!captureResearch())return;S.data.research.competitors.push({name:"",website:"",positioning:"",audiences:[],offers:[],evidenceIds:[],observations:[]});render()};
+ $$("[data-remove-evidence]").forEach(button=>button.onclick=()=>{if(!captureResearch())return;S.data.research.evidence.splice(Number(button.dataset.removeEvidence),1);render()});
+ $$("[data-remove-competitor]").forEach(button=>button.onclick=()=>{if(!captureResearch())return;S.data.research.competitors.splice(Number(button.dataset.removeCompetitor),1);render()});
  $$("[data-research-command]").forEach(button=>button.onclick=()=>toast("Save the research, then run the two commands shown above from your Unslop repository root."));
 }
 function render(){if(!S.data)return;$$("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===S.view));$("#main").innerHTML=S.view==="pages"&&S.slug?pageView():({overview,pages:pageList,claims:claimsView,competitors:researchView}[S.view]||overview)();wire();if(S.view==="competitors")researchViewActions()}
-function wire(){$$("[data-view]").forEach(b=>b.onclick=()=>{if(S.dirty&&!confirm("Discard unsaved changes?"))return;S.view=b.dataset.view;S.slug=null;S.dirty=false;S.tab="write";render()});$$("[data-go]").forEach(b=>b.onclick=()=>{S.view=b.dataset.go;S.slug=null;S.dirty=false;render()});$$("[data-page]").forEach(b=>b.onclick=()=>{if(S.dirty&&!confirm("Discard unsaved changes?"))return;S.slug=b.dataset.page;S.view="pages";S.dirty=false;S.tab="write";S.editor=selected().draft||selected().starter;render()});const q=$("#q");if(q)q.oninput=()=>{S.query=q.value;const pos=q.selectionStart;render();$("#q").focus();$("#q").setSelectionRange(pos,pos)};const f=$("#f");if(f){f.value=S.filter;f.onchange=()=>{S.filter=f.value;render()}}const e=$("#editor");if(e)e.oninput=()=>{S.editor=e.value;S.dirty=true;$("#save").disabled=false};const save=$("#save");if(save)save.onclick=saveDraft;$$("[data-review]").forEach(b=>b.onclick=()=>review(b.dataset.id,b.dataset.review));$$("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render()});const kind=$("#kind");if(kind)kind.onchange=()=>$("#sectionchoice").style.display=kind.value==="section"?"block":"none";const add=$("#addvariant");if(add)add.onclick=addVariant;$$("[data-promote]").forEach(b=>b.onclick=()=>promote(b.dataset.promote));const pub=$("#publish");if(pub)pub.onclick=publish}
-async function saveDraft(){try{await api("/api/save-draft",{slug:S.slug,content:$("#editor").value});S.dirty=false;S.editor=$("#editor").value;await refresh();toast("Draft saved. Review the current sections before approval.")}catch(e){toast(e.message)}}
-async function review(id,status){let note="";if(status==="rejected")note=prompt("What should change? (optional)")||"";try{await api("/api/review",{slug:S.slug,sectionId:id,status,note});await refresh();toast(status==="approved"?"Section approved":"Review updated")}catch(e){toast(e.message)}}
+function wire(){$$("[data-view]").forEach(b=>b.onclick=()=>{if(!leave())return;S.view=b.dataset.view;S.slug=null;S.dirty=false;S.tab="write";render()});$$("[data-go]").forEach(b=>b.onclick=()=>{if(!leave())return;S.view=b.dataset.go;S.slug=null;S.dirty=false;render()});$$("[data-page]").forEach(b=>b.onclick=()=>{if(!leave())return;S.slug=b.dataset.page;S.view="pages";S.dirty=false;S.tab="write";S.editor=selected().draft||selected().starter;render()});const q=$("#q");if(q)q.oninput=()=>{S.query=q.value;const pos=q.selectionStart;render();$("#q").focus();$("#q").setSelectionRange(pos,pos)};const f=$("#f");if(f){f.value=S.filter;f.onchange=()=>{S.filter=f.value;render()}}const e=$("#editor");if(e)e.oninput=()=>{S.editor=e.value;S.dirty=true;$("#save").disabled=false;$$("[data-review],#publish").forEach(b=>b.disabled=true)};const save=$("#save");if(save)save.onclick=saveDraft;$$("[data-review]").forEach(b=>{b.disabled=S.dirty||!selected()?.hasDraft;b.onclick=()=>review(b.dataset.id,b.dataset.review)});$$("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render()});const kind=$("#kind");if(kind)kind.onchange=()=>$("#sectionchoice").style.display=kind.value==="section"?"block":"none";const add=$("#addvariant");if(add)add.onclick=addVariant;$$("[data-promote]").forEach(b=>b.onclick=()=>promote(b.dataset.promote));const pub=$("#publish");if(pub)pub.onclick=publish}
+async function saveDraft(){
+  const p=selected(),content=$("#editor").value;
+  try {
+    const result=await api("/api/save-draft",{slug:p.slug,revision:p.revision,content});
+    if(S.slug!==p.slug) return;
+    S.data=result.state;
+    S.dirty=S.editor!==content;
+    render();
+    toast(S.dirty?"New edits still need saving.":"Draft saved. Review the current sections before approval.");
+  } catch(e){toast(e.message)}
+}
+async function review(id,status){
+  if(S.dirty){toast("Save your edits before reviewing.");return}
+  const note=status==="rejected"?prompt("What should change? (optional)"):"";
+  if(note===null)return;
+  const p=selected();
+  try{
+    await api("/api/review",{slug:p.slug,revision:p.revision,sectionId:id,sectionHash:p.sections.find(s=>s.id===id).hash,status,note});
+    await refresh();toast(status==="approved"?"Section approved":"Review updated");
+  }catch(e){toast(e.message)}
+}
 async function addVariant(){try{await api("/api/variant",{slug:S.slug,kind:$("#kind").value,sectionId:$("#kind").value==="section"?$("#sectionid").value:null,text:$("#varianttext").value});S.tab="compare";await refresh();toast("Variation saved")}catch(e){toast(e.message)}}
-async function promote(id){if(S.dirty){toast("Save your edits first");return}if(!confirm("Promote this variation? Changed section approvals will be reset."))return;try{await api("/api/promote-variant",{slug:S.slug,id});await refresh();toast("Variation promoted to draft")}catch(e){toast(e.message)}}
-async function publish(){if(S.dirty||!confirm("Publish this approved copy to the mapped website file? A backup will be kept beside the file."))return;try{const r=await api("/api/publish",{slug:S.slug});await refresh();toast("Published to "+r.result.file+" · backup: "+r.result.backup)}catch(e){toast(e.message)}}
-$("#refresh").onclick=refresh;refresh();
+async function promote(id){if(S.dirty){toast("Save your edits first");return}if(!confirm("Promote this variation? Changed section approvals will be reset."))return;try{await api("/api/promote-variant",{slug:S.slug,id,revision:selected().revision});await refresh();toast("Variation promoted to draft")}catch(e){toast(e.message)}}
+async function publish(){if(S.dirty||!confirm("Publish this approved copy to the mapped website file? A backup will be kept beside the file."))return;try{const r=await api("/api/publish",{slug:S.slug,revision:selected().revision,destinationRevision:selected().destinationRevision});await refresh();toast("Published to "+r.result.file+" · backup: "+r.result.backup)}catch(e){toast(e.message)}}
+function leave(){
+  if((S.dirty || S.researchDirty || S.providerDirty) && !confirm("Discard unsaved changes?"))return false;
+  if(S.savedResearch)S.data.research=S.savedResearch;
+  S.savedResearch=null;
+  S.dirty=S.providerDirty=S.researchDirty=false;
+  return true;
+}
+function captureResearch(){
+  if(S.providerDirty){toast("Save research and provider settings before adding or removing rows.");return false}
+  S.savedResearch??=structuredClone(S.data.research);
+  S.data.research=readResearchForm();S.researchDirty=true;
+  return true;
+}
+window.addEventListener("beforeunload",e=>{if(S.dirty||S.providerDirty||S.researchDirty){e.preventDefault();e.returnValue=""}});
+$("#refresh").onclick=()=>{if(leave())refresh()};refresh();
 </script></body></html>
