@@ -5,7 +5,7 @@ You run a fictional pottery studio. Two friends want to know what the class cost
 ## Open the kit
 
 1. Install [Node.js](https://nodejs.org/) version 22 or newer. Choose the current LTS installer. Close and reopen any terminal windows after installation.
-2. Extract the ZIP into a writable folder. Keep all the files together. On Windows, double-click **START-HERE.cmd**. Windows might hide the last part of its name. On macOS or Linux, open a terminal in the extracted folder and run `node tutorial/start.mjs --open`.
+2. Extract the ZIP into a writable folder. Keep all the files together. On Windows, double-click **PRACTICE.cmd**. Windows might hide the last part of its name. On macOS or Linux, open a terminal in the extracted folder and run `node tutorial/start.mjs --open`.
 3. Leave the terminal window open. If your usual browser doesn't open or can't record, copy the full address starting with `http://127.0.0.1:` into desktop Chrome or Edge. The address can change on each launch.
 4. Click **Install & start practice**. It installs the skill inside the practice website and prepares an example project with sample research, positioning and sitemap. That setup is specific to this fictional exercise. Your personal agent settings stay unchanged.
 
@@ -46,7 +46,7 @@ Keep the practice folder private. Never upload the dashboard, the entire ZIP, re
 
 ## Resume, reset or stop
 
-- Stop the server with Ctrl+C in the terminal. Reopen START-HERE.cmd from the same folder and select Resume practice to continue.
+- Stop the server with Ctrl+C in the terminal. Reopen PRACTICE.cmd from the same folder and select Resume practice to continue.
 - Your work lives inside `.unslop-practice`. The sample project, mapped website and exported page are in separate subfolders. Keep the folder if you want to resume.
 - To start again without losing work, extract the original kit to a new folder. If setup was interrupted, do the same.
 - If you run the same kit in multiple browser tabs, refresh the second tab before making edits. If a recording is missing, check your browser's download settings and keep the practice tab in front while recording.

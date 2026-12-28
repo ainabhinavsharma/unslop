@@ -1,11 +1,9 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-where node >nul 2>nul
-if errorlevel 1 (
- echo Please install Node.js 22 or newer from https://nodejs.org/ and reopen START-HERE.cmd.
- pause
- exit /b 1
-)
-node tutorial/start.mjs --open
-if errorlevel 1 pause
+node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)" >nul 2>nul
+if errorlevel 1 goto offline
+node studio/start.mjs --open
+if not errorlevel 1 exit /b 0
+:offline
+start "" "%~dp0index.html"

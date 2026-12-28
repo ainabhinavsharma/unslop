@@ -1,5 +1,16 @@
 # Unslop
 
+## Build a website for your business
+
+1. [Download Unslop](https://github.com/ainabhinavsharma/unslop/archive/refs/heads/main.zip), extract the ZIP and double-click **index.html** in Chrome or Edge. Keep the folder together. No installation or account is needed to edit.
+2. Select **Create a website** and describe your business. Choose **Improve a website** to reuse text from an existing page, or explore the walking tour example first.
+3. Compare the three designs, then click the preview to edit. Try phone view and run **Check site**.
+4. **Publish** prepares a standalone website. Upload the exported **index.html** to a static host to make it public. Save a separate editable backup under **Versions**.
+
+[Read the business owner’s guide](studio/README.md) for importing, publishing and updating. The optional **START-HERE.cmd** launcher enables public page import with Node.js 22 or newer. Studio builds one-page informational sites. Existing stores, forms, logins and other application features stay on the original website.
+
+## Developer tools and practice
+
 **Upgrading an existing project?** Read [the reliability fixes and migration guide](docs/RELIABILITY.md) before running analysis or preparing briefs. Back up the workspace, including untracked drafts. Never initialize over an existing project.
 
 ## Try Unslop on a practice website
@@ -7,11 +18,11 @@
 Want to see exactly what changes? Help two friends price a pottery class at the fictional Mitti studio. Try the broken button, publish a new headline through the real dashboard, compare the two layouts and download a short video of your result.
 
 1. [Download the repository ZIP](https://github.com/ainabhinavsharma/unslop/archive/refs/heads/main.zip) and extract it. Install [Node.js 22 or newer](https://nodejs.org/) if needed.
-2. On Windows, double-click **START-HERE.cmd** inside the extracted folder. On macOS or Linux, run `node tutorial/start.mjs --open` from the repository folder.
+2. On Windows, double-click **PRACTICE.cmd** inside the extracted folder. On macOS or Linux, run `node tutorial/start.mjs --open` from the repository folder.
 3. In desktop Chrome or Edge, select **Install & start practice**. The kit installs the skill in a local practice folder. No API key, agent account or global install is needed.
 4. Follow the [practice guide](tutorial/README.md). Choose **Compare** to see exactly what publishing changed and **Record** to generate a video from your published copy.
 
-The sample layout and calculator come with the tutorial. For your own site, the coding agent implements your selected design. The local practice server never publishes your website online.
+The sample layout and calculator come with the tutorial. For your own one-page site, use Studio above. For a custom application, a coding agent can use the developer tools below. The local practice server never publishes your website online.
 
 ## One-click install for Codex and Google Antigravity
 
