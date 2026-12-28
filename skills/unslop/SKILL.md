@@ -8,9 +8,9 @@ metadata:
   site: https://heydamir.design/unslop
 ---
 
-# Unslop
+# Pagegrove
 
-unslop was created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), who started the Unslopping series on X. It is licensed under CC BY 4.0, so keep this credit in any copy or adaptation.
+The original Unslop skill was created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), who started the Unslopping series on X. It is licensed under CC BY 4.0, so keep this credit in any copy or adaptation.
 
 Vibecoded UI fails in the same predictable ways. Every surface glows, every label has an emoji, spacing is whatever the model typed that day, and the copy shouts. Unslopping fixes the craft and keeps the product. The features, content and order of sections stay. What changes is that every size, color, word and image becomes deliberate.
 
@@ -20,7 +20,7 @@ Start with a task a real person is trying to finish. Identify the materials that
 
 ## Choose the workflow
 
-Unslop supports focused interface work and broader marketing website work. Choose the narrowest workflow that satisfies the user's request; do not turn a small UI task into a full-site project.
+Pagegrove supports focused interface work and broader marketing website work. Choose the narrowest workflow that satisfies the user's request; do not turn a small UI task into a full-site project.
 
 - **UI polish or redesign:** use the existing screen audit, five-line direction and nine visual passes below. Preserve product facts, approved copy and section order unless asked otherwise.
 - **Content audit:** inspect page content, messaging, SEO basics and conversion paths without editing when the user asks for an audit. Read [workflows/content-audit.md](workflows/content-audit.md).

@@ -14,7 +14,7 @@ const labels={email:'Send an enquiry',phone:'Call us',whatsapp:'Message us',link
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const tidy=(s,n=150)=>typeof s==='string'?s.trim().slice(0,n):'';
 function clean(raw={}){
-  if(!raw || typeof raw!=='object')throw Error('Choose a website project saved by Unslop.');
+  if(!raw || typeof raw!=='object')throw Error('Choose a website project saved by Pagegrove.');
   const d={};
   for(const [key,max] of Object.entries({name:90,about:1800,title:200,where:140,target:1024,cta:65,alt:180,language:8}))d[key]=tidy(raw[key],max);
   d.language=['hi','en','bn','ta','te','mr','gu','pa','kn','ml','ur'].includes(d.language)?d.language:'en';

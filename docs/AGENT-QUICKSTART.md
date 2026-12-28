@@ -1,6 +1,6 @@
-# Unslop with Codex and Google Antigravity
+# Pagegrove with Codex and Google Antigravity
 
-This guide covers the same Unslop skill and workflows in both agents. The scripts and project data are shared; only the skill discovery location and the way you invoke a skill differ.
+This guide covers the same Pagegrove skill and workflows in both agents. The scripts and project data are shared; only the skill discovery location and the way you invoke a skill differ.
 
 ## One-command installation
 
@@ -41,7 +41,7 @@ node /path/to/unslop/install.mjs --scope project --project-dir .
 
 The project installation goes to `.agents/skills/unslop/`, the shared workspace skill location supported by both Codex and Antigravity. Commit that folder if your team wants to share the skill with the project.
 
-The installer requires Node.js 22+, uses only Node.js built-in modules, copies the complete skill (instructions, workflows, references, dashboard and scripts), and backs up an existing Unslop skill folder before replacing it. It does not install Node.js, Git, Codex or Antigravity for you.
+The installer requires Node.js 22+, uses only Node.js built-in modules, copies the complete skill (instructions, workflows, references, dashboard and scripts), and backs up an existing Pagegrove skill folder before replacing it. It does not install Node.js, Git, Codex or Antigravity for you.
 
 ## Where it installs
 
@@ -62,7 +62,7 @@ The installed folder must contain `SKILL.md`, `scripts/`, `workflows/` and `refe
 
 ## Guided project setup for beginners
 
-From the Unslop repository root, run:
+From the Pagegrove repository root, run:
 
 ```bash
 node skills/unslop/scripts/website-project.mjs init --interactive --out ../example-project
@@ -76,17 +76,17 @@ Once installed, open the website repository in the agent and use the skill. The 
 
 | Goal | Prompt to use |
 |---|---|
-| Full website audit without edits | `Use Unslop to audit this website's content, UX, visual design, SEO basics and conversion journey. Do not edit files yet.` |
-| UI polish / redesign | `Use Unslop's visual-design workflow to improve this screen. Preserve features, content and behaviour; show me the audit and design direction first.` |
-| Business & competitor intelligence | `Use Unslop to build a fact-based business brief and competitor landscape. Separate sourced facts, user statements, hypotheses and unknowns.` |
-| New website / complete rebuild | `Use Unslop's one-stop website workflow. Research and propose positioning and sitemap first; wait for my approval before implementation.` |
-| Content production | `Use Unslop to prepare complete page drafts from the approved strategy, voice guide and evidence ledger. Do not invent proof.` |
-| Content dashboard | `Use Unslop to prepare the content dashboard for the project and tell me the exact command and URL to open it.` |
-| Final QA | `Use Unslop to review the implementation against the approved sitemap, content, accessibility basics, responsive behaviour and existing tests. Report checks and gaps honestly.` |
+| Full website audit without edits | `Use Pagegrove to audit this website's content, UX, visual design, SEO basics and conversion journey. Do not edit files yet.` |
+| UI polish / redesign | `Use Pagegrove's visual-design workflow to improve this screen. Preserve features, content and behaviour; show me the audit and design direction first.` |
+| Business & competitor intelligence | `Use Pagegrove to build a fact-based business brief and competitor landscape. Separate sourced facts, user statements, hypotheses and unknowns.` |
+| New website / complete rebuild | `Use Pagegrove's one-stop website workflow. Research and propose positioning and sitemap first; wait for my approval before implementation.` |
+| Content production | `Use Pagegrove to prepare complete page drafts from the approved strategy, voice guide and evidence ledger. Do not invent proof.` |
+| Content dashboard | `Use Pagegrove to prepare the content dashboard for the project and tell me the exact command and URL to open it.` |
+| Final QA | `Use Pagegrove to review the implementation against the approved sitemap, content, accessibility basics, responsive behaviour and existing tests. Report checks and gaps honestly.` |
 
 ### Start a website project
 
-Run these commands from the cloned Unslop repository:
+Run these commands from the cloned Pagegrove repository:
 
 ```bash
 # Existing website
@@ -135,4 +135,4 @@ Use this checklist for each release. A passing filesystem/installer test confirm
 
 ## What the agents do not install
 
-Codex and Antigravity provide the model, tools and permissions. Unslop supplies reusable instructions and local scripts. Installing Unslop does not grant website access, browser automation, paid API access or credentials. Optional AI enrichment still requires a separately configured provider and the user's own credentials. Some scripts (for example, screenshot/video capture) may have optional external runtime requirements documented by the relevant workflow.
+Codex and Antigravity provide the model, tools and permissions. Pagegrove supplies reusable instructions and local scripts. Installing Pagegrove does not grant website access, browser automation, paid API access or credentials. Optional AI enrichment still requires a separately configured provider and the user's own credentials. Some scripts (for example, screenshot/video capture) may have optional external runtime requirements documented by the relevant workflow.

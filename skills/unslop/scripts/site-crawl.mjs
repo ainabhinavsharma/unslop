@@ -537,7 +537,7 @@ export function renderContentPlan(plan) {
 
 export function renderReport(result) {
   const lines = [
-    "# Unslop website intelligence report", "",
+    "# Pagegrove website intelligence report", "",
     "- **Start URL:** " + result.startUrl,
     "- **Generated:** " + result.generatedAt,
     "- **HTML pages inspected:** " + result.analysis.pagesCrawled,

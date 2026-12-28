@@ -1,4 +1,4 @@
 interface:
-  display_name: "Unslop"
+  display_name: "Pagegrove"
   short_description: "Audit, create and improve websites with strong content, design and UX"
   default_prompt: "Use $unslop to audit, create or improve this website. Preserve verified facts and approved brand decisions."

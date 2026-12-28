@@ -22,4 +22,4 @@ $argsList = @($installer, "--agent", $Agent, "--scope", $Scope)
 if ($ProjectDir) { $argsList += @("--project-dir", $ProjectDir) }
 if ($HomeDirectory) { $argsList += @("--home", $HomeDirectory) }
 & node @argsList
-if ($LASTEXITCODE -ne 0) { throw "Unslop installer exited with code $LASTEXITCODE." }
+if ($LASTEXITCODE -ne 0) { throw "Pagegrove installer exited with code $LASTEXITCODE." }

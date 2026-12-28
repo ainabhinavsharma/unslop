@@ -437,7 +437,7 @@ export async function generateAiResearchReview({
   } else {
     endpoint = config.baseUrl.endsWith("/chat/completions") ? config.baseUrl : config.baseUrl + "/chat/completions";
     const key = env[config.apiKeyEnv];
-    if (!key) throw new Error("The " + config.apiKeyEnv + " environment variable is not set. Set it before starting Unslop; the key is never saved in project.json.");
+    if (!key) throw new Error("The " + config.apiKeyEnv + " environment variable is not set. Set it before starting Pagegrove; the key is never saved in project.json.");
     headers.authorization = "Bearer " + key;
   }
   const payload = aiReviewInput(research, intelligence);

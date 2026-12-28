@@ -22,7 +22,7 @@ test("practice installation, approval, isolated deployment and reopening",async 
   const home=async()=> (await (await fetch(app.host+"/api/state")).json()).pages.find(p=>p.slug==="/");
   assert.equal((await fetch(app.host+"/install",{method:"POST"})).status,403);
   assert.ok((await post("/install")).ok);
-  assert.match(await readFile(join(app.dir,"website/.agents/skills/unslop/SKILL.md"),"utf8"),/Unslop/);
+  assert.match(await readFile(join(app.dir,"website/.agents/skills/unslop/SKILL.md"),"utf8"),/Pagegrove/);
   assert.equal((await post("/api/save-research")).status,400);
   const original=await (await fetch(app.host+"/original")).text();
   assert.equal((await post("/api/generate-ai-review")).status,400);

@@ -1,4 +1,4 @@
-# Your first Unslop website
+# Your first Pagegrove website
 
 You run a fictional pottery studio. Two friends want to know what the class costs and whether they need to bring anything. Start with the original page. When you finish, they should be able to calculate ₹1,800 for two people and save a visit plan on their phone.
 
@@ -36,7 +36,7 @@ If clipboard access is blocked, select the text in the popup, copy it and press 
 - In Design review, add a reference note with a source, a lesson and a direction. Observe how the shortlist changes. Prefer a direction, reject it, then select it under other directions and reset feedback. A new reference can make your earlier decision stale.
 - Inspect the SEO checks and claims in the real dashboard. Try saving the unsupported phrase “Guaranteed results” in a draft. Check the alert, remove the phrase and save again. Automatic checks can miss problems and flag ordinary words. Use your own judgement.
 - Open Content pages to inspect suggested outlines for other routes. Publishing is connected only to the sample homepage. Business research and online provider changes are disabled in this practice kit. Use a separate project for your real facts and optional AI settings.
-- The Deploy screen includes **Copy agent request**. Open a backup copy of your website in Codex or Antigravity. Paste that request and tell the agent where you extracted Unslop. Review the initial screenshots, evidence, alternatives and proposed edits before the agent implements them. See the [agent guide](../docs/AGENT-QUICKSTART.md) for more workflows.
+- The Deploy screen includes **Copy agent request**. Open a backup copy of your website in Codex or Antigravity. Paste that request and tell the agent where you extracted Pagegrove. Review the initial screenshots, evidence, alternatives and proposed edits before the agent implements them. See the [agent guide](../docs/AGENT-QUICKSTART.md) for more workflows.
 
 ## Put a reviewed page online
 

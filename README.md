@@ -1,8 +1,8 @@
-# Unslop
+# Pagegrove Studio
 
 ## Build a website for your business
 
-1. [Download Unslop](https://github.com/ainabhinavsharma/unslop/archive/refs/heads/main.zip), extract the ZIP and double-click **index.html** in Chrome or Edge. Keep the folder together. No installation or account is needed to edit.
+1. [Download Pagegrove](https://github.com/ainabhinavsharma/unslop/archive/refs/heads/main.zip), extract the ZIP and double-click **index.html** in Chrome or Edge. Keep the folder together. No installation or account is needed to edit.
 2. Select **Create a website** and describe your business. Choose **Improve a website** to reuse text from an existing page, or explore the walking tour example first.
 3. Compare the three designs, then click the preview to edit. Try phone view and run **Check site**.
 4. **Publish** prepares a standalone website. Upload the exported **index.html** to a static host to make it public. Save a separate editable backup under **Versions**.
@@ -13,7 +13,7 @@
 
 **Upgrading an existing project?** Read [the reliability fixes and migration guide](docs/RELIABILITY.md) before running analysis or preparing briefs. Back up the workspace, including untracked drafts. Never initialize over an existing project.
 
-## Try Unslop on a practice website
+## Try Pagegrove on a practice website
 
 Want to see exactly what changes? Help two friends price a pottery class at the fictional Mitti studio. Try the broken button, publish a new headline through the real dashboard, compare the two layouts and download a short video of your result.
 
@@ -26,7 +26,7 @@ The sample layout and calculator come with the tutorial. For your own one-page s
 
 ## One-click install for Codex and Google Antigravity
 
-Unslop now includes a shared installer for both agents. Install Node.js 22+ and Git, clone this repository, then run a single command:
+Pagegrove now includes a shared installer for both agents. Install Node.js 22+ and Git, clone this repository, then run a single command:
 
 **Windows (PowerShell):**
 ```powershell
@@ -42,7 +42,7 @@ cd unslop
 bash ./install.sh
 ```
 
-The installer checks the Node.js version, detects available Codex and Antigravity installations, selects their supported skill folders, copies the complete Unslop skill, and backs up an existing Unslop folder before replacing it. If detection is inconclusive, it installs to both standard global locations. It does not install the agent applications or grant credentials/permissions.
+The installer checks the Node.js version, detects available Codex and Antigravity installations, selects their supported skill folders, copies the complete Pagegrove skill, and backs up an existing Pagegrove folder before replacing it. If detection is inconclusive, it installs to both standard global locations. It does not install the agent applications or grant credentials/permissions.
 
 - Codex global: `~/.agents/skills/unslop/` (or `$CODEX_HOME/skills/unslop/`)
 - Antigravity App / IDE / CLI global: `~/.gemini/config/skills/unslop/`
@@ -58,7 +58,7 @@ To select an agent explicitly: `node install.mjs --agent codex`, `--agent antigr
 
 **An AI-assisted website strategy, content and design toolkit for founders, marketers, interns and developers.**
 
-Unslop helps a team move from an unclear website brief to a researched, planned, written, reviewed and implementation-ready website. It combines an AI coding-agent skill with local Node.js tools and a browser-based Content Intelligence Dashboard.
+Pagegrove helps a team move from an unclear website brief to a researched, planned, written, reviewed and implementation-ready website. It combines an AI coding-agent skill with local Node.js tools and a browser-based Content Intelligence Dashboard.
 
 Use it to:
 - Audit an existing website's content, user experience, visual design, SEO basics and conversion journey.
@@ -69,17 +69,17 @@ Use it to:
 - Track claims and evidence, check basic content quality and prepare approved copy for a website codebase.
 - Improve an interface with a product-specific visual direction instead of generic AI-generated styling.
 
-> **What Unslop is — and is not**
+> **How the developer tools fit in**
 >
-> Unslop is a toolkit used inside a coding agent such as Claude Code, OpenAI Codex or Google Antigravity. It is not a hosted website builder, a public SaaS dashboard or an automatic deployment service. Your coding agent works with your website code; Unslop provides the workflow, research files, review controls and local dashboard.
+> Pagegrove Studio builds standalone sites in your browser. For larger projects, use the bundled coding-agent tools and local content dashboard. The existing skill identifier `$unslop`, installation paths and repository URL remain compatible with earlier releases.
 
-## See Unslop in action
+## See Pagegrove in action
 
 The repository includes real visual reference assets and a browser-recorded walkthrough of the shipped Content Intelligence Dashboard.
 
 | Dashboard visual example | Website hero visual example |
 |---|---|
-| ![Unslop dashboard visual example](skills/unslop/references/refs/unslop-dashboard-after.webp) | ![Unslop website hero visual example](skills/unslop/references/refs/unslop-hero-after.webp) |
+| ![Pagegrove dashboard visual example](skills/unslop/references/refs/unslop-dashboard-after.webp) | ![Pagegrove website hero visual example](skills/unslop/references/refs/unslop-hero-after.webp) |
 
 **[Watch the Content Intelligence Dashboard walkthrough (MP4)](docs/demos/content-dashboard-walkthrough.mp4)**
 
@@ -103,11 +103,11 @@ The walkthrough uses a fictional sample project to demonstrate the actual dashbo
 6. **Review** — use the dashboard to edit drafts, compare variations, approve sections and inspect evidence and SEO checks.
 7. **Publish safely** — map approved content to existing website files, inspect the Git diff, run the site's tests/build and deploy through the site's normal process.
 
-Human review remains essential. Unslop does not invent proof, decide business strategy on behalf of a founder or silently publish unapproved claims.
+Human review remains essential. Pagegrove does not invent proof, decide business strategy on behalf of a founder or silently publish unapproved claims.
 
 ## What a startup can get out of it
 
-For startups supported through DBERT startup programmes, Unslop can provide a practical, repeatable website and go-to-market content workflow:
+For startups supported through DBERT startup programmes, Pagegrove can provide a practical, repeatable website and go-to-market content workflow:
 
 - A clearer articulation of the startup's product, customer, problem and value proposition.
 - A documented view of competitor messaging and potential market-positioning gaps.
@@ -116,7 +116,7 @@ For startups supported through DBERT startup programmes, Unslop can provide a pr
 - A reviewable handoff between founders, interns, designers and developers.
 - A local content workspace that helps a small team manage drafts and approvals without introducing a separate hosted content platform.
 
-These are workflow benefits, not guaranteed business outcomes. Unslop does not promise traffic, search rankings, leads, funding, sales or product-market fit. Those outcomes depend on the startup, its market, execution and measurement.
+These are workflow benefits, not guaranteed business outcomes. Pagegrove does not promise traffic, search rankings, leads, funding, sales or product-market fit. Those outcomes depend on the startup, its market, execution and measurement.
 
 ## Scope and limitations
 
@@ -128,7 +128,7 @@ The dashboard is a local, single-user tool without authentication. Keep it on lo
 
 ## Developed under the DBERT Internship Program
 
-This upgraded and extended Unslop project is developed under the **[DBERT Internship Program](https://dbert.in/)**. It is intended to be useful as both a practical tool and a structured learning project: interns can practise business research, competitor analysis, website strategy, content development, evidence handling, design critique, implementation handoffs and quality assurance using one connected workflow.
+This upgraded and extended Pagegrove project is developed under the **[DBERT Internship Program](https://dbert.in/)**. It is intended to be useful as both a practical tool and a structured learning project: interns can practise business research, competitor analysis, website strategy, content development, evidence handling, design critique, implementation handoffs and quality assurance using one connected workflow.
 
 DBERT startup-programme teams may use the workflow to help participating startups organise website and marketing work. The startup remains responsible for its business decisions, factual claims, approvals and production deployment.
 
@@ -137,15 +137,15 @@ DBERT startup-programme teams may use the workflow to help participating startup
 
 ## Start here
 
-This guide is written for interns, marketers, founders and developers who are new to Unslop. You do not need to understand every script before starting. Follow the stages in order.
+This guide is written for interns, marketers, founders and developers who are new to Pagegrove. You do not need to understand every script before starting. Follow the stages in order.
 
-> **What is Unslop?**
+> **When should I use an agent?**
 >
-> Unslop is not a hosted website builder or a website you sign into. It is a set of instructions and tools that you use with a coding agent (such as Claude Code, Codex or Google Antigravity). The agent works with your website's code. The Unslop scripts create project files, research reports and a local Content Intelligence Dashboard to help people review the work.
+> For a simple business site, open Studio as described above. The rest of this guide covers projects where an agent works directly with your website’s code and prepares research reports and review files.
 
 ### The complete workflow
 
-1. **Install and open Unslop** — put the skill in your coding agent and open the website project you are working on.
+1. **Install and open Pagegrove** — put the skill in your coding agent and open the website project you are working on.
 2. **Create a website project** — provide the website URL or start with a business name.
 3. **Add real business information** — describe the offer, audience, problems, outcomes and supporting evidence.
 4. **Research and plan** — crawl the website, compare competitors and create strategy reports.
@@ -182,7 +182,7 @@ After cloning the repository and opening PowerShell in its root folder, run the 
 .\scripts\windows\Setup-Unslop.ps1
 ```
 
-The check confirms that Node.js 22 or newer, Git and the required Unslop files are available. It does not install software or change your project.
+The check confirms that Node.js 22 or newer, Git and the required Pagegrove files are available. It does not install software or change your project.
 
 Once you have created a project using the steps below, start its existing Content Intelligence Dashboard with:
 
@@ -198,7 +198,7 @@ If you have configured the optional, explicitly mapped publishing workflow, incl
 
 Open the URL printed in the PowerShell window (normally http://127.0.0.1:4173). Keep that window open while using the dashboard; press Ctrl+C to stop it. The original Node commands remain supported on Windows, macOS and Linux.
 
-### Get the Unslop repository
+### Get the Pagegrove repository
 
 Open a terminal (PowerShell on Windows, Terminal on macOS, or your Linux terminal) and run:
 
@@ -207,9 +207,9 @@ git clone https://github.com/ainabhinavsharma/unslop.git
 cd unslop
 ```
 
-Keep this folder available. The commands in this guide assume that your terminal is opened at the Unslop repository root.
+Keep this folder available. The commands in this guide assume that your terminal is opened at the Pagegrove repository root.
 
-### Install Unslop in your coding agent
+### Install Pagegrove in your coding agent
 
 **Codex and Google Antigravity:** use the one-command installer at the top of this README or follow the [agent quick-start](docs/AGENT-QUICKSTART.md). The installer detects supported agent locations and installs the same skill payload. You can also select `--agent codex`, `--agent antigravity` or `--agent both`.
 
@@ -226,13 +226,13 @@ Start a new Claude Code session or run `/reload-plugins` in an existing session.
 
 Open your website project in the coding agent and ask:
 
-> Use the Unslop skill. Explain which Unslop workflows are available and when you would use them. Do not edit any files yet.
+> Use the Pagegrove skill ($unslop). Explain which Pagegrove workflows are available and when you would use them. Do not edit any files yet.
 
 The agent should identify the audit, visual-design, marketing-content, one-stop website and dashboard workflows. If it cannot, check that the skill is installed in the correct folder and restart/reload the agent.
 
 ## 2. Create your first website project
 
-Run the commands from the root of the Unslop repository. The generated project folder can live beside this repository; it does not have to be inside it.
+Run the commands from the root of the Pagegrove repository. The generated project folder can live beside this repository; it does not have to be inside it.
 
 ### Beginner option: guided project setup
 
@@ -284,7 +284,7 @@ Do not delete project.json. It is the manifest that connects the workflow stages
 
 ## 3. Add business information and evidence
 
-The easiest way is to use the built-in **Business & competitors** editor in the Content Intelligence Dashboard. From the Unslop repository root, start it after creating your project:
+The easiest way is to use the built-in **Business & competitors** editor in the Content Intelligence Dashboard. From the Pagegrove repository root, start it after creating your project:
 
     .\scripts\windows\Start-Dashboard.ps1 -Project ..\example-project
 
@@ -342,7 +342,7 @@ Add competitor websites and observations in the competitors section. Keep each o
 
 ## 4. Generate business and competitor intelligence
 
-After you complete the research file, return to the Unslop repository root and run:
+After you complete the research file, return to the Pagegrove repository root and run:
 
 ```bash
 node skills/unslop/scripts/website-project.mjs validate --project ../example-project
@@ -460,15 +460,15 @@ The page briefs explain the purpose, audience, evidence needed and editorial ass
 
 Open the actual website codebase in your coding agent. Then give it a prompt like this (replace the project path if yours is different):
 
-> Read the Unslop project at ../example-project. Start with implementation/implementation-prompt.md, all files in implementation/page-briefs/, the approved sitemap and the content-production guidance. Inspect this website's existing framework, routes, styles, components and tests. Implement only the approved pages and positioning. Write complete page-specific copy into content-production/content-drafts/ first. Keep factual claims connected to the evidence ledger. Do not invent customer proof, pricing, features or results. Preserve the website's existing working features. Run the available checks and report what passed and what could not be tested.
+> Read the Pagegrove project at ../example-project. Start with implementation/implementation-prompt.md, all files in implementation/page-briefs/, the approved sitemap and the content-production guidance. Inspect this website's existing framework, routes, styles, components and tests. Implement only the approved pages and positioning. Write complete page-specific copy into content-production/content-drafts/ first. Keep factual claims connected to the evidence ledger. Do not invent customer proof, pricing, features or results. Preserve the website's existing working features. Run the available checks and report what passed and what could not be tested.
 
-Review the agent's plan and changes. You are responsible for confirming the result matches the approved scope. Unslop prepares the handoff; the coding agent performs the actual website code implementation.
+Review the agent's plan and changes. You are responsible for confirming the result matches the approved scope. Pagegrove prepares the handoff; the coding agent performs the actual website code implementation.
 
 ## 7. Open the Content Intelligence Dashboard
 
 The dashboard is the visual workspace for reviewing content across the whole project. It reads the site inventory, approved sitemap, page briefs, drafts, claim ledger and competitor research.
 
-From the Unslop repository root run:
+From the Pagegrove repository root run:
 
 ```bash
 node skills/unslop/scripts/content-dashboard.mjs --project ../example-project
@@ -518,7 +518,7 @@ The page checklist looks at the information available in the project, including 
 
 See the competitor information and public-page observations supplied during research. Use this to understand how businesses communicate their offer. Do not copy competitor wording or treat a crawl as proof of market share or product quality.
 
-Dashboard edits and review decisions are saved in content-dashboard.json and content-production/content-drafts/ inside your Unslop project folder.
+Dashboard edits and review decisions are saved in content-dashboard.json and content-production/content-drafts/ inside your Pagegrove project folder.
 
 ## 8. Publish approved content into the website
 
@@ -526,7 +526,7 @@ Publishing is optional and is deliberately protected. Without a configured websi
 
 ### Prepare the website repository
 
-Start the dashboard with --site-dir pointing to the local website codebase. For example, if the website folder is beside the Unslop repository:
+Start the dashboard with --site-dir pointing to the local website codebase. For example, if the website folder is beside the Pagegrove repository:
 
 ```bash
 node skills/unslop/scripts/content-dashboard.mjs --project ../example-project --site-dir ../example-website
@@ -554,11 +554,11 @@ The file names above are examples. Check the actual website's structure and map 
 
 ### Add the content markers
 
-In each mapped content file, add one unique and ordered marker pair around the area that Unslop is allowed to manage. For the homepage:
+In each mapped content file, add one unique and ordered marker pair around the area that Pagegrove is allowed to manage. For the homepage:
 
 ```md
 <!-- UNSLOP:START / -->
-This is the section of content that Unslop may replace.
+This is the section of content that Pagegrove may replace.
 <!-- UNSLOP:END / -->
 ```
 
@@ -588,7 +588,7 @@ Select **Publish approved copy** on the page. The first publish creates a .unslo
 
 ## 9. Useful commands and troubleshooting
 
-Run these from the Unslop repository root:
+Run these from the Pagegrove repository root:
 
 | Task | Command |
 |---|---|
@@ -604,7 +604,7 @@ Run these from the Unslop repository root:
 - **"Business brief is incomplete"** — fill in the real offer, at least one audience and a customer problem or desired outcome, then run analyze again.
 - **"Both positioning and sitemap need explicit approval"** — read the strategy reports and run the approve command before prepare.
 - **"Research or intelligence changed after approval"** — rerun analyze, review the updated reports and approve the positioning/sitemap again.
-- **No pages in the dashboard** — make sure the project contains project.json and the site inventory, approved sitemap or page briefs generated by Unslop.
+- **No pages in the dashboard** — make sure the project contains project.json and the site inventory, approved sitemap or page briefs generated by Pagegrove.
 - **Publish button is unavailable** — start with --site-dir, add a valid .unslop-content-map.json, save a draft and complete the review/evidence checks.
 - **A website page was not crawled** — the crawler is bounded, same-origin and robots-aware. Some sites block automated requests or render important content only with JavaScript. Review crawl warnings; do not bypass site restrictions.
 
@@ -622,9 +622,9 @@ The video is generated by [the demo recorder](scripts/record-content-dashboard-d
 
 The recording workflow requires Playwright/Chromium and ffmpeg. It is separate from normal dashboard use; interns do not need those extra tools to run the dashboard.
 
-## 11. Other ways to use Unslop
+## 11. Other ways to use Pagegrove
 
-Unslop can also be used without the full project lifecycle. Ask your coding agent to choose the narrowest workflow:
+Pagegrove can also be used without the full project lifecycle. Ask your coding agent to choose the narrowest workflow:
 
 ```text
 /unslop audit this website. Do not change any files.
@@ -685,7 +685,7 @@ Before handing work to a supervisor, confirm that:
 - The website still builds and its existing behaviour works.
 - The handoff explains what changed, what was tested and what still needs an owner decision.
 
-Use the existing automated tests when changing Unslop itself:
+Use the existing automated tests when changing Pagegrove itself:
 
 ```bash
 node --test test/*.test.mjs

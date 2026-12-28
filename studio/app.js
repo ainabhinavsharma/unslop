@@ -26,6 +26,7 @@ function stamp(t){return new Date(t).toLocaleString(undefined,{dateStyle:'medium
 function saveLabel(s,error=false){const el=$('#saveState');if(el){el.textContent=s;el.className=error?'error':''}}
 // One record per business. Compare revisions in a single transaction to avoid losing another tab's work.
 const db=new Promise((ok,no)=>{
+ // Keep the original storage key so projects survive the name change.
  const req=indexedDB.open('unslop-studio-1',1);
  req.onupgradeneeded=()=>req.result.createObjectStore('projects',{keyPath:'id'});
  req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)
@@ -66,7 +67,7 @@ function checkpoint(){
 }
 const stageNames=['Details','Designs','Edit','Check','Publish'];
 function top(){
- $('#top').innerHTML='<button type="button" class="brand" data-do="home" aria-label="Unslop Studio home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#115743"/><path d="M10 10v12a10 10 0 0020 0v-6" fill="none" stroke="#fff" stroke-width="5"/><circle cx="30" cy="9" r="3" fill="#cfefa0"/></svg>Unslop <span>Studio</span></button>'+
+ $('#top').innerHTML='<button type="button" class="brand" data-do="home" aria-label="Pagegrove Studio home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#115743"/><path d="M10 31V9h12a8 8 0 0 1 0 16h-7v6z" fill="#fff"/><path fill="#115743" d="M15 20v-6h7a3 3 0 0 1 0 6z"/><path fill="#c0ec87" d="M20 31c0-5 5-8 12-8-1 6-5 9-12 8Z"/></svg>Pagegrove <span>Studio</span></button>'+
  (project?'<nav class="steps">'+stageNames.map((label,i)=>'<button class="step '+(screen===i?'active':'')+'" data-do="step:'+i+'" '+(screen===i?'aria-current="step"':'')+'><i>'+(i+1)+'</i>'+label+'</button>').join('')+'</nav>':'')+
  '<div class="row">'+(project?'<span id="saveState">'+(dirty?'Saving…':'Saved on this device')+'</span>'+button('manage','Versions','small'):button('import','Open backup','small'))+button('help','Help','small flat')+'</div>';
  if(project)$('#top .active')?.scrollIntoView({block:'nearest',inline:'nearest'})
@@ -365,7 +366,7 @@ async function exportPage(useFolder){
 }
 function backup(){
  const {data,releases,live}=project;
- download(slug()+'.unslop.json',JSON.stringify({format:'unslop-studio-1',data:clean(data),releases,live}),'application/json');
+ download(slug()+'.pagegrove.json',JSON.stringify({format:'pagegrove-studio-1',data:clean(data),releases,live}),'application/json');
  if(modal.open)modal.close();
  say('Keep this backup private. Use Open backup to edit it on another device.')
 }
@@ -375,13 +376,13 @@ function manage(){
  (project.releases.length?project.releases.map((r,i)=>'<div class="bar project"><div><b>Version '+r.number+'</b><p class="note">'+stamp(r.date)+'</p></div><div class="row">'+button('compare:'+i,'Compare','small')+button('restore:'+i,'Restore','small')+button('copy:'+i,'Get HTML','small flat')+'</div></div>').join(''):'<p>Your first version will appear here when you download the website.</p>'))
 }
 function restoreBackup(){
- dialog('Open an editable backup','<p>Select your .unslop.json file to create a separate copy. Existing projects will stay as they are.</p><label>Project file<input type="file" accept=".json" id="jsonFile"></label><p id="problem" role="alert"></p>');
+ dialog('Open an editable backup','<p>Select your .pagegrove.json file or an older Studio backup to create a separate copy. Existing projects will stay as they are.</p><label>Project file<input type="file" accept=".json" id="jsonFile"></label><p id="problem" role="alert"></p>');
  $('#jsonFile').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   try{
    if(file.size>26000000)throw Error();
    const raw=JSON.parse(await file.text());
-   if(raw.format!=='unslop-studio-1'||!raw.data||!Array.isArray(raw.releases))throw Error();
+   if(!['pagegrove-studio-1','unslop-studio-1'].includes(raw.format)||!raw.data||!Array.isArray(raw.releases))throw Error();
    const releases=raw.releases.slice(0,10).map(r=>{
     if(!Number.isSafeInteger(r.number)||r.number<1||!Number.isFinite(new Date(r.date).getTime()))throw Error();
     return {data:clean(r.data),date:new Date(r.date).getTime(),number:r.number}
@@ -390,7 +391,7 @@ function restoreBackup(){
    const live=destination({channel:'link',target:typeof raw.live==='string'?raw.live:''});
    const data=clean(raw.data);
    modal.close();newProject(data,2);project.releases=releases;project.live=live;change();say('Backup opened as a new project.')
-  }catch{if($('#problem'))$('#problem').textContent='Choose a valid Unslop Studio backup under 26 MB.'}
+  }catch{if($('#problem'))$('#problem').textContent='Choose a valid Pagegrove Studio backup under 26 MB.'}
  }
 }
 // Only extract plain text. Pasted documents and their resources never enter the live page.

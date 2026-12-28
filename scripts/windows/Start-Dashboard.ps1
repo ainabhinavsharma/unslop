@@ -36,7 +36,7 @@ if ($SiteDir) {
     $nodeArgs += @("--site-dir", $sitePath)
 }
 
-Write-Host "Starting the local Unslop dashboard..." -ForegroundColor Cyan
+Write-Host "Starting the local Pagegrove dashboard..." -ForegroundColor Cyan
 Write-Host "Project: $projectPath"
 Write-Host "Keep this PowerShell window open. Press Ctrl+C to stop."
 & node @nodeArgs

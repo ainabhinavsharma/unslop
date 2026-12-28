@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 
-Write-Host "Unslop setup check" -ForegroundColor Cyan
+Write-Host "Pagegrove setup check" -ForegroundColor Cyan
 Write-Host "Repository: $repoRoot"
 
 $requiredFiles = @(
@@ -18,7 +18,7 @@ $requiredFiles = @(
 foreach ($relativePath in $requiredFiles) {
     $fullPath = Join-Path $repoRoot $relativePath
     if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
-        throw "Required Unslop file is missing: $relativePath"
+        throw "Required Pagegrove file is missing: $relativePath"
     }
 }
 

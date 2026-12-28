@@ -32,7 +32,7 @@ export function observation(input) {
 
 export function validateShare(data) {
   if(data?.schemaVersion!==1 || !Array.isArray(data.preferences) || !Array.isArray(data.patterns) ||
-      data.preferences.length>20 || data.patterns.length>60) throw new Error("Expected a bounded Unslop design export.");
+      data.preferences.length>20 || data.patterns.length>60) throw new Error("Expected a bounded Pagegrove design export.");
   const preferences=data.preferences.map(({direction,action})=>{
     if(!known(direction)||!["prefer","reject","choose"].includes(action)) throw new Error("Invalid shared decision.");
     return {direction,action};
@@ -102,7 +102,7 @@ export function planFor(research,manifest,memory,inventory=[]) {
 
 export async function designState(root) {
   const manifest=await read(resolve(root,"project.json"));
-  if(manifest.schemaVersion!==1) throw new Error("Expected an initialized Unslop project.");
+  if(manifest.schemaVersion!==1) throw new Error("Expected an initialized Pagegrove project.");
   const research=await read(resolve(root,manifest.files?.research||"business-research.json"),{});
   const status=manifest.analysisInputs ? await freshness(root,manifest) : null;
   const intel=manifest.state?.intelligence==="ready-for-review" && (!status || status.valid) ?

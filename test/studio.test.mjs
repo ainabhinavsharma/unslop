@@ -28,7 +28,7 @@ test('Studio creates distinct self-contained pages with supplied facts and safe 
 test('Studio local launcher only serves the app and restricts imports',async t=>{
  const {server,origin}=await launch(0);t.after(()=>server.close());
  const post=(url,body,from=origin)=>fetch(origin+'/api/'+url,{method:'POST',headers:{origin:from,'content-type':'application/json'},body:JSON.stringify(body)});
- assert.match(await (await fetch(origin)).text(),/Unslop Studio/);
+ assert.match(await (await fetch(origin)).text(),/Pagegrove Studio/);
  assert.equal((await fetch(origin+'/README.md')).status,404);
  assert.equal((await post('import',{url:origin},'https://example.org')).status,403);
  assert.equal((await post('import',{url:origin})).status,400);
@@ -88,6 +88,11 @@ test('Studio browser workflow from a brief to an exported site, backup and revis
  assert.equal(await preview.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await preview.close();
  await p.fill('#address','https://example.org');await click('live');
  const backup=await download('backup');
+ assert.match(backup,/\.pagegrove\.json$/);
+ const contents=JSON.parse(await readFile(backup,'utf8'));
+ assert.equal(contents.format,'pagegrove-studio-1');
+ const legacy=join(dir,'old.unslop.json');
+ await writeFile(legacy,JSON.stringify({...contents,format:'unslop-studio-1'}));
  await click('home');await p.reload();await p.locator('[data-do^="open:"]').first().click();await p.fill('#title','New version');
  await click('manage');await click('compare:0');await click('restore:0');
  assert.equal(await p.inputValue('#title'),'Make your first cup');await click('undo');assert.equal(await p.inputValue('#title'),'New version');
@@ -100,6 +105,8 @@ test('Studio browser workflow from a brief to an exported site, backup and revis
  assert.equal(await p.inputValue('#body0'),'Weekends');
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await click('home');
+ await click('import');await p.setInputFiles('#jsonFile',legacy);await p.waitForSelector('#title');
+ assert.equal(await p.inputValue('#title'),'Make your first cup');await click('home');
  const {server,origin}=await launch(0);t.after(()=>server.close());await p.goto(origin);await click('new');
  await p.fill('#name','Art');await p.fill('#about','Art gallery in Delhi');await p.click('#details button.primary');
  await p.waitForSelector('.choice');await click('home');await click('upgrade');await p.fill('#sourceURL',origin);await p.click('#upgrade button');

@@ -207,7 +207,7 @@ async function destinationFor(siteDir,map,slug) {
 async function buildDashboardState(projectDir, siteDir = null) {
   const root = resolve(projectDir);
   const manifest = await readJson(resolve(root, "project.json"));
-  if (!manifest || manifest.schemaVersion !== VERSION) throw new Error("Not a supported Unslop project workspace. Initialize it with website-project.mjs first.");
+  if (!manifest || manifest.schemaVersion !== VERSION) throw new Error("Not a supported Pagegrove project workspace. Initialize it with website-project.mjs first.");
   const metadata = await readJson(resolve(root, META_FILE), { schemaVersion: 1, reviews: {}, variants: {}, publications: {} });
   const inventory = await readJson(resolve(root, manifest.files?.siteInventory || "site/site-inventory.json"), { pages: [] });
   const managed=Boolean(manifest.files?.positioning || manifest.files?.sitemap || manifest.analysisInputs);
@@ -576,10 +576,10 @@ function parseArgs(argv) {
 }
 function usage() {
   return [
-    "Unslop Content Intelligence Dashboard", "",
+    "Pagegrove Content Intelligence Dashboard", "",
     "  node <skill folder>/scripts/content-dashboard.mjs --project unslop-project [--port 4173] [--site-dir ../website]",
     "",
-    "The dashboard binds to 127.0.0.1 only. It reads the Unslop project workspace and",
+    "The dashboard binds to 127.0.0.1 only. It reads the Pagegrove project workspace and",
     "stores draft edits, section reviews and variations locally. Publishing requires",
     "a marker map in the target website repository; see workflows/content-dashboard.md."
   ].join("\n");
@@ -597,7 +597,7 @@ async function main() {
     server.listen(port, "127.0.0.1", resolveListen);
   });
   const address = server.address();
-  console.log("Unslop Content Intelligence Dashboard: http://127.0.0.1:" + address.port);
+  console.log("Pagegrove Content Intelligence Dashboard: http://127.0.0.1:" + address.port);
   console.log("Project workspace: " + projectDir);
   console.log("Publishing: " + (siteDir ? "enabled for mapped pages in " + siteDir : "not configured (read-only publishing)"));
   console.log("Press Ctrl+C to stop.");

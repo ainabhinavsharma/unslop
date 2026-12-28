@@ -82,4 +82,4 @@ Only after content approval, integrate copy into the existing website stack. Kee
 
 ---
 
-Unslop adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky, under CC BY 4.0. Preserve upstream attribution.
+Pagegrove adapts [heydamir/unslop](https://github.com/heydamir/unslop), created by Damir Sokolovsky, under CC BY 4.0. Preserve upstream attribution.

@@ -90,7 +90,7 @@ async function installAll(targets) {
     for (const {stage} of plans) await rm(stage, {recursive:true, force:true});
   }
   for (const {target,backup} of plans) {
-    console.log("Installed Unslop for " + target.agent + ": " + target.path);
+    console.log("Installed Pagegrove for " + target.agent + ": " + target.path);
     if (backup) console.log("Previous skill folder backed up to: " + backup);
   }
 }
@@ -99,7 +99,7 @@ export async function runInstaller(options) {
   const major = Number(process.versions.node.split(".")[0]);
   if (major < 22) throw new Error("Node.js 22 or newer is required. Found " + process.version + ".");
   const skillStat = await stat(SKILL_SOURCE).catch(() => null);
-  if (!skillStat?.isDirectory()) throw new Error("Could not find skills/unslop. Run this installer from the downloaded Unslop repository.");
+  if (!skillStat?.isDirectory()) throw new Error("Could not find skills/unslop. Run this installer from the downloaded Pagegrove repository.");
   const env = options.explicitHome ? {...process.env, CODEX_HOME:""} : process.env;
   let agents;
   if (options.scope === "project") agents = ["shared"];
@@ -114,12 +114,12 @@ export async function runInstaller(options) {
     ? getInstallTargets({ agent: "both", scope: "project", home: options.home, projectDir: options.projectDir })
     : agents.flatMap(agent => getInstallTargets({agent,scope:"user",home:options.home,env}));
   await installAll(targets);
-  console.log("\nInstallation complete. Restart or reload your coding agent, then invoke the Unslop skill.");
+  console.log("\nInstallation complete. Restart or reload your coding agent, then invoke the Pagegrove skill.");
   return targets;
 }
 
 function help() {
-  console.log(`Unslop installer
+  console.log(`Pagegrove installer
 
 Usage:
   node install.mjs [--agent auto|codex|antigravity|both] [--scope user|project]
@@ -138,7 +138,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     if (options.help) help();
     else await runInstaller(options);
   } catch (error) {
-    console.error("Unslop installation failed: " + error.message);
+    console.error("Pagegrove installation failed: " + error.message);
     process.exitCode = 1;
   }
 }

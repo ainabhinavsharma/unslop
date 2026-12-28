@@ -127,7 +127,7 @@ async function collectProjectDetails(options) {
     return answer || fallback;
   };
   try {
-    console.log("\nGuided Unslop setup — answer what you know; press Enter to skip unknown details.");
+    console.log("\nGuided Pagegrove setup — answer what you know; press Enter to skip unknown details.");
     console.log("For list questions, separate multiple answers with semicolons. You can add sources and evidence in the dashboard later.\n");
     const name = await ask("Business or project name", options.values.name ?? "");
     const website = await ask("Website URL (optional)", options.values.url ?? options.positional[0] ?? "");
@@ -169,10 +169,10 @@ async function initProject(options) {
   if (guided) Object.assign(research.business, { category: guided.category, offer: guided.offer, audiences: guided.audiences, problems: guided.problems, outcomes: guided.outcomes, mechanism: guided.mechanism, differentiators: guided.differentiators, conversionGoal: guided.conversionGoal, brandVoice: guided.brandVoice });
   await writeJson(resolve(root,"business-research.json"),research);
   await writeText(resolve(root,"README.md"),[
-    "# " + manifest.name + " — Unslop website project","",
+    "# " + manifest.name + " — Pagegrove website project","",
     "This folder contains the working files for one website project. Keep project.json; it connects all workflow stages.","",
     "## Step 1 — Add business information and sources","",
-    "The easiest way is to use the Business & competitors editor in the Content Intelligence Dashboard. From the Unslop repository root, run:",
+    "The easiest way is to use the Business & competitors editor in the Content Intelligence Dashboard. From the Pagegrove repository root, run:",
     "",
     "  node skills/unslop/scripts/content-dashboard.mjs --project " + quotedRoot,
     "",
@@ -218,7 +218,7 @@ async function initProject(options) {
     await saveManifest(root,manifest);
     console.log("Site inventory saved to " + resolve(root,"site"));
   }
-  console.log("Initialized Unslop project at " + root);
+  console.log("Initialized Pagegrove project at " + root);
   console.log("Fill in " + resolve(root,"business-research.json") + " before analysis.");
 }
 
@@ -366,7 +366,7 @@ function implementationPrompt(manifest,intel,plan) {
   const b=intel.business;
   const approvedPositioning=manifest.state.approvals.positioning.selected;
   return [
-    "# Unslop implementation brief","",
+    "# Pagegrove implementation brief","",
     "> Use only after reviewing the approved positioning and sitemap. If a choice among positioning options remains, ask the user to select one.","",
     "## Project","",
     "- **Business:** "+b.name,
@@ -402,7 +402,7 @@ function implementationPrompt(manifest,intel,plan) {
     "3. Treat the recommended sitemap as the approved page scope. Do not add or remove pages without approval.",
     "4. Create one shared content model, brand-voice guide and terminology glossary for all pages.",
     "5. Write page-specific copy from each page brief. Tie material claims to the evidence ledger. Flag missing evidence instead of inventing it.",
-    "6. Design pages with the existing Unslop visual workflow. Make the visual identity specific to the product and preserve approved brand decisions.",
+    "6. Design pages with the existing Pagegrove visual workflow. Make the visual identity specific to the product and preserve approved brand decisions.",
     "7. Build shared navigation, footer, CTAs and reusable components consistently.",
     "8. Ensure links, forms, menus and interactive examples work. Do not ship fake forms or fictional product UI as real functionality.",
     "9. Add appropriate metadata, headings, internal links, alt text and structured data where justified.",
@@ -642,7 +642,7 @@ async function configureAiProvider(options) {
   let rl=null;
   if(!provider && process.stdin.isTTY) {
     rl=createInterface({input:process.stdin,output:process.stdout});
-    console.log("Choose how Unslop may assist with the optional AI review:");
+    console.log("Choose how Pagegrove may assist with the optional AI review:");
     console.log("  1. deterministic — no AI service, no external data transfer (recommended default)");
     console.log("  2. ollama — a model running on your own machine or private server");
     console.log("  3. openai-compatible — OpenAI API or a compatible endpoint you configure");
@@ -667,7 +667,7 @@ async function configureAiProvider(options) {
     manifest.updatedAt=new Date().toISOString();
     await saveManifest(root,manifest);
     console.log("AI provider saved: "+config.provider+(config.model?" · "+config.model:""));
-    if(config.provider==="openai-compatible") console.log("Credentials are not stored in project.json. Set the "+apiKeyEnv+" environment variable before starting Unslop.");
+    if(config.provider==="openai-compatible") console.log("Credentials are not stored in project.json. Set the "+apiKeyEnv+" environment variable before starting Pagegrove.");
     console.log("No business data is sent to the provider unless you explicitly request an AI review.");
   } finally {
     if(rl) rl.close();
@@ -715,7 +715,7 @@ async function statusProject(options) {
 
 function usage() {
   return [
-    "Unslop one-stop website workflow","",
+    "Pagegrove one-stop website workflow","",
     "  init [url] --name Business --out unslop-project [--interactive]",
     "      Add --interactive for a beginner-friendly guided business setup; skip unknown answers with Enter.",
     "      Create a project workspace; crawl the first-party site when a URL is supplied.",
@@ -760,5 +760,5 @@ async function main() {
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
-  main().catch((error)=>{ console.error("Unslop project workflow failed: "+error.message); process.exitCode=1; });
+  main().catch((error)=>{ console.error("Pagegrove project workflow failed: "+error.message); process.exitCode=1; });
 }

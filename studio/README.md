@@ -1,6 +1,6 @@
-# Unslop Studio for business owners
+# Pagegrove Studio for business owners
 
-Start by extracting the [repository ZIP](https://github.com/ainabhinavsharma/unslop/archive/refs/heads/main.zip). Open **index.html** in Chrome or Edge. If you received the single-file edition, open **Unslop_Studio.html** instead. No installation, account or AI key is required to build a site.
+Start by extracting the [repository ZIP](https://github.com/ainabhinavsharma/unslop/archive/refs/heads/main.zip). Open **index.html** in Chrome or Edge. If you received the single-file edition, open **Pagegrove_Studio.html** instead. No installation, account or AI key is required to build a site.
 
 ## 1. Describe your business
 
@@ -14,7 +14,7 @@ Studio uses rules to arrange the facts you provide. It can turn a short first se
 
 Choose **Improve a website**. Paste text with the business name on the first line, paste HTML, or select a saved HTML page under 5 MB. Studio extracts common text such as a heading, description, sections and contact details when available. Review the results before using them. The original page stays untouched.
 
-To read a public page directly, use the full project with [Node.js 22 or newer](https://nodejs.org/). On Windows, open **START-HERE.cmd**. On macOS or Linux, run `node studio/start.mjs --open` from the extracted folder. Leave the window open. The launcher serves only the Studio files on your own computer and can suggest an initial layout using Unslop’s design engine. Only import pages you have permission to use. Enter a public page address without a query string. This contacts the site for a one-page crawl and reads its title, heading and description or excerpt. For sites that require login, block access or load text later, paste the text instead.
+To read a public page directly, use the full project with [Node.js 22 or newer](https://nodejs.org/). On Windows, open **START-HERE.cmd**. On macOS or Linux, run `node studio/start.mjs --open` from the extracted folder. Leave the window open. The launcher serves only the Studio files on your own computer and can suggest an initial layout using Pagegrove’s design engine. Only import pages you have permission to use. Enter a public page address without a query string. This contacts the site for a one-page crawl and reads its title, heading and description or excerpt. For sites that require login, block access or load text later, paste the text instead.
 
 Studio creates a separate one-page draft. It does not copy the original design, code, analytics, store, forms, accounts or booking system. Link to an existing service with the booking button. Keep a working site online until you have verified its replacement.
 
@@ -37,10 +37,10 @@ Studio creates a separate one-page draft. It does not copy the original design, 
 
 ## 4. Make changes later
 
-Open Studio the same way in the same browser and choose **Continue**. Projects save in that browser on this device. Switching between the single file, the local launcher and different browser profiles can show different projects. Clearing site data or closing a private window can remove drafts. Use **Versions → Download editable backup** regularly. **Open backup** creates a separate copy from a saved project.
+Open Studio the same way in the same browser and choose **Continue**. Projects save in that browser on this device. Switching between the single file, the local launcher and different browser profiles can show different projects. Clearing site data or closing a private window can remove drafts. Use **Versions → Download editable backup** regularly. **Open backup** creates a separate copy from a saved .pagegrove.json project. Older Studio backups still open.
 
 Studio keeps the last ten exports for each project. Use **Versions → Compare** to view an earlier export beside your draft. Restore a version, check it and upload it to the same site at your host when ready. Restoring only changes the local draft. To update a public site, use its existing deployment page and keep a copy of the working site before replacing anything.
 
 ## For maintainers
 
-Run `node studio/portable.mjs Unslop_Studio.html` to package the offline edition. Run `node --test test/studio.test.mjs` for renderer and local server checks. Set `UNSLOP_BROWSER_TEST=1` with Playwright and Chromium installed for the full browser workflow. The separate guided practice project remains available through **PRACTICE.cmd** or `node tutorial/start.mjs --open`.
+Run `node studio/portable.mjs Pagegrove_Studio.html` to package the offline edition. Run `node --test test/studio.test.mjs` for renderer and local server checks. Set `UNSLOP_BROWSER_TEST=1` with Playwright and Chromium installed for the full browser workflow. The separate guided practice project remains available through **PRACTICE.cmd** or `node tutorial/start.mjs --open`.

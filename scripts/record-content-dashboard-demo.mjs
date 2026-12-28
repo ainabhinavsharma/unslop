@@ -297,7 +297,7 @@ try {
     "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "27",
     "-pix_fmt", "yuv420p", "-movflags", "+faststart", outputFile
   ]);
-  console.log("Recorded working Unslop Content Intelligence Dashboard demo: " + outputFile);
+  console.log("Recorded working Pagegrove Content Intelligence Dashboard demo: " + outputFile);
   }
 } finally {
   if (context) await context.close().catch(() => {});

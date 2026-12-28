@@ -26,7 +26,7 @@ Inspect the generated inventory and crawl warnings. It is a source snapshot, not
 
 ### Stage 2 — Complete the business research file
 
-The recommended route is the existing Content Intelligence Dashboard. Start it from the Unslop repository root:
+The recommended route is the existing Content Intelligence Dashboard. Start it from the Pagegrove repository root:
 
 ```powershell
 .\scripts\windows\Start-Dashboard.ps1 -Project ..\unslop-project

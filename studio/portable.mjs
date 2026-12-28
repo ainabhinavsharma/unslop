@@ -13,5 +13,5 @@ export async function portable(){
  return html
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
- await writeFile(process.argv[2]||'Unslop_Studio.html',await portable())
+ await writeFile(process.argv[2]||'Pagegrove_Studio.html',await portable())
 }
