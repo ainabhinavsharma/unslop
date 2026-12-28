@@ -94,7 +94,13 @@ test('Studio browser workflow from a brief to an exported site, backup and revis
  const legacy=join(dir,'old.unslop.json');
  await writeFile(legacy,JSON.stringify({...contents,format:'unslop-studio-1'}));
  await click('home');await p.reload();await p.locator('[data-do^="open:"]').first().click();await p.fill('#title','New version');
- await click('manage');await click('compare:0');await click('restore:0');
+ await click('manage');await click('compare:0');
+ await p.waitForFunction(()=>document.querySelector('#after iframe')?.style.transform);
+ assert.ok(await p.evaluate(()=>{
+  const popup=document.querySelector('dialog'),right=document.querySelector('#after');
+  return popup.scrollWidth<=popup.clientWidth+1&&right.getBoundingClientRect().right<=popup.getBoundingClientRect().right
+ }));
+ await click('restore:0');
  assert.equal(await p.inputValue('#title'),'Make your first cup');await click('undo');assert.equal(await p.inputValue('#title'),'New version');
  await click('home');await click('import');await p.setInputFiles('#jsonFile',backup);await p.waitForSelector('#title');assert.equal(await p.inputValue('#title'),'Make your first cup');
  await click('home');await p.waitForSelector('.project');assert.equal(await p.locator('.project').count(),2);

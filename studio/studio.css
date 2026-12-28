@@ -133,8 +133,9 @@ dialog .row{flex-wrap:wrap}
 }
 
 dialog .narrow{max-width:390px;margin-inline:auto}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.compare>div{min-width:0}
 .compare .screen{height:48vh}
 #problem{color:var(--rust)}
 .project,.tools h3,.choice,.brief,.stack,.panel,.twocol>*{min-width:0;overflow-wrap:anywhere}
-@media(max-width:760px){.compare{grid-template-columns:1fr}.compare .screen{height:30vh}.project,.tools{flex-wrap:wrap}}
+@media(max-width:760px){.compare{grid-template-columns:minmax(0,1fr)}.compare .screen{height:30vh}.project,.tools{flex-wrap:wrap}}
